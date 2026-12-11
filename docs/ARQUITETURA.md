@@ -3,7 +3,7 @@
 ## Visão geral
 
 - **Cliente** (navegador, mobile first): Vite + React + TypeScript para a interface, por cima de um canvas com a cena isométrica. Motor da cena: **PixiJS 8** (decidido na fase 0, ver "Motor da cena").
-- **Hospedagem**: Cloudflare Pages. Cada branch gera uma URL de preview para testar no celular.
+- **Hospedagem**: Cloudflare Workers servindo o cliente como arquivos estáticos (Workers Builds ligado ao GitHub). Cada branch gera uma URL de preview para testar no celular.
 - **Login**: Firebase Auth no plano Spark (e-mail e Google). Sem login por SMS, que só existe no plano pago.
 - **Servidor**: Cloudflare Workers + Durable Objects com SQLite.
   - `RoomDO`, um por imóvel: WebSocket com a API de hibernação. Cuida de presença, movimento, chat e móveis da sala.
@@ -57,8 +57,8 @@ docs/
 
 ## Deploy
 
-- Cloudflare Pages ligado ao GitHub: preview por branch, produção na `main`. Configuração do projeto no painel:
-  - Framework preset: nenhum. Diretório raiz: vazio (raiz do repositório).
-  - Comando de build: `npm run build`. Diretório de saída: `apps/client/dist`.
-  - A versão do Node vem do arquivo `.node-version`.
-- Worker: integração Git da Cloudflare, para não guardar token na sessão. Alternativa: `wrangler deploy` com o token como segredo do ambiente.
+- Worker `jogo-inquilinos` com integração Git da Cloudflare (Workers Builds): produção na `main`, preview em cada branch e PR. Sem token guardado na sessão.
+- O Worker só serve os arquivos de `apps/client/dist` (configuração em `wrangler.jsonc`, na raiz). Pedidos de arquivos estáticos não contam no limite de requisições do plano grátis.
+- No painel: comando de build `npm run build`, comando de deploy `npx wrangler deploy`, diretório raiz `/`. A versão do Node vem do arquivo `.node-version`.
+- O nome em `wrangler.jsonc` tem que ser igual ao nome do Worker no painel.
+- Na fase 3, o servidor (Durable Objects) entra num Worker próprio em `apps/server`.

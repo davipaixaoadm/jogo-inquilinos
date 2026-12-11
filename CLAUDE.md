@@ -19,7 +19,7 @@ Jogo 2D em pixel art isométrica que roda no navegador (launcher depois). Mistur
 
 ## Regras que não mudam
 
-- Tudo em planos gratuitos **sem cartão de crédito**: Cloudflare (Pages, Workers, Durable Objects) e Firebase Auth (plano Spark). Não sugira serviços que exigem cartão.
+- Tudo em planos gratuitos **sem cartão de crédito**: Cloudflare (Workers com arquivos estáticos, Durable Objects) e Firebase Auth (plano Spark). Não sugira serviços que exigem cartão.
 - O servidor é a autoridade da economia. O cliente nunca decide dinheiro, aluguel ou compra.
 - Sem loop ou tick no servidor. Tudo acontece por evento (ver `docs/ARQUITETURA.md`).
 - Grave no banco só eventos de economia e o layout dos móveis, nunca cada passo do avatar.

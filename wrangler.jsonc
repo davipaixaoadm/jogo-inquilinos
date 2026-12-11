@@ -1,0 +1,11 @@
+// Worker que serve o cliente como arquivos estáticos (Cloudflare Workers Builds).
+// O nome tem que ser igual ao do Worker no painel da Cloudflare.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "jogo-inquilinos",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./apps/client/dist",
+    "not_found_handling": "single-page-application",
+  },
+}
