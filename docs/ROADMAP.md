@@ -5,8 +5,8 @@ Princípio: cada fase termina com algo jogável no celular.
 ## Fase 0: fundação
 
 - [x] Monorepo com npm workspaces e TypeScript; lint e formatação.
-- [x] Protótipo nos dois motores: sala isométrica 4×4, tocar para andar.
-- [ ] Escolher Phaser ou PixiJS (ver `docs/ARQUITETURA.md`, "Motor da cena").
+- [x] Protótipo: sala isométrica 4×4, tocar para andar.
+- [x] Escolher o motor: PixiJS (ver `docs/ARQUITETURA.md`, "Motor da cena").
 - [ ] Cloudflare Pages com preview por branch (o dono liga no painel da Cloudflare).
 - [x] Preencher a seção "Comandos" do `CLAUDE.md`.
 
@@ -39,4 +39,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 0: ligar o Cloudflare Pages, testar os dois motores no celular e escolher um.
+Fase 0: ligar o Cloudflare Pages e testar o protótipo no celular. Depois, fase 1.

@@ -3,7 +3,7 @@ import { tileCorners, type Point } from './iso';
 
 /**
  * Geometria da cena descrita sem depender do motor.
- * Cada motor (Phaser ou PixiJS) só percorre estas listas e desenha.
+ * O motor (PixiJS) só percorre estas listas e desenha.
  * É provisório: na fase 1 o piso, as paredes e o avatar viram sprites.
  */
 

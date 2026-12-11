@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-- **Cliente** (navegador, mobile first): Vite + React + TypeScript para a interface, por cima de um canvas com a cena isométrica. Motor da cena: Phaser 4 ou PixiJS 8, **decisão pendente** (protótipos prontos, ver "Motor da cena").
+- **Cliente** (navegador, mobile first): Vite + React + TypeScript para a interface, por cima de um canvas com a cena isométrica. Motor da cena: **PixiJS 8** (decidido na fase 0, ver "Motor da cena").
 - **Hospedagem**: Cloudflare Pages. Cada branch gera uma URL de preview para testar no celular.
 - **Login**: Firebase Auth no plano Spark (e-mail e Google). Sem login por SMS, que só existe no plano pago.
 - **Servidor**: Cloudflare Workers + Durable Objects com SQLite.
@@ -31,24 +31,13 @@ Firebase Auth (Spark, com Identity Platform): 3.000 usuários ativos por dia.
 
 Fontes: https://developers.cloudflare.com/durable-objects/platform/pricing/ e https://firebase.google.com/docs/auth/limits
 
-## Motor da cena (fase 0)
+## Motor da cena
 
-Os dois protótipos estão no cliente: sala 4×4, tocar no piso para andar. Os botões embaixo trocam o motor (ou `?motor=phaser` / `?motor=pixi` no link).
+**Decidido: PixiJS 8** (fase 0, dezembro de 2026).
 
 Regras, toque e câmera ficam **fora do motor** (`apps/client/src/game`). O motor só desenha, pela interface `SceneView` em `game/engines/types.ts`. Trocar de motor depois custa só esse arquivo.
 
-Medido no build de dezembro de 2026:
-
-|                   | Phaser 4.3                                  | PixiJS 8.23                                 |
-| ----------------- | ------------------------------------------- | ------------------------------------------- |
-| Download do motor | 1,55 MB (414 KB gzip)                       | ~450 KB (~130 KB gzip)                      |
-| Tela retina       | precisa de ajuste (canvas maior com `zoom`) | nativo (`resolution` + `autoDensity`)       |
-| Vem junto         | cenas, tweens, som, loader, física, tilemap | só renderização, loader e sprite sheets     |
-| Falta             | —                                           | tweens e som (bibliotecas pequenas à parte) |
-
-Os dois rodaram a 60 fps no Chromium em viewport de celular. Falta comparar num celular de verdade.
-
-Recomendação: **PixiJS**. Baixa 3× menos no 4G, e a interface é React, então cenas, input e física do Phaser ficariam quase sem uso. **[ABERTO]** até o ok do dono do projeto.
+Por que não o Phaser 4: no protótipo (sala 4×4, tocar para andar), os dois rodaram a 60 fps, mas o Phaser baixava 414 KB gzip contra ~130 KB do PixiJS, e precisava de ajuste para ficar nítido em tela retina. Como a interface é React, cenas, input e física do Phaser ficariam quase sem uso. Tweens e som entram depois com bibliotecas pequenas à parte.
 
 ## Convenções de código
 
