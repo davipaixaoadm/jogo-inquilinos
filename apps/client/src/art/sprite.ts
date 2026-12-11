@@ -134,7 +134,10 @@ export function resizeSprite(sprite: Sprite, footprint: Footprint, height: numbe
 const PALETTE_RGB = PALETTE.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
 
 /** Pixels em RGBA (como o ImageData do navegador), 1 px da arte = 1 px. */
-export function spriteRgba(sprite: Sprite): Uint8ClampedArray<ArrayBuffer> {
+/** Imagem em cores da paleta: o móvel, ou o piso e as paredes montados. */
+export type Bitmap = Pick<Sprite, 'width' | 'rows' | 'pixels'>;
+
+export function spriteRgba(sprite: Bitmap): Uint8ClampedArray<ArrayBuffer> {
   const data = new Uint8ClampedArray(sprite.pixels.length * 4);
   for (let i = 0; i < sprite.pixels.length; i++) {
     const color = sprite.pixels[i]!;
@@ -263,8 +266,18 @@ function readFile(data: unknown, side: 'rows' | 'backRows'): Sprite | null {
   if (!Array.isArray(rows) || rows.length !== sprite.rows) {
     throw new Error(`Número de linhas não bate com o tamanho${where}.`);
   }
+  sprite.pixels.set(readRows(rows, sprite.width, where));
+  return sprite;
+}
+
+/**
+ * Lê linhas de símbolos da paleta (`.` transparente, `0`–`9` e `a`–`z` as
+ * cores 1 a 36), todas com `width` caracteres. Lança erro em português.
+ */
+export function readRows(rows: readonly unknown[], width: number, where = ''): Uint8Array {
+  const pixels = new Uint8Array(rows.length * width);
   rows.forEach((row, y) => {
-    if (typeof row !== 'string' || row.length !== sprite.width) {
+    if (typeof row !== 'string' || row.length !== width) {
       throw new Error(`Linha ${y + 1} com tamanho errado${where}.`);
     }
     for (let x = 0; x < row.length; x++) {
@@ -274,8 +287,8 @@ function readFile(data: unknown, side: 'rows' | 'backRows'): Sprite | null {
       if (color === 0 || color > PALETTE.length) {
         throw new Error(`Cor desconhecida "${char}" na linha ${y + 1}${where}.`);
       }
-      setPixel(sprite, x, y, color);
+      pixels[y * width + x] = color;
     }
   });
-  return sprite;
+  return pixels;
 }

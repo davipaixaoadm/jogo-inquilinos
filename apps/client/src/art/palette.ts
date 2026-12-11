@@ -36,6 +36,18 @@ export const PALETTE: readonly string[] = [
   '#e8b84a',
   '#f7e09a',
   '#f2c5a0',
+  // cimento (piso padrão): junta, base e claro
+  '#5f5a53',
+  '#7d776e',
+  '#958f84',
+  // reboco (parede padrão): claro, base e mancha
+  '#dcd3c2',
+  '#c9bea9',
+  '#a99b84',
+  // tijolo
+  '#7d3525',
+  '#a04b31',
+  '#c06843',
 ];
 
 /** Cor `index` da paleta (1 = primeira). 0 é transparente. */

@@ -16,7 +16,7 @@ import json
 import math
 import os
 
-PAL = ['#1a1c2c','#3b3f52','#5d6378','#8b93a8','#c2c8d6','#f4f4f4','#4a2f23','#6e4532','#94623f','#b98552','#dcae73','#6d1f2a','#a8323a','#d95b4f','#f29e86','#2f5e3a','#4f8a4a','#8cc46a','#24406e','#3d6fb6','#7fb0e8','#e8b84a','#f7e09a','#f2c5a0']
+PAL = ['#1a1c2c','#3b3f52','#5d6378','#8b93a8','#c2c8d6','#f4f4f4','#4a2f23','#6e4532','#94623f','#b98552','#dcae73','#6d1f2a','#a8323a','#d95b4f','#f29e86','#2f5e3a','#4f8a4a','#8cc46a','#24406e','#3d6fb6','#7fb0e8','#e8b84a','#f7e09a','#f2c5a0','#5f5a53','#7d776e','#958f84','#dcd3c2','#c9bea9','#a99b84','#7d3525','#a04b31','#c06843']
 SYM = '0123456789abcdefghijklmnopqrstuvwxyz'
 OUTLINE = 1
 FAR = float('-inf')

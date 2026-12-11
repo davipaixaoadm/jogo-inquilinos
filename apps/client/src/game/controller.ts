@@ -51,6 +51,8 @@ import {
   type TopSurface,
 } from './furniture';
 import { listenGestures } from './gestures';
+import { roomSurfaces } from './surfaces';
+import { DEFAULT_FLOOR, DEFAULT_WALL, surfaceArt } from '../surfaces/art';
 import { tileToWorld, worldToTile, type Point } from './iso';
 import { loadLayout, saveLayout } from './layoutStorage';
 import { loadWallet, saveWallet } from './walletStorage';
@@ -389,6 +391,12 @@ export async function startGame(
   };
 
   view = await createView({ host, room, width, height, camera, onFrame });
+  view.setSurfaces(
+    roomSurfaces(room, {
+      floor: () => surfaceArt(DEFAULT_FLOOR),
+      wall: () => surfaceArt(DEFAULT_WALL),
+    }),
+  );
   view.setAvatar(tileToWorld(walker.position));
   render();
 

@@ -1,6 +1,7 @@
 import { Application, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Tile } from '@inquilinos/shared';
-import { spriteRgba, type Sprite as Art } from '../../art/sprite';
+import { spriteRgba, type Bitmap, type Sprite as Art } from '../../art/sprite';
+import { ART_SCALE } from '../furniture';
 import { tileCorners, tileToWorld, type Point } from '../iso';
 import {
   AVATAR,
@@ -8,7 +9,9 @@ import {
   HIGHLIGHT,
   MARKER,
   markerPolygon,
+  roomBackdrop,
   roomPolygons,
+  type Polygon,
   WALL_HEIGHT,
 } from '../shapes';
 import { AVATAR_ID, type CreateView, type SceneView } from './types';
@@ -18,8 +21,11 @@ const flatten = (points: Point[]) => points.flatMap((p) => [p.x, p.y]);
 /** Faixa da parede destacada para um quadro: alturas (px de mundo) acima do piso. */
 const WALL_BAND = { bottom: 20, top: WALL_HEIGHT - 4 };
 
+/** Parede da esquerda: um pouco mais escura que a da direita. */
+const SHADE_TINT = 0xd0d0d8;
+
 /** Textura da arte em 1 px = 1 px, ampliada sem borrar (pixel art). */
-function artTexture(art: Art): Texture {
+function artTexture(art: Bitmap): Texture {
   const canvas = document.createElement('canvas');
   canvas.width = art.width;
   canvas.height = art.rows;
@@ -47,11 +53,25 @@ export const createPixiView: CreateView = async (options) => {
   const root = new Container();
   app.stage.addChild(root);
 
-  const floor = new Graphics();
-  for (const polygon of roomPolygons(options.room)) {
-    floor.poly(flatten(polygon.points)).fill(polygon.fill);
-    if (polygon.stroke !== undefined) floor.stroke({ width: 1, color: polygon.stroke });
-  }
+  // Piso e paredes: as imagens montadas (setSurfaces) e, por cima, as bordas.
+  const drawPolygons = (polygons: readonly Polygon[]) => {
+    const graphics = new Graphics();
+    for (const polygon of polygons) {
+      graphics.poly(flatten(polygon.points));
+      if (polygon.fill !== undefined)
+        graphics.fill({ color: polygon.fill, alpha: polygon.alpha ?? 1 });
+      if (polygon.stroke !== undefined) graphics.stroke({ width: 1, color: polygon.stroke });
+    }
+    return graphics;
+  };
+  const floor = new Container();
+  const surfaces = new Container();
+  floor.addChild(
+    drawPolygons(roomBackdrop(options.room)),
+    surfaces,
+    drawPolygons(roomPolygons(options.room)),
+  );
+  const surfaceById = new Map<string, Sprite>();
 
   const marker = new Graphics()
     .poly(flatten(markerPolygon({ x: 0, y: 0 })))
@@ -135,6 +155,22 @@ export const createPixiView: CreateView = async (options) => {
         target.stroke({ width: 2, color: style.stroke });
       }
     },
+    setSurfaces: (list) => {
+      for (const { id, bitmap, origin, shade } of list) {
+        let sprite = surfaceById.get(id);
+        if (!sprite) {
+          sprite = new Sprite();
+          surfaceById.set(id, sprite);
+          surfaces.addChild(sprite);
+        }
+        const old = sprite.texture;
+        sprite.texture = artTexture(bitmap);
+        if (old !== Texture.EMPTY) old.destroy(true);
+        sprite.position.set(origin.x, origin.y);
+        sprite.scale.set(ART_SCALE);
+        sprite.tint = shade ? SHADE_TINT : 0xffffff;
+      }
+    },
     setFurniture: (items) => {
       for (const [id, child] of byId) {
         if (id === AVATAR_ID) continue;
@@ -160,6 +196,7 @@ export const createPixiView: CreateView = async (options) => {
       });
     },
     destroy: () => {
+      for (const sprite of surfaceById.values()) sprite.texture.destroy(true);
       app.destroy({ removeView: true }, { children: true });
       for (const texture of textures.values()) texture.destroy(true);
     },
