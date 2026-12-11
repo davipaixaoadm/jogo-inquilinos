@@ -53,6 +53,15 @@ Por que não o Phaser 4: no protótipo (sala 4×4, tocar para andar), os dois ro
 - O caminho recebe uma função "posso pisar aqui?" e não conhece móveis nem sala. Quando os móveis chegarem, é ela que muda.
 - Tocar num tile bloqueado ou sem caminho não faz nada.
 
+## Editor de móveis
+
+- Página própria (`apps/client/editor.html`, código em `apps/client/src/editor`), no mesmo app e no mesmo deploy do jogo: `/editor.html`.
+- Desenho em canvas 2D, sem PixiJS. Um dedo desenha, dois dedos arrastam e fazem pinça; encostar o segundo dedo desfaz o traço que tinha começado. Ferramentas: lápis, borracha, balde, conta-gotas e mão.
+- O padrão de arte e o formato do arquivo ficam em `apps/client/src/art`, para o jogo e o editor usarem o mesmo.
+- Arquivo do móvel: JSON legível (`format: "inquilinos-movel"`, versão 1), com tiles ocupados, altura, id da paleta e uma linha de texto por linha de pixels (`.` transparente, `0`–`9` e `a`–`z` são as cores da paleta).
+- O canto de trás do piso do móvel é o ponto de encaixe no tile do jogo.
+- Sem servidor ainda: o editor guarda um rascunho no navegador e exporta o arquivo. O dono manda o arquivo na conversa e ele entra no repositório.
+
 ## Convenções de código
 
 - Nomes no código em inglês. Comentários, textos da interface e documentos em português.

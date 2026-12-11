@@ -35,7 +35,7 @@ Jogo 2D em pixel art isométrica que roda no navegador (launcher depois). Mistur
 Node 22 (ver `.node-version`). Tudo roda na raiz do repositório:
 
 - `npm install`: instala todos os pacotes (npm workspaces).
-- `npm run dev`: cliente em modo dev (Vite, aberto na rede local).
+- `npm run dev`: cliente em modo dev (Vite, aberto na rede local). O editor de móveis fica em `/editor.html`.
 - `npm run build`: build do cliente em `apps/client/dist`. `npm run preview` serve o build.
 - `npm test`: testes (Vitest). `npm run test:watch` para modo contínuo.
 - `npm run typecheck`: TypeScript em todos os pacotes.

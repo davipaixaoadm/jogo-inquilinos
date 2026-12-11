@@ -14,8 +14,9 @@ Princípio: cada fase termina com algo jogável no celular.
 
 - [x] Câmera: arrastar para mover, pinça para zoom, sala sempre na tela.
 - [x] Kitnet 6×8 e avatar andando por pathfinding (A*), desviando de tiles bloqueados (barreira de teste até os móveis).
-- [ ] Arte: pacote pronto (itch.io) só para o protótipo.
-- [ ] Primeiro móvel: cama (colocar, girar, mover, guardar). Depois os outros, um por vez.
+- [x] Editor de móveis básico: tiles ocupados, altura, guia isométrica, lápis, borracha, balde, conta-gotas, paleta fixa, desfazer, exportar.
+- [ ] Editor: importar uma imagem de base (gerada por IA), reduzir e trocar pelas cores da paleta.
+- [ ] Primeiro móvel: cama desenhada no editor, no jogo (colocar, girar, mover, guardar). Depois os outros, um por vez.
 
 ## Fase 2: gestão local
 
@@ -39,4 +40,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: arte provisória (escolher um pacote do itch.io).
+Fase 1: importar imagem de base no editor de móveis.

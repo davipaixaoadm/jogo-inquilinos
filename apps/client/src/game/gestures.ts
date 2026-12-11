@@ -22,7 +22,7 @@ interface Tracked {
  * Interpreta os ponteiros (dedos ou mouse) em toque, arrastar e pinça.
  * Não depende do DOM, para dar para testar. Pontos em px CSS do elemento.
  */
-export class GestureTracker {
+export class GestureTracker implements PointerTarget {
   private readonly pointers = new Map<number, Tracked>();
   /** Já virou arrastar ou pinça: soltar não conta como toque. */
   private gestureStarted = false;
@@ -100,13 +100,27 @@ export class GestureTracker {
   }
 }
 
-function distance(a: Point, b: Point): number {
+export function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-/** Liga o GestureTracker aos eventos de ponteiro e da roda do mouse do elemento. */
-export function listenGestures(element: HTMLElement, handlers: GestureHandlers): () => void {
-  const tracker = new GestureTracker(handlers);
+/** Quem recebe os ponteiros já em px CSS do elemento. */
+export interface PointerTarget {
+  down(id: number, point: Point, time: number): void;
+  move(id: number, point: Point): void;
+  up(id: number, point: Point, time: number): void;
+  cancel(id: number): void;
+}
+
+/**
+ * Liga um PointerTarget aos eventos de ponteiro do elemento, e a roda do mouse a `onWheelZoom`.
+ * Usado pelo jogo e pelo editor de móveis.
+ */
+export function bindPointerEvents(
+  element: HTMLElement,
+  target: PointerTarget,
+  onWheelZoom: (center: Point, factor: number) => void,
+): () => void {
   const local = (e: { clientX: number; clientY: number }): Point => {
     const rect = element.getBoundingClientRect();
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -116,14 +130,14 @@ export function listenGestures(element: HTMLElement, handlers: GestureHandlers):
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // Continua recebendo o movimento mesmo se o dedo sair do elemento.
     element.setPointerCapture?.(e.pointerId);
-    tracker.down(e.pointerId, local(e), e.timeStamp);
+    target.down(e.pointerId, local(e), e.timeStamp);
   };
-  const move = (e: PointerEvent) => tracker.move(e.pointerId, local(e));
-  const up = (e: PointerEvent) => tracker.up(e.pointerId, local(e), e.timeStamp);
-  const cancel = (e: PointerEvent) => tracker.cancel(e.pointerId);
+  const move = (e: PointerEvent) => target.move(e.pointerId, local(e));
+  const up = (e: PointerEvent) => target.up(e.pointerId, local(e), e.timeStamp);
+  const cancel = (e: PointerEvent) => target.cancel(e.pointerId);
   const wheel = (e: WheelEvent) => {
     e.preventDefault();
-    handlers.onZoom(local(e), Math.exp(-e.deltaY * 0.0015));
+    onWheelZoom(local(e), Math.exp(-e.deltaY * 0.0015));
   };
   // Safari no iPhone: evita o zoom da página por cima do jogo.
   const blockGesture = (e: Event) => e.preventDefault();
@@ -142,4 +156,9 @@ export function listenGestures(element: HTMLElement, handlers: GestureHandlers):
     element.removeEventListener('wheel', wheel);
     element.removeEventListener('gesturestart', blockGesture);
   };
+}
+
+/** Gestos do jogo: toque anda, um dedo arrasta a câmera, dois dedos fazem pinça. */
+export function listenGestures(element: HTMLElement, handlers: GestureHandlers): () => void {
+  return bindPointerEvents(element, new GestureTracker(handlers), handlers.onZoom);
 }

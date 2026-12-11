@@ -1,0 +1,234 @@
+import { PALETTE, PALETTE_ID } from './palette';
+
+/**
+ * Padrão de pixel art do jogo: cada tile tem 32×16 px (decidido na fase 1).
+ * Um móvel ocupa `width` tiles no eixo x e `depth` no eixo y, e sobe `height` px.
+ */
+export const ART_TILE_WIDTH = 32;
+export const ART_TILE_HEIGHT = 16;
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+export interface Footprint {
+  width: number;
+  depth: number;
+}
+
+export interface Sprite {
+  name: string;
+  footprint: Footprint;
+  /** Altura do móvel acima do piso, em px. */
+  height: number;
+  width: number;
+  /** Linhas × colunas, em px. */
+  rows: number;
+  /** Índice da paleta de cada pixel (0 = transparente), linha por linha. */
+  pixels: Uint8Array;
+}
+
+export const MAX_FOOTPRINT = 4;
+export const MAX_HEIGHT = 96;
+
+/** Tamanho da imagem: o losango do piso mais a altura do móvel. */
+export function spriteSize(footprint: Footprint, height: number): { width: number; rows: number } {
+  const span = footprint.width + footprint.depth;
+  return { width: (span * ART_TILE_WIDTH) / 2, rows: (span * ART_TILE_HEIGHT) / 2 + height };
+}
+
+/**
+ * Canto de trás do piso do móvel (topo do losango), em px da imagem.
+ * É o ponto que o jogo encaixa no canto de trás do tile do móvel.
+ */
+export function backCorner(footprint: Footprint, height: number): { x: number; y: number } {
+  return { x: (footprint.depth * ART_TILE_WIDTH) / 2, y: height };
+}
+
+export function createSprite(name: string, footprint: Footprint, height: number): Sprite {
+  const { width, rows } = spriteSize(footprint, height);
+  return { name, footprint, height, width, rows, pixels: new Uint8Array(width * rows) };
+}
+
+export function getPixel(sprite: Sprite, x: number, y: number): number {
+  if (x < 0 || y < 0 || x >= sprite.width || y >= sprite.rows) return 0;
+  return sprite.pixels[y * sprite.width + x]!;
+}
+
+/** Devolve se mudou alguma coisa. */
+export function setPixel(sprite: Sprite, x: number, y: number, color: number): boolean {
+  if (x < 0 || y < 0 || x >= sprite.width || y >= sprite.rows) return false;
+  const i = y * sprite.width + x;
+  if (sprite.pixels[i] === color) return false;
+  sprite.pixels[i] = color;
+  return true;
+}
+
+/** Pinta uma linha reta (Bresenham), para o traço não falhar quando o dedo anda rápido. */
+export function drawLine(
+  sprite: Sprite,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  color: number,
+): boolean {
+  let { x, y } = from;
+  const dx = Math.abs(to.x - x);
+  const dy = -Math.abs(to.y - y);
+  const sx = x < to.x ? 1 : -1;
+  const sy = y < to.y ? 1 : -1;
+  let err = dx + dy;
+  let changed = false;
+  for (;;) {
+    changed = setPixel(sprite, x, y, color) || changed;
+    if (x === to.x && y === to.y) return changed;
+    const e2 = 2 * err;
+    if (e2 >= dy) {
+      err += dy;
+      x += sx;
+    }
+    if (e2 <= dx) {
+      err += dx;
+      y += sy;
+    }
+  }
+}
+
+/** Balde: pinta a área da mesma cor ligada ao pixel (4 vizinhos). */
+export function floodFill(sprite: Sprite, x: number, y: number, color: number): boolean {
+  if (x < 0 || y < 0 || x >= sprite.width || y >= sprite.rows) return false;
+  const target = getPixel(sprite, x, y);
+  if (target === color) return false;
+  const stack = [y * sprite.width + x];
+  while (stack.length > 0) {
+    const i = stack.pop()!;
+    if (sprite.pixels[i] !== target) continue;
+    sprite.pixels[i] = color;
+    const px = i % sprite.width;
+    if (px > 0) stack.push(i - 1);
+    if (px < sprite.width - 1) stack.push(i + 1);
+    if (i >= sprite.width) stack.push(i - sprite.width);
+    if (i < sprite.pixels.length - sprite.width) stack.push(i + sprite.width);
+  }
+  return true;
+}
+
+/**
+ * Muda o tamanho do móvel mantendo o desenho preso no canto de trás do piso.
+ * O que sair da nova imagem se perde.
+ */
+export function resizeSprite(sprite: Sprite, footprint: Footprint, height: number): Sprite {
+  const next = createSprite(sprite.name, footprint, height);
+  const from = backCorner(sprite.footprint, sprite.height);
+  const to = backCorner(footprint, height);
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  for (let y = 0; y < sprite.rows; y++) {
+    for (let x = 0; x < sprite.width; x++) {
+      const color = getPixel(sprite, x, y);
+      if (color !== 0) setPixel(next, x + dx, y + dy, color);
+    }
+  }
+  return next;
+}
+
+export function cloneSprite(sprite: Sprite): Sprite {
+  return { ...sprite, footprint: { ...sprite.footprint }, pixels: sprite.pixels.slice() };
+}
+
+/**
+ * Linhas-guia do piso e da "caixa" do móvel, em px da imagem:
+ * losango do piso, losango do topo e as três arestas verticais visíveis.
+ */
+export function footprintGuide(
+  footprint: Footprint,
+  height: number,
+): { floor: Point[]; top: Point[]; edges: [Point, Point][] } {
+  const t = backCorner(footprint, height);
+  const hw = ART_TILE_WIDTH / 2;
+  const hh = ART_TILE_HEIGHT / 2;
+  const floor = [
+    t,
+    { x: t.x + footprint.width * hw, y: t.y + footprint.width * hh },
+    {
+      x: t.x + (footprint.width - footprint.depth) * hw,
+      y: t.y + (footprint.width + footprint.depth) * hh,
+    },
+    { x: t.x - footprint.depth * hw, y: t.y + footprint.depth * hh },
+  ];
+  const top = floor.map((p) => ({ x: p.x, y: p.y - height }));
+  const edges: [Point, Point][] = [1, 2, 3].map((i) => [floor[i]!, top[i]!]);
+  return { floor, top, edges };
+}
+
+/** Arquivo do móvel: JSON legível, uma linha de texto por linha de pixels. */
+export interface SpriteFile {
+  format: 'inquilinos-movel';
+  version: 1;
+  name: string;
+  footprint: Footprint;
+  height: number;
+  palette: string;
+  /** `.` é transparente; `0`–`9` e `a`–`z` são as cores 1 a 36 da paleta. */
+  rows: string[];
+}
+
+const SYMBOLS = '0123456789abcdefghijklmnopqrstuvwxyz';
+
+export function spriteToFile(sprite: Sprite): SpriteFile {
+  const rows: string[] = [];
+  for (let y = 0; y < sprite.rows; y++) {
+    let row = '';
+    for (let x = 0; x < sprite.width; x++) {
+      const color = getPixel(sprite, x, y);
+      row += color === 0 ? '.' : SYMBOLS[color - 1];
+    }
+    rows.push(row);
+  }
+  return {
+    format: 'inquilinos-movel',
+    version: 1,
+    name: sprite.name,
+    footprint: { ...sprite.footprint },
+    height: sprite.height,
+    palette: PALETTE_ID,
+    rows,
+  };
+}
+
+/** Lê um arquivo de móvel. Lança erro com mensagem em português se estiver inválido. */
+export function spriteFromFile(data: unknown): Sprite {
+  const file = data as Partial<SpriteFile> | null;
+  if (!file || file.format !== 'inquilinos-movel' || file.version !== 1) {
+    throw new Error('Não é um arquivo de móvel deste jogo.');
+  }
+  const { footprint, height, rows } = file;
+  const validSide = (n: unknown) =>
+    Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_FOOTPRINT;
+  if (!footprint || !validSide(footprint.width) || !validSide(footprint.depth)) {
+    throw new Error('Tamanho em tiles inválido.');
+  }
+  if (!Number.isInteger(height) || height! < 0 || height! > MAX_HEIGHT) {
+    throw new Error('Altura inválida.');
+  }
+  if (file.palette !== PALETTE_ID) throw new Error(`Paleta desconhecida: ${file.palette}.`);
+  const sprite = createSprite(String(file.name ?? 'movel'), footprint, height!);
+  if (!Array.isArray(rows) || rows.length !== sprite.rows) {
+    throw new Error('Número de linhas não bate com o tamanho.');
+  }
+  rows.forEach((row, y) => {
+    if (typeof row !== 'string' || row.length !== sprite.width) {
+      throw new Error(`Linha ${y + 1} com tamanho errado.`);
+    }
+    for (let x = 0; x < row.length; x++) {
+      const char = row[x]!;
+      if (char === '.') continue;
+      const color = SYMBOLS.indexOf(char) + 1;
+      if (color === 0 || color > PALETTE.length) {
+        throw new Error(`Cor desconhecida "${char}" na linha ${y + 1}.`);
+      }
+      setPixel(sprite, x, y, color);
+    }
+  });
+  return sprite;
+}
