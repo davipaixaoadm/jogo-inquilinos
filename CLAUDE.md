@@ -1,0 +1,35 @@
+# Jogo de inquilinos (nome provisório)
+
+Jogo 2D em pixel art isométrica que roda no navegador (launcher depois). Mistura **Rent Please** (gestão de inquilinos e império imobiliário) com **Habbo** (salas, avatares, móveis e liberdade para montar o layout). Online, com duas moedas.
+
+## Como trabalhamos
+
+- Dev solo (experiência em React e Firebase), desenvolvendo com IA. Responda sempre em **português do Brasil**.
+- As sessões rodam na nuvem (Claude Code on the web) e são usadas tanto pelo celular quanto pelo computador. Mensagens curtas e fáceis de ler no celular.
+- **Incremental.** Nada de design definitivo de primeira. Construímos peça por peça ("móvel por móvel"): uma mecânica ou um móvel por vez, sempre testável, em PRs pequenos.
+- Antes de decisões grandes (biblioteca, modelo de dados, protocolo), proponha 2 ou 3 opções curtas e espere o ok.
+- Quando uma decisão for tomada, registre em `docs/GDD.md` ou `docs/ARQUITETURA.md`.
+
+## Prioridade: mobile first
+
+- Alvo principal: celular em retrato (referência 390×844). Desktop se adapta depois.
+- Toque: tocar no piso para andar, arrastar para mover a câmera, pinça para zoom, toque longo para pegar e mover um móvel.
+- Alvos de toque com no mínimo 44 px. Interface em painéis que sobem de baixo (bottom sheet). O "celular do proprietário" do jogo é o painel principal.
+- Nada que dependa de hover ou teclado. Teste sempre em viewport de celular.
+
+## Regras que não mudam
+
+- Tudo em planos gratuitos **sem cartão de crédito**: Cloudflare (Pages, Workers, Durable Objects) e Firebase Auth (plano Spark). Não sugira serviços que exigem cartão.
+- O servidor é a autoridade da economia. O cliente nunca decide dinheiro, aluguel ou compra.
+- Sem loop ou tick no servidor. Tudo acontece por evento (ver `docs/ARQUITETURA.md`).
+- Grave no banco só eventos de economia e o layout dos móveis, nunca cada passo do avatar.
+
+## Documentos
+
+- `docs/GDD.md`: regras do jogo, decisões de design e questões em aberto
+- `docs/ARQUITETURA.md`: stack, limites do plano grátis, regras do servidor
+- `docs/ROADMAP.md`: fases e próximo passo
+
+## Comandos
+
+A preencher na fase 0 (instalar, rodar o cliente, rodar o servidor local, testes, lint).

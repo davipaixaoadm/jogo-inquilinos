@@ -1,0 +1,61 @@
+# GDD: documento de design (vivo)
+
+Rascunho. Itens marcados **[ABERTO]** ainda não foram decididos.
+
+## Conceito
+
+Pixel art 2D isométrica. A liberdade do Habbo (andar, decorar, receber visitas) com o mundo de negócios do Rent Please (inquilinos, manutenção, aluguel, expansão do império).
+
+## Jogadores e mundo
+
+- Todos os jogadores são proprietários. Os inquilinos são NPCs.
+- Cada jogador tem os próprios imóveis. Os outros jogadores só visitam (entrar, andar, conversar, ver a decoração).
+- O jogador mora na mesma vizinhança dos inquilinos.
+- O jogo segue uma história: começa numa vila de kitnets para solteiros e cresce até virar um império.
+
+## Ciclo principal
+
+1. O jogador recebe a própria casa e dinheiro para comprar o imóvel ao lado e os móveis básicos.
+2. Anuncia o imóvel e escolhe entre candidatos (oferta, pontualidade, barulho, cuidado com os móveis).
+3. Pelo celular do jogo, acompanha demandas e opiniões dos inquilinos.
+4. Faz manutenção, cobra o aluguel e melhora os móveis.
+5. Com o tempo, contrata técnicos e cobradores que automatizam esse trabalho.
+6. Expande para outras regiões: terrenos melhores, custos maiores, inquilinos que pagam mais.
+
+No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado com o fim de jogo "só vendo o dinheiro subir": cada região nova precisa trazer problemas novos, não só números maiores.
+
+## Regiões e teto do aluguel
+
+- Cada região tem um **teto de aluguel**. Valorizar o imóvel acima dele não atrai inquilinos daquela região.
+- Cada região tem a própria loja de móveis (estoque local).
+- O valor de uma região não sobe: crescer é dominar várias regiões.
+- Valores provisórios do mockup: Vila das Kitnets $ 520, Bairro Operário $ 900, Centro $ 1.800, Orla $ 4.000.
+
+## Móveis
+
+- Cada móvel tem um tipo (cama, fogão, geladeira...) e um nível de qualidade. Quanto melhor, mais valoriza o aluguel.
+- Layout livre numa grade isométrica, como no Habbo.
+
+## Economia
+
+- **Moeda do jogo** (nome provisório: moedas): ganha jogando. Não pode ser negociada, e os móveis comprados com ela também não.
+- **Moeda premium** (nome provisório: chaves): só com dinheiro real. Pode ser negociada entre jogadores, assim como os móveis comprados com ela.
+- Móveis premium dão rendimento acima de 100% no imóvel.
+- Sem renda offline (tendência). O tempo do jogo só passa com o jogador online.
+
+## Questões em aberto
+
+- **[ABERTO]** Renda offline: confirmar que não terá.
+- **[ABERTO]** O bônus dos móveis premium respeita o teto da região?
+- **[ABERTO]** Caminho gratuito, mesmo lento, para o jogador free participar do mercado (evento ou conquista que dá um item negociável).
+- **[ABERTO]** Escassez dos itens premium (edições limitadas ou sazonais), senão o mercado não tem preço.
+- **[ABERTO]** Antifraude: prazo antes de poder negociar itens recém-comprados (estorno de cartão).
+- **[ABERTO]** Rankings: evitar ranking de "maior império" para o pay-to-win não pesar.
+- **[ABERTO]** Orientação no celular: retrato (provisório) ou paisagem.
+- **[ABERTO]** Nome do jogo e das moedas.
+- Moderação do chat (filtro, denúncia, bloqueio) desde a primeira versão online.
+
+## Referência visual
+
+Mockup de rascunho (não é o design final) num canvas privado do dono do projeto: https://claude.ai/artifact/4W7cuAxfPfjFgr13C5t815
+Telas: vila isométrica com balões dos inquilinos e celular do jogo; editor de móveis com teto da região; mapa de regiões.
