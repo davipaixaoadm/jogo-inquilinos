@@ -151,6 +151,22 @@ body,
   min-width: 110px;
 }
 
+.stored-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stars {
+  color: #e8b84a;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.stars-off {
+  color: rgba(255, 255, 255, 0.2);
+}
+
 .note {
   margin: 0;
   font-size: 15px;

@@ -38,6 +38,8 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 ## Móveis
 
 - Cada móvel tem um tipo (cama, fogão, geladeira...) e um nível de qualidade. Quanto melhor, mais valoriza o aluguel.
+- Qualidade (decidido na fase 1): de 1 a 5 estrelas. Cada nível é um item próprio do catálogo, com arte própria (por exemplo `cama-1` a `cama-5`). Quanto mais estrelas, mais camadas e conforto (colchão no chão → estrado → cama com cabeceira → cama box → cama box de couro com cabeceira alta).
+- Visual dourado ou "de luxo" de verdade fica para móveis raros, no futuro. Os de 5 estrelas comuns são confortáveis, não ostensivos.
 - Layout livre numa grade isométrica, como no Habbo.
 - Cada móvel ocupa N×M tiles e bloqueia o caminho do avatar.
 - Mexer (decidido na fase 1): tocar e segurar um móvel pega ele; arrastar mostra o piso verde (cabe) ou vermelho (não cabe); soltar num lugar que não cabe devolve o móvel. Com ele selecionado: Girar, Guardar e Pronto. Móveis guardados voltam pela lista "Móveis".
@@ -68,8 +70,8 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - Arte própria, sem pacotes prontos: tudo tem que combinar (decidido na fase 1).
 - Padrão: cada tile tem **32×16 px**. Um móvel ocupa N×M tiles e tem uma altura em px; o tamanho da imagem sai disso.
 - Paleta fixa (provisória, 24 cores, em `apps/client/src/art/palette.ts`). A gente ajusta junto.
-- Luz sempre do mesmo lado e o mesmo tipo de contorno em tudo. **[ABERTO]** de que lado vem a luz e se o contorno é escuro ou colorido.
-- Fluxo: imagem de base gerada por IA (prompt padrão, sem citar outros jogos, fundo magenta liso) → "Importar imagem de base" no editor reduz e troca pelas cores da paleta → limpeza pixel por pixel no editor.
+- Luz sempre do mesmo lado e o mesmo contorno em tudo (decidido na fase 1, com as camas): topo mais claro, lado esquerdo médio, lado direito mais escuro; contorno escuro de 1 px em volta e onde uma peça encosta em outra.
+- Fluxo (decidido na fase 1): o Claude gera a arte por código (`tools/arte`), no estilo aprovado, e o dono aprova pela prévia. O editor de móveis e a importação de imagem continuam valendo para ajustes à mão.
 
 ## Referência visual
 

@@ -7,3 +7,6 @@ dist/
 *.log
 .DS_Store
 coverage/
+
+# Python (tools/arte)
+__pycache__/
