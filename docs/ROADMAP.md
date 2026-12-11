@@ -33,6 +33,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Televisão em 5 níveis, com o móvel embaixo (da TV de tubo na tábua com tijolos à OLED no painel ripado).
 - [x] Cômoda em 5 níveis (do gaveteiro de plástico à de madeira maciça com espelho).
 - [x] Mesa de cabeceira em 5 níveis (do caixote de feira à de mármore com abajur de cristal), em conjunto com a cômoda.
+- [x] Máquina de lavar em 5 níveis (do tanquinho à torre de lavadora e secadora), no novo local Área de serviço.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
@@ -58,4 +59,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: máquina de lavar, micro-ondas, estante...).
+Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: micro-ondas, estante, tanque...).

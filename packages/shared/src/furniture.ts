@@ -24,13 +24,14 @@ export const CATEGORY_NAMES: Readonly<Record<FurnitureCategory, string>> = {
 };
 
 /** Local onde o item costuma ficar. */
-export type FurnitureArea = 'sala' | 'cozinha' | 'quarto' | 'banheiro' | 'externo';
+export type FurnitureArea = 'sala' | 'cozinha' | 'quarto' | 'banheiro' | 'servico' | 'externo';
 
 export const AREA_NAMES: Readonly<Record<FurnitureArea, string>> = {
   sala: 'Sala de estar',
   cozinha: 'Cozinha',
   quarto: 'Quarto',
   banheiro: 'Banheiro',
+  servico: 'Área de serviço',
   externo: 'Área externa',
 };
 
@@ -145,6 +146,13 @@ const MESA_CABECEIRA: Kind = {
   name: 'Mesa de cabeceira',
   category: 'moveis',
   area: 'quarto',
+  footprint: { width: 1, depth: 1 },
+};
+const MAQUINA_LAVAR: Kind = {
+  slug: 'maquina-lavar',
+  name: 'Máquina de lavar',
+  category: 'maquinas',
+  area: 'servico',
   footprint: { width: 1, depth: 1 },
 };
 const MESA: Kind = {
@@ -323,6 +331,29 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5,
         3900,
         'Fogão de indução, mesa de vidro, painel de toque e forno elétrico: aquece rápido e sem gás',
+      ],
+    ]),
+    ...line(1, MAQUINA_LAVAR, [
+      [
+        1,
+        150,
+        'Tanquinho de plástico que só bate a roupa, com a tampa rachada e a mangueira solta no chão',
+      ],
+      [2, 1100, 'Lavadora automática de 8 kg, branca, de abertura em cima e painel de botões'],
+      [
+        3,
+        2000,
+        'Lavadora de 12 kg de abertura em cima, tampa de vidro, painel digital e cesto de inox',
+      ],
+      [
+        4,
+        3500,
+        'Lava e seca de 11 kg de abertura frontal, cinza grafite, porta de vidro e painel digital',
+      ],
+      [
+        5,
+        8000,
+        'Torre de lavadora e secadora de abertura frontal em inox, com painel touch e Wi-Fi',
       ],
     ]),
     ...line(1, PIA, [

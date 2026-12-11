@@ -77,13 +77,23 @@ describe('móveis', () => {
     expect(search('televisões')).toEqual(tvs);
     expect(search('gaveteiro de plástico')).toEqual(['comoda-f1-1']);
     expect(search('cômodas')).toEqual([1, 2, 3, 4, 5].map((s) => `comoda-f1-${s}`));
+    const washers = [1, 2, 3, 4, 5].map((s) => `maquina-lavar-f1-${s}`);
+    expect(search('área de serviço')).toEqual(washers);
+    expect(search('lavadoras')).toEqual([2, 3, 5].map((s) => `maquina-lavar-f1-${s}`));
+    expect(search('tanquinho')).toEqual(['maquina-lavar-f1-1']);
     expect(search('mesa de cabeceira')).toEqual(
       [1, 2, 3, 4, 5].map((s) => `mesa-cabeceira-f1-${s}`),
     );
     // "pia" acha as duas; "pia do banheiro", só a do banheiro.
     expect(search('pia')).toHaveLength(10);
     expect(search('pia do banheiro')).toEqual([1, 2, 3, 4, 5].map((s) => `lavatorio-f1-${s}`));
-    expect(search('máquinas inox')).toEqual(['geladeira-f1-4', 'geladeira-f1-5', 'fogao-f1-4']);
+    expect(search('máquinas inox')).toEqual([
+      'geladeira-f1-4',
+      'geladeira-f1-5',
+      'fogao-f1-4',
+      'maquina-lavar-f1-3',
+      'maquina-lavar-f1-5',
+    ]);
     expect(search('  ')).toHaveLength(Object.keys(FURNITURE_TYPES).length);
     expect(search('nave espacial')).toEqual([]);
   });

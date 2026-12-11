@@ -33,7 +33,8 @@ describe('filtros da loja e do inventário', () => {
   });
 
   it('junta a busca com os filtros', () => {
-    const filters = { ...toggleFilter(NO_FILTERS, 'categories', 'maquinas'), query: 'inox' };
+    const maquinas = toggleFilter(NO_FILTERS, 'categories', 'maquinas');
+    const filters = { ...toggleFilter(maquinas, 'areas', 'cozinha'), query: 'inox' };
     expect(ids(filters)).toEqual(['geladeira-f1-4', 'geladeira-f1-5', 'fogao-f1-4']);
   });
 
