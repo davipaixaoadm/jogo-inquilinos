@@ -7,6 +7,7 @@ Jogo 2D em pixel art isométrica que roda no navegador (launcher depois). Mistur
 - Dev solo (experiência em React e Firebase), desenvolvendo com IA. Responda sempre em **português do Brasil**.
 - As sessões rodam na nuvem (Claude Code on the web) e são usadas tanto pelo celular quanto pelo computador. Mensagens curtas e fáceis de ler no celular.
 - **Incremental.** Nada de design definitivo de primeira. Construímos peça por peça ("móvel por móvel"): uma mecânica ou um móvel por vez, sempre testável, em PRs pequenos.
+- O Claude mescla o próprio PR quando a parte está pronta: `npm run check` passando, teste no navegador feito e o build da Cloudflare com sucesso. Depois reinicia o branch a partir do main para a próxima parte.
 - Antes de decisões grandes (biblioteca, modelo de dados, protocolo), proponha 2 ou 3 opções curtas e espere o ok.
 - Quando uma decisão for tomada, registre em `docs/GDD.md` ou `docs/ARQUITETURA.md`.
 
@@ -41,7 +42,7 @@ Node 22 (ver `.node-version`). Tudo roda na raiz do repositório:
 - `npm run typecheck`: TypeScript em todos os pacotes.
 - `npm run lint`: ESLint. `npm run format`: Prettier (`format:check` só confere).
 - `npm run check`: lint, formatação, tipos e testes. Rode antes de cada commit.
-- `python3 tools/arte/camas.py` (ou `geladeiras.py`, `fogoes.py`, `mesas.py`, `guarda_roupas.py`, `sofas.py`, `pias.py`, `banheiro.py`, `tvs.py`, `comodas.py`, `cabeceiras.py`, `lavadoras.py`, `micro_ondas.py`, `estantes.py`, `tanques.py`, `ar_condicionado.py`, `tapetes.py`, `ventiladores.py`, `abajures.py`): regenera a arte de uma categoria de móveis (arte dos móveis é gerada por código, ver `docs/ARQUITETURA.md`).
+- `python3 tools/arte/camas.py` (ou `geladeiras.py`, `fogoes.py`, `mesas.py`, `guarda_roupas.py`, `sofas.py`, `pias.py`, `banheiro.py`, `tvs.py`, `comodas.py`, `cabeceiras.py`, `lavadoras.py`, `micro_ondas.py`, `estantes.py`, `tanques.py`, `ar_condicionado.py`, `tapetes.py`, `ventiladores.py`, `abajures.py`, `racks.py`): regenera a arte de uma categoria de móveis (arte dos móveis é gerada por código, ver `docs/ARQUITETURA.md`).
 - Servidor local: ainda não existe. Entra na fase 3, com `wrangler dev`.
 
 Para testar no navegador da sessão: `npm run build`, `npm run preview` e Playwright com viewport de celular.
