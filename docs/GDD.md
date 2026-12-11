@@ -57,6 +57,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Mesas (Móveis e utensílios, Cozinha; 1 tile, simétricas: giram em 2 posições, sem desenho de costas): de plástico de bar (★), de fórmica (★★), de madeira de pinus (★★★), de vidro com base de aço (★★★★), de madeira maciça escura (★★★★★).
   - Cadeiras (Móveis e utensílios, Cozinha; 1 tile, assento virado para a frente): conjunto com a mesa do mesmo nível. De plástico de bar (★), de ferro com vinil vermelho (★★), de madeira com encosto de ripas (★★★), estofada cinza (★★★★), de madeira escura com couro caramelo (★★★★★).
   - Sofás (Móveis e utensílios, Sala de estar; 2 lugares, 2 tiles de largura e 1 de fundo, assento virado para a frente; de costas aparece o encosto): de courino velho descascando (★), de tecido verde com encosto fixo (★★), de tecido azul com almofadas soltas (★★★), retrátil e reclinável em suede cinza (★★★★), de couro caramelo com base de madeira maciça (★★★★★).
+  - Televisões (Máquinas e equipamentos, Sala de estar; vêm com o móvel embaixo, 2 tiles de largura e 1 de fundo, tela virada para a frente; de costas aparece o fundo da TV): de tubo de 14" chiando, com antena de palha de aço, numa tábua com tijolos (★), de tubo de 29" num rack de MDP com DVD (★★), LCD de 32" num rack de madeira (★★★), smart TV de 50" com barra de som e videogame (★★★★), OLED de 65" num painel ripado com rack suspenso (★★★★★). Buscar "TV" ou "televisão" acha as 5.
   - Pias de cozinha (Estrutura predial, Cozinha; bancada de 2 tiles de largura e 1 de fundo, gabinete virado para a frente; de costas aparecem os canos de PVC): de mármore sintético rachada com cortina de pano embaixo (★), de inox com gabinete de aço (★★), de granito cinza com gabinete de madeira e escorredor (★★★), de granito preto com torneira gourmet (★★★★), de quartzo branco com cuba dupla e gabinete de madeira maciça (★★★★★).
   - Banheiro (Estrutura predial, Banheiro; tudo de 1 tile, encostado na parede do fundo; de costas aparece a caixa, a parede ou o cano):
     - Vasos sanitários: sem tampa com caixa de descarga alta e cordinha (★), branco com caixa acoplada (★★), duplo acionamento com capa felpuda e tapete (★★★), compacto com ducha higiênica (★★★★), suspenso com caixa embutida na parede de pedra (★★★★★).
@@ -85,6 +86,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Fogão: $ 70, $ 400, $ 900, $ 1.800, $ 3.900.
   - Guarda-roupa: $ 120, $ 450, $ 1.100, $ 2.400, $ 4.800.
   - Sofá: $ 150, $ 700, $ 1.500, $ 3.200, $ 6.500.
+  - Televisão: $ 60, $ 400, $ 1.100, $ 3.000, $ 7.500.
   - Pia da cozinha: $ 100, $ 600, $ 1.300, $ 2.800, $ 5.500.
   - Vaso sanitário: $ 80, $ 350, $ 700, $ 1.500, $ 3.500.
   - Pia do banheiro: $ 60, $ 250, $ 600, $ 1.400, $ 3.000.

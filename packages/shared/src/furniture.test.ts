@@ -71,6 +71,10 @@ describe('móveis', () => {
     expect(search('cozinha')).toHaveLength(25);
     expect(search('estrutura')).toHaveLength(20);
     expect(search('banheiro')).toHaveLength(15);
+    // "tv" e "televisão" acham as 5 TVs.
+    const tvs = [1, 2, 3, 4, 5].map((s) => `tv-f1-${s}`);
+    expect(search('TV')).toEqual(tvs);
+    expect(search('televisões')).toEqual(tvs);
     // "pia" acha as duas; "pia do banheiro", só a do banheiro.
     expect(search('pia')).toHaveLength(10);
     expect(search('pia do banheiro')).toEqual([1, 2, 3, 4, 5].map((s) => `lavatorio-f1-${s}`));

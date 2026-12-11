@@ -148,6 +148,13 @@ const CADEIRA: Kind = {
   area: 'cozinha',
   footprint: { width: 1, depth: 1 },
 };
+const TV: Kind = {
+  slug: 'tv',
+  name: 'Televisão',
+  category: 'maquinas',
+  area: 'sala',
+  footprint: { width: 2, depth: 1 },
+};
 const VASO: Kind = {
   slug: 'vaso',
   name: 'Vaso sanitário',
@@ -320,6 +327,25 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5,
         6500,
         'Sofá de couro caramelo com base de madeira maciça, capitonê no encosto e manta de lã',
+      ],
+    ]),
+    ...line(1, TV, [
+      [
+        1,
+        60,
+        'TV de tubo de 14 polegadas, chiando, com antena de palha de aço, numa tábua apoiada em tijolos',
+      ],
+      [2, 400, 'TV de tubo de 29 polegadas, tela plana, num rack de MDP com aparelho de DVD'],
+      [3, 1100, 'TV LCD de 32 polegadas no pé, num rack baixo de madeira com 2 portas'],
+      [
+        4,
+        3000,
+        'Smart TV LED de 50 polegadas com barra de som e videogame, num rack branco com nichos',
+      ],
+      [
+        5,
+        7500,
+        'Smart TV OLED de 65 polegadas num painel ripado, com rack suspenso, barra de som e fita de LED',
       ],
     ]),
     ...line(1, VASO, [
