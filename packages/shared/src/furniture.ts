@@ -41,19 +41,37 @@ export interface PlacedFurniture {
   direction: Direction;
 }
 
-const SINGLE_BED: Footprint = { width: 1, depth: 2 };
+type Level = readonly [stars: Stars, name: string];
+
+/** Os 5 níveis de uma categoria, do pior para o melhor. O id é `<categoria>-<estrelas>`. */
+function category(id: string, footprint: Footprint, levels: readonly Level[]): FurnitureType[] {
+  return levels.map(([stars, name]) => ({
+    id: `${id}-${stars}`,
+    name,
+    category: id,
+    stars,
+    footprint,
+  }));
+}
 
 /** Catálogo de móveis. Cada um tem a arte em `apps/client/src/furniture/<id>.json`. */
 export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.fromEntries(
-  (
-    [
-      ['cama-1', 'Colchão de solteiro velho', 1],
-      ['cama-2', 'Cama de solteiro simples', 2],
-      ['cama-3', 'Cama de solteiro', 3],
-      ['cama-4', 'Cama box de solteiro', 4],
-      ['cama-5', 'Cama box de solteiro de couro', 5],
-    ] as const
-  ).map(([id, name, stars]) => [id, { id, name, category: 'cama', stars, footprint: SINGLE_BED }]),
+  [
+    ...category('cama', { width: 1, depth: 2 }, [
+      [1, 'Colchão de solteiro velho'],
+      [2, 'Cama de solteiro simples'],
+      [3, 'Cama de solteiro'],
+      [4, 'Cama box de solteiro'],
+      [5, 'Cama box de solteiro de couro'],
+    ]),
+    ...category('geladeira', { width: 1, depth: 1 }, [
+      [1, 'Frigobar velho'],
+      [2, 'Geladeira simples'],
+      [3, 'Geladeira duplex'],
+      [4, 'Geladeira inverse inox'],
+      [5, 'Geladeira side by side'],
+    ]),
+  ].map((type) => [type.id, type]),
 );
 
 export function furnitureType(id: string): FurnitureType {

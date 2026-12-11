@@ -19,6 +19,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Primeiro móvel no jogo: cama provisória no quarto (uma girada), bloqueando o caminho e na ordem certa com o avatar.
 - [x] Colocar, girar, mover e guardar móveis pelo toque; layout salvo no navegador.
 - [x] Cama em 5 níveis (1 a 5 estrelas), arte gerada por código; estrelas na interface.
+- [x] Geladeira em 5 níveis (do frigobar velho à side by side).
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 
 ## Fase 2: gestão local
@@ -43,4 +44,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: próximo móvel (geladeira), em 5 níveis.
+Fase 1: próximo móvel em 5 níveis (a escolher: fogão, mesa e cadeira...).
