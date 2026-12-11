@@ -3,7 +3,9 @@ Cômodas de 1 a 5 estrelas (itens comoda-f1-1 a comoda-f1-5 do catálogo,
 fabricante 1). Rode da raiz do repositório: python3 tools/arte/comodas.py
 
 Ocupam 1 tile, encostadas no fundo (y baixo). As gavetas ficam na frente
-(face +y); as costas mostram o fundo do móvel.
+(face +y); as costas mostram o fundo do móvel. Têm tampo (`a.surface`, a
+altura dele em px): o abajur e outros itens pequenos ficam em cima. Por isso
+o tampo fica livre (a toalhinha e o espelho, no fundo, ficam).
 """
 import os
 import sys
@@ -64,6 +66,7 @@ def estrela1(back=False):
     a.spot((0.60, y1 + 0.06, h1), 1.2, 0.6, 6, d)
     if not back:
         a.dot((0.30, y1, 13), 13, body)  # adesivo
+    a.surface = 15
     return a
 
 
@@ -77,13 +80,14 @@ def estrela2(back=False):
     for h in (3.8, 8.3, 12.8):
         a.line((0.45, FRONT, h), (0.55, FRONT, h), 2, body)
     back_panel(a, body, 1.5, 14.5, 10)
+    a.surface = 15
     return a
 
 
 def estrela3(back=False):
     """Cômoda de madeira de pinus com 2 gavetinhas e 2 gavetas, puxadores de
-    metal, toalhinha de crochê e porta-retrato."""
-    a = Art('comoda-f1-3', 1, 1, 20, back=back)
+    metal e toalhinha de crochê."""
+    a = Art('comoda-f1-3', 1, 1, 16, back=back)
     for x in (X0 + 0.02, X1 - 0.08):
         for y in (BACK + 0.02, FRONT - 0.08):
             a.box(x, x + 0.06, y, y + 0.06, 0, 1, 10, 10, 9)
@@ -98,18 +102,14 @@ def estrela3(back=False):
     a.rect_top(0.28, 0.72, 0.36, 0.66, 16, 6, top)  # toalhinha de crochê
     for x in (0.32, 0.50, 0.68):
         a.dot((x, 0.66, 16), 5, top)
-    a.box(0.58, 0.76, 0.28, 0.32, 16, 19.5, 7, 7, 7)  # porta-retrato
-    if not back:
-        a.rect_y(0.61, 0.73, 0.32, 16.6, 19, 21, None)
-        a.dot((0.67, 0.32, 17.8), 24)
     back_panel(a, body, 1.5, 14.5, 8)
+    a.surface = 16
     return a
 
 
 def estrela4(back=False):
-    """Cômoda laqueada cinza de 6 gavetas, puxador cava, pés palito e um
-    abajur com dois livros em cima."""
-    a = Art('comoda-f1-4', 1, 1, 23, back=back)
+    """Cômoda laqueada cinza de 6 gavetas, puxador cava e pés palito."""
+    a = Art('comoda-f1-4', 1, 1, 15, back=back)
     for x, y in ((X0 + 0.06, BACK + 0.06), (X1 - 0.12, BACK + 0.06),
                  (X0 + 0.06, FRONT - 0.12), (X1 - 0.12, FRONT - 0.12)):
         a.box(x, x + 0.06, y, y + 0.06, 0, 3, 10, 9, 8)  # pés palito
@@ -118,25 +118,21 @@ def estrela4(back=False):
     for h in (7, 11, 14.4):  # puxador cava: o vão escuro em cima de cada gaveta
         across(a, body, h, 2, X0 + 0.04, 0.47)
         across(a, body, h, 2, 0.53, X1 - 0.04)
-    a.box(0.18, 0.44, 0.40, 0.62, 15, 15.8, 13, 12, 12)  # livros
-    a.box(0.20, 0.42, 0.42, 0.60, 15.8, 16.6, 19, 19, 19)
-    a.box(0.62, 0.76, 0.32, 0.46, 15, 16, 6, 5, 4)  # abajur
-    a.box(0.68, 0.70, 0.38, 0.40, 16, 19, 4, 3, 3)
-    a.box(0.56, 0.82, 0.26, 0.52, 19, 22.5, 23, 23, 22, inset=0.04)
     back_panel(a, body, 3.5, 14.5, 4)
+    a.surface = 15
     return a
 
 
 def estrela5(back=False):
     """Cômoda de madeira maciça escura entalhada, com tampo de mármore,
-    puxadores dourados, espelho de moldura, perfume e porta-joias."""
+    puxadores dourados e espelho de moldura."""
     a = Art('comoda-f1-5', 1, 1, 30, back=back)
     for x in (X0 + 0.01, X1 - 0.09):  # pés torneados
         for y in (BACK + 0.01, FRONT - 0.09):
             a.box(x, x + 0.08, y, y + 0.08, 0, 2, 8, 8, 7, inset=0.02)
     body = a.box(X0, X1, BACK, FRONT, 2, 14.5, 8, 8, 7)
-    a.box(X0 - 0.03, X1 + 0.03, BACK - 0.03, FRONT + 0.03, 14.5, 15.7, 6, 6, 5)  # mármore
-    a.line((0.12, FRONT + 0.03, 15.1), (0.40, FRONT + 0.03, 15.1), 5)
+    a.box(X0 - 0.03, X1 + 0.03, BACK - 0.03, FRONT + 0.03, 14.5, 16, 6, 6, 5)  # mármore
+    a.line((0.12, FRONT + 0.03, 15.2), (0.40, FRONT + 0.03, 15.2), 5)
     for h in (6.4, 10.4):
         across(a, body, h, 7, 0.16, 0.84)
     seam(a, body, 0.50, 10.4, 14.3, 7)
@@ -145,16 +141,13 @@ def estrela5(back=False):
     for x in (0.32, 0.68):  # puxadores dourados
         for h in (4.6, 8.6, 12.6):
             a.line((x - 0.04, FRONT, h), (x + 0.04, FRONT, h), 22, body)
-    mirror = a.box(0.18, 0.82, 0.16, 0.22, 15.7, 29.5, 8, 8, 7)  # espelho
+    mirror = a.box(0.18, 0.82, 0.16, 0.22, 16, 29.5, 8, 8, 7)  # espelho
     if not back:
         a.rect_y(0.23, 0.77, 0.22, 17, 28.2, 21, mirror)
         a.line((0.34, 0.22, 20), (0.42, 0.22, 26), 6, mirror)
         a.line((0.42, 0.22, 19), (0.48, 0.22, 23), 6, mirror)
-    a.box(0.66, 0.76, 0.48, 0.58, 15.7, 17.6, 15, 14, 13)  # perfume
-    a.dot((0.71, 0.53, 18.4), 22)
-    a.box(0.22, 0.44, 0.44, 0.62, 15.7, 17.2, 12, 12, 12)  # porta-joias
-    a.dot((0.33, 0.62, 16.6), 22)
     back_panel(a, body, 2.5, 14, 7)
+    a.surface = 16
     return a
 
 

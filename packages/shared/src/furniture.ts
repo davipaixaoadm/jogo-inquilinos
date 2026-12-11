@@ -162,6 +162,7 @@ const COMODA: Kind = {
   category: 'moveis',
   area: 'quarto',
   footprint: { width: 1, depth: 1 },
+  hasTop: true,
 };
 const MESA_CABECEIRA: Kind = {
   slug: 'mesa-cabeceira',
@@ -387,13 +388,13 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       [2, 250, 'Cômoda de MDP branca com 3 gavetas e puxadores de plástico'],
       [
         3,
-        600,
-        'Cômoda de madeira de pinus com 4 gavetas, puxadores de metal, toalhinha de crochê e porta-retrato',
+        550,
+        'Cômoda de madeira de pinus com 4 gavetas, puxadores de metal e toalhinha de crochê',
       ],
-      [4, 1400, 'Cômoda laqueada cinza com 6 gavetas, puxador cava, pés palito e abajur'],
+      [4, 1250, 'Cômoda laqueada cinza com 6 gavetas, puxador cava e pés palito'],
       [
         5,
-        3200,
+        3100,
         'Cômoda de madeira maciça escura entalhada, tampo de mármore, puxadores dourados e espelho',
       ],
     ]),
