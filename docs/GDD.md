@@ -31,6 +31,10 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - O valor de uma região não sobe: crescer é dominar várias regiões.
 - Valores provisórios do mockup: Vila das Kitnets $ 520, Bairro Operário $ 900, Centro $ 1.800, Orla $ 4.000.
 
+## Kitnet (primeiro imóvel)
+
+- 6×8 tiles (decidido na fase 1). O tamanho fica num parâmetro só (`apps/client/src/game/controller.ts`) e pode mudar.
+
 ## Móveis
 
 - Cada móvel tem um tipo (cama, fogão, geladeira...) e um nível de qualidade. Quanto melhor, mais valoriza o aluguel.

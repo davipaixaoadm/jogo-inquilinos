@@ -1,4 +1,4 @@
-import { createRoom, isInsideRoom, sameTile, type Tile } from '@inquilinos/shared';
+import { createRoom, findPath, isInsideRoom, sameTile, type Tile } from '@inquilinos/shared';
 import {
   clampCamera,
   fitCamera,
@@ -17,8 +17,24 @@ export interface GameStats {
   fps: number;
 }
 
+/** Kitnet: 6 tiles no eixo x e 8 no eixo y (ver docs/GDD.md). */
+const KITNET_WIDTH = 6;
+const KITNET_DEPTH = 8;
+
 /**
- * Sala 4×4: tocar no piso para andar, arrastar para mover a câmera, pinça para zoom.
+ * Tiles bloqueados só para testar o pathfinding: uma barreira no meio da sala.
+ * Saem quando os móveis passarem a bloquear o caminho.
+ */
+const TEST_BLOCKED: readonly Tile[] = [
+  { x: 1, y: 4 },
+  { x: 2, y: 4 },
+  { x: 3, y: 4 },
+  { x: 4, y: 4 },
+];
+
+/**
+ * Kitnet: tocar no piso para andar (desviando do que bloqueia),
+ * arrastar para mover a câmera, pinça para zoom.
  * Devolve a função que desmonta o jogo.
  */
 export async function startGame(
@@ -26,7 +42,10 @@ export async function startGame(
   createView: CreateView,
   onStats?: (stats: GameStats) => void,
 ): Promise<() => void> {
-  const room = createRoom(4, 4);
+  const room = createRoom(KITNET_WIDTH, KITNET_DEPTH);
+  const blocked = new Set(TEST_BLOCKED.map((t) => `${t.x},${t.y}`));
+  const isWalkable = (tile: Tile) =>
+    isInsideRoom(room, tile) && !blocked.has(`${tile.x},${tile.y}`);
   const walker = new Walker({ x: 1, y: 1 });
   let marker: Tile | null = null;
   let view: SceneView | null = null;
@@ -62,15 +81,17 @@ export async function startGame(
     }
   };
 
-  view = await createView({ host, room, width, height, camera, onFrame });
+  view = await createView({ host, room, blocked: TEST_BLOCKED, width, height, camera, onFrame });
   view.setAvatar(tileToWorld(walker.position));
 
   const stopGestures = listenGestures(host, {
     onTap: (point) => {
       const tile = worldToTile(screenToWorld(camera, point));
-      if (!isInsideRoom(room, tile)) return;
-      if (sameTile(tile, walker.destination) && !walker.isWalking) return;
-      walker.walkTo(tile);
+      if (sameTile(tile, walker.destination)) return;
+      // Tile bloqueado, fora da sala ou sem caminho: o avatar não sai do lugar.
+      const path = findPath(walker.pathStart, tile, isWalkable);
+      if (!path) return;
+      walker.follow(path);
       marker = tile;
     },
     onPan: (dx, dy) => moveCamera(panCamera(camera, dx, dy)),

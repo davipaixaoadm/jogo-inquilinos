@@ -24,7 +24,7 @@ export const createPixiView: CreateView = async (options) => {
   app.stage.addChild(root);
 
   const floor = new Graphics();
-  for (const polygon of roomPolygons(options.room)) {
+  for (const polygon of roomPolygons(options.room, options.blocked)) {
     floor.poly(flatten(polygon.points)).fill(polygon.fill);
     if (polygon.stroke !== undefined) floor.stroke({ width: 1, color: polygon.stroke });
   }

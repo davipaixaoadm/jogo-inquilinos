@@ -19,6 +19,8 @@ export interface SceneView {
 export interface ViewOptions {
   host: HTMLElement;
   room: Room;
+  /** Tiles bloqueados (provisório, até os móveis). */
+  blocked: readonly Tile[];
   width: number;
   height: number;
   camera: Camera;
