@@ -68,7 +68,7 @@ describe('móveis', () => {
     ]);
     expect(search('cama box')).toEqual(['cama-f1-4', 'cama-f1-5']);
     expect(search('frigobar')).toEqual(['geladeira-f1-1']);
-    expect(search('cozinha')).toHaveLength(10);
+    expect(search('cozinha')).toHaveLength(20);
     expect(search('máquinas inox')).toEqual(['geladeira-f1-4', 'geladeira-f1-5', 'fogao-f1-4']);
     expect(search('  ')).toHaveLength(Object.keys(FURNITURE_TYPES).length);
     expect(search('nave espacial')).toEqual([]);
@@ -89,6 +89,9 @@ describe('móveis', () => {
     expect(isDirection(bed, 3)).toBe(true);
     expect(isDirection(bed, 4)).toBe(false);
     expect(isDirection(bed, 1.5)).toBe(false);
+    // A mesa é simétrica: sem desenho de costas, gira em 2 posições.
+    expect(furnitureType('mesa-f1-3').directions).toBe(2);
+    expect(furnitureType('cadeira-f1-3').directions).toBe(4);
     const flat: FurnitureType = { ...bed, directions: 2 };
     expect(nextDirections(flat, 1)).toEqual([0]);
     expect(isDirection(flat, 2)).toBe(false);

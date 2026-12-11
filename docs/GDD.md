@@ -53,6 +53,8 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Camas (Móveis e utensílios, Quarto; todas de solteiro): colchão velho no chão (★), cama simples de estrado baixo (★★), cama de madeira com cabeceira (★★★), cama box (★★★★), cama box de couro (★★★★★).
   - Geladeiras (Máquinas e equipamentos, Cozinha; 1 tile, portas viradas para a frente): frigobar velho (★), geladeira simples de 1 porta (★★), duplex (★★★), inverse inox (★★★★), side by side (★★★★★).
   - Fogões (Máquinas e equipamentos, Cozinha; 1 tile, forno e botões virados para a frente): fogareiro de 2 bocas num caixote, com o botijão do lado (★), fogão simples (★★), com tampa de vidro (★★★), inox de 5 bocas (★★★★), de indução (★★★★★).
+  - Mesas (Móveis e utensílios, Cozinha; 1 tile, simétricas: giram em 2 posições, sem desenho de costas): de plástico de bar (★), de fórmica (★★), de madeira de pinus (★★★), de vidro com base de aço (★★★★), de madeira maciça escura (★★★★★).
+  - Cadeiras (Móveis e utensílios, Cozinha; 1 tile, assento virado para a frente): conjunto com a mesa do mesmo nível. De plástico de bar (★), de ferro com vinil vermelho (★★), de madeira com encosto de ripas (★★★), estofada cinza (★★★★), de madeira escura com couro caramelo (★★★★★).
   - As descrições completas ficam no catálogo (`packages/shared/src/furniture.ts`).
 - Visual dourado ou "de luxo" de verdade fica para móveis raros, no futuro. Os de 5 estrelas comuns são confortáveis, não ostensivos.
 - Layout livre numa grade isométrica, como no Habbo.
@@ -73,6 +75,8 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Cama: $ 80, $ 300, $ 600, $ 1.400, $ 2.800.
   - Geladeira: $ 200, $ 900, $ 1.900, $ 3.800, $ 7.000.
   - Fogão: $ 70, $ 400, $ 900, $ 1.800, $ 3.900.
+  - Mesa: $ 60, $ 250, $ 500, $ 1.200, $ 2.400.
+  - Cadeira: $ 25, $ 90, $ 180, $ 450, $ 900.
 
 ## Questões em aberto
 

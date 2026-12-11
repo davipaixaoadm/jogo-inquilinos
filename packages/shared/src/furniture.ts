@@ -87,6 +87,8 @@ interface Kind {
   category: FurnitureCategory;
   area: FurnitureArea;
   footprint: Footprint;
+  /** 2 para móvel simétrico, sem desenho de costas (padrão: 4). */
+  directions?: 2 | 4;
 }
 
 const CAMA: Kind = {
@@ -110,12 +112,27 @@ const FOGAO: Kind = {
   area: 'cozinha',
   footprint: { width: 1, depth: 1 },
 };
+const MESA: Kind = {
+  slug: 'mesa',
+  name: 'Mesa',
+  category: 'moveis',
+  area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+  directions: 2,
+};
+const CADEIRA: Kind = {
+  slug: 'cadeira',
+  name: 'Cadeira',
+  category: 'moveis',
+  area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+};
 
 type Level = readonly [stars: Stars, price: number, description: string];
 
 /** Os níveis de um tipo de item feitos por um fabricante, do pior para o melhor. */
 function line(manufacturer: number, kind: Kind, levels: readonly Level[]): FurnitureType[] {
-  const { slug, ...common } = kind;
+  const { slug, directions = 4, ...common } = kind;
   return levels.map(([stars, price, description]) => ({
     ...common,
     id: `${slug}-f${manufacturer}-${stars}`,
@@ -123,7 +140,7 @@ function line(manufacturer: number, kind: Kind, levels: readonly Level[]): Furni
     stars,
     manufacturer,
     price,
-    directions: 4,
+    directions,
   }));
 }
 
@@ -182,6 +199,24 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5,
         3900,
         'Fogão de indução, mesa de vidro, painel de toque e forno elétrico: aquece rápido e sem gás',
+      ],
+    ]),
+    ...line(1, MESA, [
+      [1, 60, 'Mesa de plástico de bar, branca encardida, com marca de copo e um pé rachado'],
+      [2, 250, 'Mesa de cozinha de fórmica, pés de ferro, tampo vermelho e borda de alumínio'],
+      [3, 500, 'Mesa de madeira de pinus, tampo envernizado e toalhinha de crochê no centro'],
+      [4, 1200, 'Mesa de jantar com tampo de vidro temperado, base de aço escovado e vaso de flor'],
+      [5, 2400, 'Mesa de madeira maciça escura, tampo grosso encerado, caminho de mesa e fruteira'],
+    ]),
+    ...line(1, CADEIRA, [
+      [1, 25, 'Cadeira de plástico de bar, branca encardida, que balança quando a pessoa senta'],
+      [2, 90, 'Cadeira de ferro com assento e encosto de vinil vermelho, do conjunto de fórmica'],
+      [3, 180, 'Cadeira de madeira de pinus com encosto de ripas e assento reto'],
+      [4, 450, 'Cadeira estofada em tecido cinza, pés de madeira clara e encosto alto'],
+      [
+        5,
+        900,
+        'Cadeira de madeira maciça escura estofada em couro caramelo, com botões no encosto',
       ],
     ]),
   ].map((type) => [type.id, type]),

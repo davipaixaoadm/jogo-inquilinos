@@ -25,6 +25,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Fogão em 5 níveis (do fogareiro no caixote ao fogão de indução), com frente e costas.
 - [x] Catálogo organizado: nome, descrição, categoria, status, local e fabricante.
 - [x] Loja (catálogo com foto e preço) e inventário; comprar e vender pela metade do preço; dinheiro de teste ($ 100.000, no navegador até a fase 3).
+- [x] Mesa e cadeira em 5 níveis, em conjuntos (a mesa gira em 2 posições).
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
@@ -50,4 +51,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: mesa e cadeira, sofá, guarda-roupa...).
+Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: guarda-roupa, sofá, pia...).

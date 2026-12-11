@@ -229,11 +229,17 @@ class Art:
         open(path, 'w').write(json.dumps(self.file(back), indent=2, ensure_ascii=False) + '\n')
 
 
-def build(model, out_dir):
-    """Gera frente e costas de um modelo (função `model(back)`) e grava <nome>.json."""
-    front, back = model(False), model(True)
+def build(model, out_dir, with_back=True):
+    """Gera frente e costas de um modelo (função `model(back)`) e grava <nome>.json.
+
+    Móvel simétrico (`with_back=False`) sai só de frente: no jogo, gira em 2 posições.
+    """
+    front = model(False)
     front.outline()
-    back.outline()
+    back = None
+    if with_back:
+        back = model(True)
+        back.outline()
     front.save(os.path.join(out_dir, f'{front.name}.json'), back)
     print(f'{front.name}.json')
 
