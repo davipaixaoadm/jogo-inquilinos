@@ -148,6 +148,13 @@ const MESA_CABECEIRA: Kind = {
   area: 'quarto',
   footprint: { width: 1, depth: 1 },
 };
+const AR_CONDICIONADO: Kind = {
+  slug: 'ar-condicionado',
+  name: 'Ar-condicionado',
+  category: 'maquinas',
+  area: 'quarto',
+  footprint: { width: 1, depth: 1 },
+};
 const MICRO_ONDAS: Kind = {
   slug: 'micro-ondas',
   name: 'Micro-ondas',
@@ -327,6 +334,25 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         2000,
         'Mesa de cabeceira de madeira maciça entalhada, tampo de mármore, abajur de cristal e flores',
       ],
+    ]),
+    ...line(1, AR_CONDICIONADO, [
+      [
+        1,
+        100,
+        'Ar de janela velho e amarelado, apoiado num caixote, com fita crepe e um pote de sorvete pegando a água',
+      ],
+      [
+        2,
+        700,
+        'Ar de janela branco de 7.500 BTUs num suporte de ferro, com grade e botões de girar',
+      ],
+      [
+        3,
+        1600,
+        'Ar-condicionado portátil branco com rodinhas, painel digital e mangueira de saída',
+      ],
+      [4, 3500, 'Ar-condicionado de torre branco e inverter, com aletas e painel digital'],
+      [5, 8000, 'Ar-condicionado de torre preto, com luz de LED azul, purificador de ar e Wi-Fi'],
     ]),
     ...line(1, GELADEIRA, [
       [1, 200, 'Frigobar velho, encardido e com ferrugem, gela pouco e faz barulho a noite toda'],

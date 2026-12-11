@@ -86,6 +86,12 @@ describe('móveis', () => {
     expect(search('tanque de cimento')).toEqual(['tanque-f1-1']);
     expect(search('lavadoras')).toEqual([2, 3, 5].map((s) => `maquina-lavar-f1-${s}`));
     expect(search('tanquinho')).toEqual(['maquina-lavar-f1-1']);
+    // "ar condicionado" com ou sem hífen; "ar de janela" só os 2 primeiros.
+    const acs = [1, 2, 3, 4, 5].map((s) => `ar-condicionado-f1-${s}`);
+    expect(search('ar condicionado')).toEqual(acs);
+    expect(search('ar-condicionados')).toEqual(acs);
+    expect(search('ar de janela')).toEqual(['ar-condicionado-f1-1', 'ar-condicionado-f1-2']);
+    expect(search('pote de sorvete')).toEqual(['ar-condicionado-f1-1']);
     expect(search('mesa de cabeceira')).toEqual(
       [1, 2, 3, 4, 5].map((s) => `mesa-cabeceira-f1-${s}`),
     );
