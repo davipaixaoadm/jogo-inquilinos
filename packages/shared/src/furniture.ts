@@ -235,6 +235,15 @@ const QUADRO: Kind = {
   directions: 2,
   layer: 'wall',
 };
+const RELOGIO: Kind = {
+  slug: 'relogio',
+  name: 'Relógio',
+  category: 'moveis',
+  area: 'sala',
+  footprint: { width: 1, depth: 1 },
+  directions: 2,
+  layer: 'wall',
+};
 const AR_CONDICIONADO: Kind = {
   slug: 'ar-condicionado',
   name: 'Ar-condicionado',
@@ -516,6 +525,13 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         'Pintura a óleo de paisagem, com moldura dourada trabalhada e luz de galeria',
         WIDE,
       ],
+    ]),
+    ...line(1, RELOGIO, [
+      [1, 10, 'Relógio de plástico de brinde do mercadinho, com propaganda no mostrador'],
+      [2, 50, 'Relógio redondo de madeira com marcas grandes nas horas'],
+      [3, 180, 'Relógio cuco de madeira entalhada, com passarinho, pêndulo e pinhas penduradas'],
+      [4, 420, 'Relógio de sol com raios de metal dourado, estilo anos 60'],
+      [5, 1300, 'Relógio de pêndulo antigo de madeira nobre, com porta de vidro e pêndulo dourado'],
     ]),
     ...line(1, AR_CONDICIONADO, [
       [
