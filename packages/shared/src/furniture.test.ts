@@ -76,6 +76,8 @@ describe('móveis', () => {
     expect(search('TV')).toEqual(tvs);
     expect(search('televisões')).toEqual(tvs);
     expect(search('gaveteiro de plástico')).toEqual(['comoda-f1-1']);
+    expect(search('estantes')).toEqual([1, 2, 3, 4, 5].map((s) => `estante-f1-${s}`));
+    expect(search('discos de vinil')).toEqual(['estante-f1-4']);
     expect(search('cômodas')).toEqual([1, 2, 3, 4, 5].map((s) => `comoda-f1-${s}`));
     const washers = [1, 2, 3, 4, 5].map((s) => `maquina-lavar-f1-${s}`);
     expect(search('área de serviço')).toEqual(washers);

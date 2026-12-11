@@ -61,6 +61,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Cadeiras (Móveis e utensílios, Cozinha; 1 tile, assento virado para a frente): conjunto com a mesa do mesmo nível. De plástico de bar (★), de ferro com vinil vermelho (★★), de madeira com encosto de ripas (★★★), estofada cinza (★★★★), de madeira escura com couro caramelo (★★★★★).
   - Sofás (Móveis e utensílios, Sala de estar; 2 lugares, 2 tiles de largura e 1 de fundo, assento virado para a frente; de costas aparece o encosto): de courino velho descascando (★), de tecido verde com encosto fixo (★★), de tecido azul com almofadas soltas (★★★), retrátil e reclinável em suede cinza (★★★★), de couro caramelo com base de madeira maciça (★★★★★).
   - Televisões (Máquinas e equipamentos, Sala de estar; vêm com o móvel embaixo, 2 tiles de largura e 1 de fundo, tela virada para a frente; de costas aparece o fundo da TV): de tubo de 14" chiando, com antena de palha de aço, numa tábua com tijolos (★), de tubo de 29" num rack de MDP com DVD (★★), LCD de 32" num rack de madeira (★★★), smart TV de 50" com barra de som e videogame (★★★★), OLED de 65" num painel ripado com rack suspenso (★★★★★). Buscar "TV" ou "televisão" acha as 5.
+  - Estantes (Móveis e utensílios, Sala de estar; 2 tiles de largura e 1 de fundo, altas e rasas, prateleiras abertas para a frente; de costas aparece o fundo, ou a armação nas que não têm fundo): de aço enferrujada com caixas de papelão (★), de MDP amadeirada com livros e porta-retrato (★★), de nichos branca com cestos coloridos (★★★), industrial de ferro preto e madeira com discos de vinil (★★★★), de madeira maciça com portas de vidro, luz de LED e livros encadernados (★★★★★).
   - Pias de cozinha (Estrutura predial, Cozinha; bancada de 2 tiles de largura e 1 de fundo, gabinete virado para a frente; de costas aparecem os canos de PVC): de mármore sintético rachada com cortina de pano embaixo (★), de inox com gabinete de aço (★★), de granito cinza com gabinete de madeira e escorredor (★★★), de granito preto com torneira gourmet (★★★★), de quartzo branco com cuba dupla e gabinete de madeira maciça (★★★★★).
   - Máquinas de lavar (Máquinas e equipamentos, Área de serviço; 1 tile, porta ou painel virado para a frente; de costas aparecem as mangueiras): tanquinho de plástico com tampa rachada (★), lavadora branca de abertura em cima (★★), lavadora com tampa de vidro e painel digital (★★★), lava e seca de abertura frontal cinza grafite (★★★★), torre de lavadora e secadora em inox (★★★★★).
   - Banheiro (Estrutura predial, Banheiro; tudo de 1 tile, encostado na parede do fundo; de costas aparece a caixa, a parede ou o cano):
@@ -94,6 +95,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Mesa de cabeceira: $ 30, $ 150, $ 400, $ 900, $ 2.000.
   - Sofá: $ 150, $ 700, $ 1.500, $ 3.200, $ 6.500.
   - Televisão: $ 60, $ 400, $ 1.100, $ 3.000, $ 7.500.
+  - Estante: $ 50, $ 300, $ 700, $ 1.600, $ 4.200.
   - Pia da cozinha: $ 100, $ 600, $ 1.300, $ 2.800, $ 5.500.
   - Máquina de lavar: $ 150, $ 1.100, $ 2.000, $ 3.500, $ 8.000.
   - Vaso sanitário: $ 80, $ 350, $ 700, $ 1.500, $ 3.500.

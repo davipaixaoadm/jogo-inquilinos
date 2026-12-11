@@ -177,6 +177,13 @@ const CADEIRA: Kind = {
   area: 'cozinha',
   footprint: { width: 1, depth: 1 },
 };
+const ESTANTE: Kind = {
+  slug: 'estante',
+  name: 'Estante',
+  category: 'moveis',
+  area: 'sala',
+  footprint: { width: 2, depth: 1 },
+};
 const TV: Kind = {
   slug: 'tv',
   name: 'Televisão',
@@ -440,6 +447,29 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5,
         6500,
         'Sofá de couro caramelo com base de madeira maciça, capitonê no encosto e manta de lã',
+      ],
+    ]),
+    ...line(1, ESTANTE, [
+      [
+        1,
+        50,
+        'Estante de aço cinza enferrujada, com caixas de papelão, caixa de ferramentas e latas de tinta',
+      ],
+      [2, 300, 'Estante de MDP amadeirada com 2 vãos, livros, porta-retrato, troféu e um vasinho'],
+      [
+        3,
+        700,
+        'Estante de nichos branca, com cestos de tecido coloridos, livros, caixa de som e plantas',
+      ],
+      [
+        4,
+        1600,
+        'Estante industrial de ferro preto e madeira, com discos de vinil, toca-discos, globo e planta pendente',
+      ],
+      [
+        5,
+        4200,
+        'Estante de madeira maciça escura com portas de vidro, luz de LED e livros encadernados',
       ],
     ]),
     ...line(1, TV, [
