@@ -77,6 +77,7 @@ describe('móveis', () => {
       'Abajur',
       'Planta',
       'Porta-retrato',
+      'Vaso de flores',
       'Micro-ondas',
       'Televisão',
     ]);
@@ -145,12 +146,20 @@ describe('móveis', () => {
     const plants = [1, 2, 3, 4, 5].map((s) => `planta-f1-${s}`);
     expect(search('plantas')).toEqual([...plants, 'estante-f1-3', 'estante-f1-4']);
     expect(search('orquídea')).toEqual(['planta-f1-5']);
-    expect(search('vaso de barro')).toEqual(['planta-f1-3']);
+    // O nome e a descrição contam juntos: "Vaso de flores" + "jarra de barro".
+    expect(search('vaso de barro')).toEqual(['planta-f1-3', 'vaso-flores-f1-3']);
     // A estante ★★ tem um porta-retrato na prateleira.
     const frames = [1, 2, 3, 4, 5].map((s) => `porta-retrato-f1-${s}`);
     expect(search('porta-retratos')).toEqual([...frames, 'estante-f1-2']);
     expect(search('casamento')).toEqual(['porta-retrato-f1-5']);
     expect(search('foto digital')).toEqual(['porta-retrato-f1-4']);
+    const vases = [1, 2, 3, 4, 5].map((s) => `vaso-flores-f1-${s}`);
+    expect(search('vasos de flores')).toEqual(vases);
+    expect(search('girassóis')).toEqual(['vaso-flores-f1-3']);
+    // O plural do catálogo também conta: "girassóis" e "copos-de-leite".
+    expect(search('girassol')).toEqual(['vaso-flores-f1-3']);
+    expect(search('copo-de-leite')).toEqual(['vaso-flores-f1-4']);
+    expect(search('rosas vermelhas')).toEqual(['vaso-flores-f1-5']);
     expect(search('fita isolante')).toEqual(['abajur-f1-1']);
     expect(search('balcões')).toEqual([1, 2, 3, 4, 5].map((s) => `balcao-f1-${s}`));
     expect(search('torre quente')).toEqual(['micro-ondas-f1-5']);

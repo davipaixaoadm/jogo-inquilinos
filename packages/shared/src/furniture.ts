@@ -198,6 +198,15 @@ const PORTA_RETRATO: Kind = {
   footprint: { width: 1, depth: 1 },
   fitsOnTop: true,
 };
+const VASO_FLORES: Kind = {
+  slug: 'vaso-flores',
+  name: 'Vaso de flores',
+  category: 'moveis',
+  area: 'sala',
+  footprint: { width: 1, depth: 1 },
+  directions: 2,
+  fitsOnTop: true,
+};
 const AR_CONDICIONADO: Kind = {
   slug: 'ar-condicionado',
   name: 'Ar-condicionado',
@@ -451,6 +460,13 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       [3, 90, 'Porta-retrato duplo de madeira escura, com a criança e o cachorro'],
       [4, 300, 'Porta-retrato digital de 7 polegadas, que troca as fotos sozinho'],
       [5, 800, 'Porta-retrato de prata trabalhada com foto de casamento em preto e branco'],
+    ]),
+    ...line(1, VASO_FLORES, [
+      [1, 5, 'Garrafa PET cortada com flores de plástico desbotadas'],
+      [2, 35, 'Pote de vidro com margaridas'],
+      [3, 100, 'Jarra de barro com girassóis'],
+      [4, 280, 'Vaso alto de cerâmica branca com copos-de-leite'],
+      [5, 700, 'Vaso de porcelana pintada à mão com buquê de rosas vermelhas'],
     ]),
     ...line(1, AR_CONDICIONADO, [
       [
@@ -796,10 +812,11 @@ function plain(text: string): string {
 
 /**
  * Plural simples para singular: "fogoes" → "fogao", "ventiladores" →
- * "ventilador", "camas" → "cama".
+ * "ventilador", "girassois" → "girassol", "camas" → "cama".
  */
 function singular(word: string): string {
   if (/[ao]es$/.test(word)) return `${word.slice(0, -3)}ao`;
+  if (word.length > 4 && /[oea]is$/.test(word)) return `${word.slice(0, -2)}l`;
   if (/[rz]es$/.test(word)) return word.slice(0, -2);
   if (word.length > 3 && word.endsWith('s')) return word.slice(0, -1);
   return word;
@@ -810,9 +827,20 @@ function singular(word: string): string {
  * na categoria ou no local, sem ligar para acento, maiúscula ou plural.
  */
 export function matchesSearch(type: FurnitureType, query: string): boolean {
-  const text = plain(
-    [type.name, type.description, CATEGORY_NAMES[type.category], AREA_NAMES[type.area]].join(' '),
-  );
+  const words = [type.name, type.description, CATEGORY_NAMES[type.category], AREA_NAMES[type.area]]
+    .join(' ')
+    .split(/\s+/);
+  // O texto e o texto no singular, parte por parte das palavras com hífen:
+  // "girassóis" também vira "girassol" e "copos-de-leite", "copodeleite".
+  const text = [
+    ...words.map(plain),
+    ...words.map((w) =>
+      w
+        .split('-')
+        .map((part) => singular(plain(part).replace(/[^\p{L}\p{N}]/gu, '')))
+        .join(''),
+    ),
+  ].join(' ');
   return plain(query)
     .split(/\s+/)
     .filter(Boolean)
