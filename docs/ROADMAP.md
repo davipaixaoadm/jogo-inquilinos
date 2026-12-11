@@ -13,7 +13,7 @@ Princípio: cada fase termina com algo jogável no celular.
 ## Fase 1: uma kitnet, single-player, sem servidor
 
 - [x] Câmera: arrastar para mover, pinça para zoom, sala sempre na tela.
-- [ ] Kitnet (sala maior) e avatar andando por pathfinding em grade, desviando de tiles bloqueados.
+- [x] Kitnet 6×8 e avatar andando por pathfinding (A*), desviando de tiles bloqueados (barreira de teste até os móveis).
 - [ ] Arte: pacote pronto (itch.io) só para o protótipo.
 - [ ] Primeiro móvel: cama (colocar, girar, mover, guardar). Depois os outros, um por vez.
 
@@ -39,4 +39,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: kitnet e pathfinding (o tamanho da kitnet se decide nesse passo).
+Fase 1: arte provisória (escolher um pacote do itch.io).

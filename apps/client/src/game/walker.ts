@@ -1,11 +1,11 @@
-import { simplePath, type Tile } from '@inquilinos/shared';
+import type { Tile } from '@inquilinos/shared';
 import type { Point } from './iso';
 
 /**
  * Movimento do avatar tile a tile, estilo Habbo.
  * Um passo (reto ou diagonal) leva sempre o mesmo tempo.
- * Se um novo destino chega no meio de um passo, o passo termina e o
- * caminho novo parte do tile seguinte.
+ * Se um caminho novo chega no meio de um passo, o passo termina e o
+ * caminho novo parte do tile seguinte (`pathStart`).
  */
 export class Walker {
   private from: Tile;
@@ -38,8 +38,14 @@ export class Walker {
     return this.queue.at(-1) ?? this.to ?? this.from;
   }
 
-  walkTo(destination: Tile): void {
-    this.queue = simplePath(this.to ?? this.from, destination);
+  /** Tile de onde um caminho novo tem que partir: o próximo, se estiver no meio de um passo. */
+  get pathStart(): Tile {
+    return this.to ?? this.from;
+  }
+
+  /** Segue um caminho que começa em `pathStart` (sem incluí-lo), como o de `findPath`. */
+  follow(path: Tile[]): void {
+    this.queue = [...path];
     if (!this.to) this.nextStep();
   }
 

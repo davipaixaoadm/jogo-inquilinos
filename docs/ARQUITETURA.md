@@ -46,6 +46,13 @@ Por que não o Phaser 4: no protótipo (sala 4×4, tocar para andar), os dois ro
 - O centro da tela nunca sai de cima do piso, então a sala não some.
 - Enquanto o jogador não mexe na câmera, ela sempre enquadra a sala inteira. Depois que ele mexe, mudar o tamanho da tela (girar o celular, barra do navegador) mantém o ponto do centro e o zoom.
 
+## Movimento do avatar
+
+- Pathfinding A* em `packages/shared/src/path.ts`, em 8 direções como no Habbo. A diagonal custa √2 na busca, mas cada passo leva o mesmo tempo na animação.
+- A diagonal só vale se os dois tiles do lado estiverem livres: o avatar não corta quina.
+- O caminho recebe uma função "posso pisar aqui?" e não conhece móveis nem sala. Quando os móveis chegarem, é ela que muda.
+- Tocar num tile bloqueado ou sem caminho não faz nada.
+
 ## Convenções de código
 
 - Nomes no código em inglês. Comentários, textos da interface e documentos em português.
