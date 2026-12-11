@@ -15,19 +15,20 @@ export interface ImageRect {
   y: number;
   width: number;
   height: number;
-  /** Desenhar espelhada na horizontal (móvel girado). */
+  /** Desenhar espelhada na horizontal (direções 1 e 3). */
   mirrored: boolean;
 }
 
 /**
  * Onde a arte do móvel cai no mundo: o canto de trás do piso da arte
- * encaixa no canto de trás do tile do móvel. Girado, a imagem espelha
- * em volta desse canto (a arte desenhada com x e y trocados).
+ * encaixa no canto de trás do tile do móvel. Nas direções 1 e 3 a imagem
+ * espelha em volta desse canto (a arte desenhada com x e y trocados).
+ * `art` é o desenho da direção (frente ou costas, ver `furnitureArt`).
  */
 export function furnitureRect(placed: PlacedFurniture, art: Sprite): ImageRect {
   const [top] = tileCorners({ x: placed.x, y: placed.y });
   const corner = backCorner(art.footprint, art.height);
-  const mirrored = placed.direction === 1;
+  const mirrored = placed.direction % 2 === 1;
   const cornerX = mirrored ? art.width - corner.x : corner.x;
   return {
     x: top.x - cornerX * ART_SCALE,

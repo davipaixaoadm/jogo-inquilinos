@@ -1,11 +1,23 @@
-import { FURNITURE_TYPES } from '@inquilinos/shared';
+import { FURNITURE_TYPES, type Direction } from '@inquilinos/shared';
 import { describe, expect, it } from 'vitest';
 import { furnitureArt, furnitureArtIds } from './art';
 
 describe('arte dos móveis', () => {
-  it('todo móvel do catálogo tem arte com os mesmos tiles', () => {
-    for (const id of Object.keys(FURNITURE_TYPES)) {
-      expect(() => furnitureArt(id)).not.toThrow();
+  it('todo móvel do catálogo tem arte com os mesmos tiles, em todas as direções', () => {
+    for (const { id, directions } of Object.values(FURNITURE_TYPES)) {
+      for (let d = 0; d < directions; d++) {
+        expect(() => furnitureArt(id, d as Direction)).not.toThrow();
+      }
+    }
+  });
+
+  it('quem gira nas 4 direções tem desenho de costas do mesmo tamanho', () => {
+    for (const { id, directions } of Object.values(FURNITURE_TYPES)) {
+      if (directions !== 4) continue;
+      const front = furnitureArt(id, 0);
+      const back = furnitureArt(id, 2);
+      expect(back).not.toBe(front);
+      expect([back.width, back.rows]).toEqual([front.width, front.rows]);
     }
   });
 

@@ -13,6 +13,7 @@ frente de outra. Detalhes (`dot`, `line`, `spot`) só aparecem se o ponto estive
 visível, então um detalhe das costas some na vista de frente e vice-versa.
 """
 import json
+import os
 
 PAL = ['#1a1c2c','#3b3f52','#5d6378','#8b93a8','#c2c8d6','#f4f4f4','#4a2f23','#6e4532','#94623f','#b98552','#dcae73','#6d1f2a','#a8323a','#d95b4f','#f29e86','#2f5e3a','#4f8a4a','#8cc46a','#24406e','#3d6fb6','#7fb0e8','#e8b84a','#f7e09a','#f2c5a0']
 SYM = '0123456789abcdefghijklmnopqrstuvwxyz'
@@ -201,13 +202,26 @@ class Art:
     def rows(self):
         return [''.join('.' if c == 0 else SYM[c - 1] for c in row) for row in self.color]
 
-    def file(self):
-        return {'format': 'inquilinos-movel', 'version': 1, 'name': self.name,
+    def file(self, back=None):
+        """JSON do editor; `back` é a vista de costas do mesmo modelo (opcional)."""
+        data = {'format': 'inquilinos-movel', 'version': 1, 'name': self.name,
                 'footprint': {'width': self.w, 'depth': self.d}, 'height': self.h,
                 'palette': 'provisoria', 'rows': self.rows()}
+        if back is not None:
+            data['backRows'] = back.rows()
+        return data
 
-    def save(self, path):
-        open(path, 'w').write(json.dumps(self.file(), indent=2, ensure_ascii=False) + '\n')
+    def save(self, path, back=None):
+        open(path, 'w').write(json.dumps(self.file(back), indent=2, ensure_ascii=False) + '\n')
+
+
+def build(model, out_dir):
+    """Gera frente e costas de um modelo (função `model(back)`) e grava <nome>.json."""
+    front, back = model(False), model(True)
+    front.outline()
+    back.outline()
+    front.save(os.path.join(out_dir, f'{front.name}.json'), back)
+    print(f'{front.name}.json')
 
 
 def rgb(c):

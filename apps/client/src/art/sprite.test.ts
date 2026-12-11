@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   backCorner,
+  backSpriteFromFile,
   createSprite,
   drawLine,
   floodFill,
@@ -94,5 +95,19 @@ describe('arquivo do móvel', () => {
     const bad = [...file.rows];
     bad[0] = 'z' + bad[0]!.slice(1);
     expect(() => spriteFromFile({ ...file, rows: bad })).toThrow('Cor desconhecida');
+  });
+
+  it('lê o desenho de costas, que é opcional', () => {
+    const front = createSprite('x', { width: 1, depth: 1 }, 0);
+    setPixel(front, 16, 1, 3);
+    const file = spriteToFile(front);
+    expect(backSpriteFromFile(file)).toBeNull();
+    const rows = spriteToFile(createSprite('x', { width: 1, depth: 1 }, 0)).rows;
+    rows[2] = rows[2]!.slice(0, 16) + '4' + rows[2]!.slice(17);
+    const back = backSpriteFromFile({ ...file, backRows: rows })!;
+    expect(getPixel(back, 16, 2)).toBe(5);
+    expect(getPixel(back, 16, 1)).toBe(0);
+    expect(getPixel(spriteFromFile({ ...file, backRows: rows }), 16, 1)).toBe(3);
+    expect(() => backSpriteFromFile({ ...file, backRows: rows.slice(1) })).toThrow('(costas)');
   });
 });

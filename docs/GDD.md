@@ -44,7 +44,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - Cada móvel ocupa N×M tiles e bloqueia o caminho do avatar.
 - Mexer (decidido na fase 1): tocar e segurar um móvel pega ele; arrastar mostra o piso verde (cabe) ou vermelho (não cabe); soltar num lugar que não cabe devolve o móvel. Com ele selecionado: Girar, Guardar e Pronto. Móveis guardados voltam pela lista "Móveis".
 - Um móvel não pode ficar em cima do avatar.
-- Girar (decidido na fase 1): 2 direções. Um desenho só; girado, o móvel aparece espelhado e troca os eixos (uma cama 1×2 vira 2×1). Se algum móvel precisar de 4 direções reais, o arquivo ganha um segundo desenho só para ele.
+- Girar (decidido na fase 1): 4 posições, 90° por vez: frente, frente girada, costas e costas girada. Cada móvel tem dois desenhos no mesmo arquivo, frente e costas (de costas, o lado de trás fica virado para a câmera: a cabeceira da cama, a serpentina da geladeira). As posições giradas são esses desenhos espelhados e trocam os eixos (uma cama 1×2 vira 2×1). Se a próxima posição não cabe, o Girar pula para a seguinte. Móvel sem desenho de costas (por exemplo, simétrico) fica só com 2 posições.
 
 ## Economia
 

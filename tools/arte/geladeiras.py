@@ -10,7 +10,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from arte import Art  # noqa: E402
+from arte import Art, build  # noqa: E402
 
 OUT = os.path.join(HERE, '..', '..', 'apps', 'client', 'src', 'furniture')
 
@@ -139,11 +139,5 @@ def estrela5(back=False):
 
 
 if __name__ == '__main__':
-    # --costas PASTA: grava também a vista de costas (prévia, por enquanto)
-    back_dir = sys.argv[sys.argv.index('--costas') + 1] if '--costas' in sys.argv else None
-    for f in (estrela1, estrela2, estrela3, estrela4, estrela5):
-        for back in ((False, True) if back_dir else (False,)):
-            art = f(back)
-            art.outline()
-            art.save(os.path.join(back_dir if back else OUT, f'{art.name}.json'))
-            print(art.name, 'costas' if back else 'frente')
+    for model in (estrela1, estrela2, estrela3, estrela4, estrela5):
+        build(model, OUT)

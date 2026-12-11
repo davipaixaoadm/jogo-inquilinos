@@ -21,13 +21,17 @@ export interface FurnitureType {
   stars: Stars;
   /** Tiles ocupados na direção 0 (como foi desenhado). */
   footprint: Footprint;
+  /** Quantas posições o Girar tem: 4 se o móvel tem desenho de costas, senão 2. */
+  directions: 2 | 4;
 }
 
 /**
- * Direção do móvel: 0 é como foi desenhado; 1 é girado 90°, mostrado
- * espelhado (troca os eixos x e y). Só 2 direções por enquanto (ver docs/GDD.md).
+ * Direção do móvel, girando 90° por vez (ver docs/GDD.md):
+ * 0 é de frente, como foi desenhado; 1 é de frente girado (o desenho espelhado,
+ * troca os eixos x e y); 2 é de costas (o desenho de costas); 3 é de costas
+ * girado (o desenho de costas espelhado, troca os eixos).
  */
-export type Direction = 0 | 1;
+export type Direction = 0 | 1 | 2 | 3;
 
 /** Móvel colocado numa sala. É isto que vai para o banco (fase 3). */
 export interface PlacedFurniture {
@@ -51,6 +55,7 @@ function category(id: string, footprint: Footprint, levels: readonly Level[]): F
     category: id,
     stars,
     footprint,
+    directions: 4,
   }));
 }
 
@@ -80,9 +85,23 @@ export function furnitureType(id: string): FurnitureType {
   return type;
 }
 
-/** Tiles ocupados na direção dada: girar troca os eixos. */
+/** Tiles ocupados na direção dada: as direções 1 e 3 trocam os eixos. */
 export function rotatedFootprint(footprint: Footprint, direction: Direction): Footprint {
-  return direction === 0 ? footprint : { width: footprint.depth, depth: footprint.width };
+  return direction % 2 === 0 ? footprint : { width: footprint.depth, depth: footprint.width };
+}
+
+/** A direção vale para o tipo? (2 e 3 só para quem tem desenho de costas.) */
+export function isDirection(type: FurnitureType, value: unknown): value is Direction {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) < type.directions;
+}
+
+/** As outras direções do tipo, na ordem do Girar (90° por vez) a partir da atual. */
+export function nextDirections(type: FurnitureType, direction: Direction): Direction[] {
+  const next: Direction[] = [];
+  for (let step = 1; step < type.directions; step++) {
+    next.push(((direction + step) % type.directions) as Direction);
+  }
+  return next;
 }
 
 /** Footprint do móvel colocado, já girado. */
