@@ -1,7 +1,7 @@
-import { PALETTE } from '../art/palette';
 import {
   backCorner,
   footprintGuide,
+  spriteRgba,
   ART_TILE_HEIGHT,
   ART_TILE_WIDTH,
   type Sprite,
@@ -16,26 +16,12 @@ const GRID = 'rgba(255, 255, 255, 0.08)';
 const GUIDE = 'rgba(96, 214, 255, 0.85)';
 const BORDER = 'rgba(255, 255, 255, 0.35)';
 
-/** Cores da paleta já em RGBA, para montar a imagem rápido. */
-const RGBA = PALETTE.map((hex) => [
-  parseInt(hex.slice(1, 3), 16),
-  parseInt(hex.slice(3, 5), 16),
-  parseInt(hex.slice(5, 7), 16),
-]);
-
 /** Desenha o móvel numa imagem do tamanho real (1 px = 1 px). */
 export function renderSprite(sprite: Sprite, target: HTMLCanvasElement): void {
   target.width = sprite.width;
   target.height = sprite.rows;
   const ctx = target.getContext('2d')!;
-  const image = ctx.createImageData(sprite.width, sprite.rows);
-  for (let i = 0; i < sprite.pixels.length; i++) {
-    const color = sprite.pixels[i]!;
-    if (color === 0) continue;
-    const [r, g, b] = RGBA[color - 1]!;
-    image.data.set([r!, g!, b!, 255], i * 4);
-  }
-  ctx.putImageData(image, 0, 0);
+  ctx.putImageData(new ImageData(spriteRgba(sprite), sprite.width, sprite.rows), 0, 0);
 }
 
 /**

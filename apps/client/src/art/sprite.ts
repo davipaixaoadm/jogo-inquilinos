@@ -1,4 +1,7 @@
+import type { Footprint } from '@inquilinos/shared';
 import { PALETTE, PALETTE_ID } from './palette';
+
+export type { Footprint };
 
 /**
  * Padrão de pixel art do jogo: cada tile tem 32×16 px (decidido na fase 1).
@@ -10,11 +13,6 @@ export const ART_TILE_HEIGHT = 16;
 interface Point {
   x: number;
   y: number;
-}
-
-export interface Footprint {
-  width: number;
-  depth: number;
 }
 
 export interface Sprite {
@@ -130,6 +128,21 @@ export function resizeSprite(sprite: Sprite, footprint: Footprint, height: numbe
     }
   }
   return next;
+}
+
+/** Cores da paleta já em RGB, para montar a imagem rápido. */
+const PALETTE_RGB = PALETTE.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+
+/** Pixels em RGBA (como o ImageData do navegador), 1 px da arte = 1 px. */
+export function spriteRgba(sprite: Sprite): Uint8ClampedArray<ArrayBuffer> {
+  const data = new Uint8ClampedArray(sprite.pixels.length * 4);
+  for (let i = 0; i < sprite.pixels.length; i++) {
+    const color = sprite.pixels[i]!;
+    if (color === 0) continue;
+    const [r, g, b] = PALETTE_RGB[color - 1]!;
+    data.set([r!, g!, b!, 255], i * 4);
+  }
+  return data;
 }
 
 export function cloneSprite(sprite: Sprite): Sprite {

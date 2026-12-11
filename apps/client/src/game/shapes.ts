@@ -1,5 +1,5 @@
 import type { Room, Tile } from '@inquilinos/shared';
-import { tileCorners, tileToWorld, type Point } from './iso';
+import { tileCorners, type Point } from './iso';
 
 /**
  * Geometria da cena descrita sem depender do motor.
@@ -25,15 +25,13 @@ const FLOOR_SIDE_RIGHT = 0x77593a;
 const WALL_LEFT = 0x9fb4c7;
 const WALL_RIGHT = 0xb9cad8;
 const WALL_LINE = 0x7f95a8;
-const BLOCKED = 0x5a4a3c;
-const BLOCKED_INNER = 0x463a2f;
 
 function raise(p: Point, dy: number): Point {
   return { x: p.x, y: p.y + dy };
 }
 
-/** Piso, paredes e tiles bloqueados. Os bloqueados são provisórios, até os móveis chegarem. */
-export function roomPolygons(room: Room, blocked: readonly Tile[] = []): Polygon[] {
+/** Piso e paredes. */
+export function roomPolygons(room: Room): Polygon[] {
   const last = { x: room.width - 1, y: room.depth - 1 };
   const [top] = tileCorners({ x: 0, y: 0 });
   const [, , , backLeft] = tileCorners({ x: 0, y: last.y });
@@ -71,19 +69,6 @@ export function roomPolygons(room: Room, blocked: readonly Tile[] = []): Polygon
         stroke: FLOOR_LINE,
       });
     }
-  }
-
-  for (const tile of blocked) {
-    const corners = tileCorners(tile);
-    const center = tileToWorld(tile);
-    polygons.push({ points: corners, fill: BLOCKED, stroke: FLOOR_LINE });
-    polygons.push({
-      points: corners.map((p) => ({
-        x: center.x + (p.x - center.x) * 0.6,
-        y: center.y + (p.y - center.y) * 0.6,
-      })),
-      fill: BLOCKED_INNER,
-    });
   }
   return polygons;
 }

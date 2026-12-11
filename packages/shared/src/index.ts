@@ -1,2 +1,3 @@
 export * from './room';
 export * from './path';
+export * from './furniture';

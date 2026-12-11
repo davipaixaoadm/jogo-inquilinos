@@ -1,4 +1,13 @@
-import { createRoom, findPath, isInsideRoom, sameTile, type Tile } from '@inquilinos/shared';
+import {
+  createRoom,
+  findPath,
+  isInsideRoom,
+  occupiedTiles,
+  sameTile,
+  type PlacedFurniture,
+  type Tile,
+} from '@inquilinos/shared';
+import { furnitureArt } from '../furniture/art';
 import {
   clampCamera,
   fitCamera,
@@ -8,10 +17,12 @@ import {
   zoomLimits,
   type Camera,
 } from './camera';
+import { depthOrder } from './depth';
+import { avatarBox, furnitureBox, furnitureRect } from './furniture';
 import { listenGestures } from './gestures';
 import { tileToWorld, worldToTile } from './iso';
 import { Walker } from './walker';
-import type { CreateView, SceneView } from './engines/types';
+import { AVATAR_ID, type CreateView, type SceneView } from './engines/types';
 
 export interface GameStats {
   fps: number;
@@ -22,18 +33,17 @@ const KITNET_WIDTH = 6;
 const KITNET_DEPTH = 8;
 
 /**
- * Tiles bloqueados só para testar o pathfinding: uma barreira no meio da sala.
- * Saem quando os móveis passarem a bloquear o caminho.
+ * Móveis de teste: uma cama como foi desenhada (cabeceira na parede da direita)
+ * e outra girada (na parede da esquerda). Ficam fixos até dar para colocar,
+ * mover e guardar pelo toque.
  */
-const TEST_BLOCKED: readonly Tile[] = [
-  { x: 1, y: 4 },
-  { x: 2, y: 4 },
-  { x: 3, y: 4 },
-  { x: 4, y: 4 },
+const TEST_FURNITURE: readonly PlacedFurniture[] = [
+  { id: 'cama-1', type: 'cama', x: 4, y: 0, direction: 0 },
+  { id: 'cama-2', type: 'cama', x: 0, y: 5, direction: 1 },
 ];
 
 /**
- * Kitnet: tocar no piso para andar (desviando do que bloqueia),
+ * Kitnet: tocar no piso para andar (desviando dos móveis),
  * arrastar para mover a câmera, pinça para zoom.
  * Devolve a função que desmonta o jogo.
  */
@@ -43,7 +53,20 @@ export async function startGame(
   onStats?: (stats: GameStats) => void,
 ): Promise<() => void> {
   const room = createRoom(KITNET_WIDTH, KITNET_DEPTH);
-  const blocked = new Set(TEST_BLOCKED.map((t) => `${t.x},${t.y}`));
+  const furniture = TEST_FURNITURE;
+  const blocked = new Set(furniture.flatMap(occupiedTiles).map((t) => `${t.x},${t.y}`));
+  const furnitureBoxes = furniture.map(furnitureBox);
+  const depthIds = [...furniture.map((f) => f.id), AVATAR_ID];
+  let lastOrder = '';
+  /** Reordena móveis e avatar quando o avatar anda (só manda se mudar). */
+  const updateDepth = () => {
+    const boxes = [...furnitureBoxes, avatarBox(walker.position)];
+    const order = depthOrder(boxes).map((i) => depthIds[i]!);
+    const key = order.join(',');
+    if (key === lastOrder) return;
+    lastOrder = key;
+    view?.setDepthOrder(order);
+  };
   const isWalkable = (tile: Tile) =>
     isInsideRoom(room, tile) && !blocked.has(`${tile.x},${tile.y}`);
   const walker = new Walker({ x: 1, y: 1 });
@@ -71,6 +94,7 @@ export async function startGame(
     if (!walker.isWalking) marker = null;
     view?.setAvatar(tileToWorld(walker.position));
     view?.setMarker(marker);
+    updateDepth();
 
     frames++;
     elapsed += dtMs;
@@ -81,8 +105,15 @@ export async function startGame(
     }
   };
 
-  view = await createView({ host, room, blocked: TEST_BLOCKED, width, height, camera, onFrame });
+  view = await createView({ host, room, width, height, camera, onFrame });
+  view.setFurniture(
+    furniture.map((placed) => {
+      const art = furnitureArt(placed.type);
+      return { id: placed.id, art, rect: furnitureRect(placed, art) };
+    }),
+  );
   view.setAvatar(tileToWorld(walker.position));
+  updateDepth();
 
   const stopGestures = listenGestures(host, {
     onTap: (point) => {
