@@ -49,6 +49,14 @@ describe('móveis', () => {
     expect(new Set(types.map((t) => t.description)).size).toBe(types.length);
   });
 
+  it('um nível pode ocupar outros tiles: as TVs pequenas ocupam 1, as grandes 2', () => {
+    const tiles = [1, 2, 3, 4, 5].map((s) => furnitureType(`tv-f1-${s}`).footprint.width);
+    expect(tiles).toEqual([1, 1, 1, 2, 2]);
+    expect(furnitureType('tv-f1-1').footprint).toEqual({ width: 1, depth: 1 });
+    expect(furnitureType('rack-f1-1')).toMatchObject({ hasTop: true, fitsOnTop: false });
+    expect(furnitureType('tv-f1-5')).toMatchObject({ hasTop: false, fitsOnTop: true });
+  });
+
   it('item pequeno não tem tampo (só um andar) e nunca é do piso', () => {
     const types = Object.values(FURNITURE_TYPES);
     expect(types.some((t) => t.hasTop)).toBe(true);
@@ -116,6 +124,9 @@ describe('móveis', () => {
     const lamps = [1, 2, 3, 4, 5].map((s) => `abajur-f1-${s}`);
     expect(search('abajures')).toEqual(['comoda-f1-4', ...lamps]);
     expect(search('fita isolante')).toEqual(['abajur-f1-1']);
+    const racks = [1, 2, 3, 4, 5].map((s) => `rack-f1-${s}`);
+    expect(search('racks')).toEqual(racks);
+    expect(search('videogame')).toEqual(['rack-f1-4']);
     // "pia" acha as duas; "pia do banheiro", só a do banheiro.
     expect(search('pia')).toHaveLength(10);
     expect(search('pia do banheiro')).toEqual([1, 2, 3, 4, 5].map((s) => `lavatorio-f1-${s}`));

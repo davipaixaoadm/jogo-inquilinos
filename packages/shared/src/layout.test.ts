@@ -122,6 +122,38 @@ describe('layout dos móveis', () => {
     });
   });
 
+  it('no rack (2×1), a TV e o abajur giram junto, cada um no seu canto do tampo', () => {
+    const rack = (direction: Direction) => ({ id: 'r', type: 'rack-f1-2', x: 1, y: 1, direction });
+    const tv = (x: number, y: number, direction: Direction, type = 'tv-f1-3') => ({
+      id: 't',
+      type,
+      x,
+      y,
+      direction,
+      on: 'r',
+    });
+    const layout: RoomLayout = {
+      placed: [rack(0), tv(2, 1, 0), { ...lamp('l', 1, 1, 'r') }],
+      stored: [],
+    };
+    expect(canPlace(room, layout.placed, tv(1, 1, 0, 'tv-f1-4'))).toBe(false); // abajur no caminho
+    // Girado, o rack fica 1×2: a TV (na ponta +x) vai para a ponta +y.
+    const turned = putFurniture(room, layout, { id: 'r', x: 1, y: 1, direction: 1 })!;
+    expect(turned.placed).toEqual([
+      rack(1),
+      tv(1, 2, 1),
+      { ...lamp('l', 1, 1, 'r'), direction: 1 },
+    ]);
+    // De costas, as pontas trocam de lado; o abajur tem só 2 direções.
+    const back = putFurniture(room, layout, { id: 'r', x: 1, y: 1, direction: 2 })!;
+    expect(back.placed).toEqual([rack(2), tv(1, 1, 2), lamp('l', 2, 1, 'r')]);
+    // A TV de 50" (2×1) ocupa o tampo todo e gira com ele.
+    const big: RoomLayout = { placed: [rack(0), tv(1, 1, 0, 'tv-f1-4')], stored: [] };
+    expect(canPlace(room, [rack(0)], tv(2, 1, 0, 'tv-f1-4'))).toBe(false); // sai do tampo
+    const bigTurned = putFurniture(room, big, { id: 'r', x: 1, y: 1, direction: 1 })!;
+    expect(bigTurned.placed).toEqual([rack(1), tv(1, 1, 1, 'tv-f1-4')]);
+  });
+
   it('coloca, move, gira e guarda', () => {
     let layout: RoomLayout | null = { placed: [], stored: [{ id: 'a', type: 'cama-f1-3' }] };
     layout = putFurniture(room, layout, { id: 'a', x: 0, y: 0, direction: 0 });

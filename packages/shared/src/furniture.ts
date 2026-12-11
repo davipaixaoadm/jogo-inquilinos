@@ -237,12 +237,22 @@ const ESTANTE: Kind = {
   area: 'sala',
   footprint: { width: 2, depth: 1 },
 };
+/** As TVs de tubo e a de 32" ocupam 1 tile (ver os níveis); as maiores, 2. */
 const TV: Kind = {
   slug: 'tv',
   name: 'Televisão',
   category: 'maquinas',
   area: 'sala',
   footprint: { width: 2, depth: 1 },
+  fitsOnTop: true,
+};
+const RACK: Kind = {
+  slug: 'rack',
+  name: 'Rack',
+  category: 'moveis',
+  area: 'sala',
+  footprint: { width: 2, depth: 1 },
+  hasTop: true,
 };
 const TAPETE: Kind = {
   slug: 'tapete',
@@ -275,7 +285,10 @@ const CHUVEIRO: Kind = {
   footprint: { width: 1, depth: 1 },
 };
 
-type Level = readonly [stars: Stars, price: number, description: string];
+const ONE_TILE: Footprint = { width: 1, depth: 1 };
+
+/** Um nível: estrelas, preço, descrição e, se for diferente do tipo, os tiles. */
+type Level = readonly [stars: Stars, price: number, description: string, footprint?: Footprint];
 
 /** Os níveis de um tipo de item feitos por um fabricante, do pior para o melhor. */
 function line(manufacturer: number, kind: Kind, levels: readonly Level[]): FurnitureType[] {
@@ -287,9 +300,10 @@ function line(manufacturer: number, kind: Kind, levels: readonly Level[]): Furni
     fitsOnTop = false,
     ...common
   } = kind;
-  return levels.map(([stars, price, description]) => ({
+  return levels.map(([stars, price, description, footprint = common.footprint]) => ({
     ...common,
     id: `${slug}-f${manufacturer}-${stars}`,
+    footprint,
     description,
     stars,
     manufacturer,
@@ -601,23 +615,18 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       ],
     ]),
     ...line(1, TV, [
-      [
-        1,
-        60,
-        'TV de tubo de 14 polegadas, chiando, com antena de palha de aço, numa tábua apoiada em tijolos',
-      ],
-      [2, 400, 'TV de tubo de 29 polegadas, tela plana, num rack de MDP com aparelho de DVD'],
-      [3, 1100, 'TV LCD de 32 polegadas no pé, num rack baixo de madeira com 2 portas'],
-      [
-        4,
-        3000,
-        'Smart TV LED de 50 polegadas com barra de som e videogame, num rack branco com nichos',
-      ],
-      [
-        5,
-        7500,
-        'Smart TV OLED de 65 polegadas num painel ripado, com rack suspenso, barra de som e fita de LED',
-      ],
+      [1, 40, 'TV de tubo de 14 polegadas, chiando, com antena de palha de aço', ONE_TILE],
+      [2, 250, 'TV de tubo de 29 polegadas, de tela plana', ONE_TILE],
+      [3, 750, 'TV LCD de 32 polegadas no pé', ONE_TILE],
+      [4, 2300, 'Smart TV LED de 50 polegadas nos pés, com barra de som'],
+      [5, 5500, 'Smart TV OLED de 65 polegadas num pedestal de metal, com barra de som'],
+    ]),
+    ...line(1, RACK, [
+      [1, 20, 'Tábua de madeira apoiada em duas pilhas de tijolos'],
+      [2, 150, 'Rack de MDP com 3 vãos, 2 portas e aparelho de DVD'],
+      [3, 350, 'Rack baixo de madeira com 2 portas e pés'],
+      [4, 700, 'Rack branco com nichos, gavetas, videogame e filmes'],
+      [5, 2000, 'Painel de madeira ripada com rack suspenso e fita de LED'],
     ]),
     ...line(1, TAPETE, [
       [1, 40, 'Tapete de retalhos desbotado, com a ponta desfiada e uma mancha de café'],
