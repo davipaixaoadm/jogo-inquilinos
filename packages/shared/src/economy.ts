@@ -64,7 +64,10 @@ export interface Sale {
   value: number;
 }
 
-/** Vende um móvel do jogador (na sala ou guardado) pela metade do que ele pagou. */
+/**
+ * Vende um móvel do jogador (na sala ou guardado) pela metade do que ele pagou.
+ * O que estava em cima dele vai para os guardados.
+ */
 export function sellFurniture(layout: RoomLayout, wallet: Wallet, id: string): Sale | null {
   const owned = [...layout.placed, ...layout.stored].some((item) => item.id === id);
   if (!owned) return null;
@@ -74,8 +77,13 @@ export function sellFurniture(layout: RoomLayout, wallet: Wallet, id: string): S
   return {
     value,
     layout: {
-      placed: layout.placed.filter((item) => item.id !== id),
-      stored: layout.stored.filter((item) => item.id !== id),
+      placed: layout.placed.filter((item) => item.id !== id && item.on !== id),
+      stored: [
+        ...layout.stored.filter((item) => item.id !== id),
+        ...layout.placed
+          .filter((item) => item.on === id)
+          .map((item) => ({ id: item.id, type: item.type })),
+      ],
     },
     wallet: { money: wallet.money + value, paid },
   };

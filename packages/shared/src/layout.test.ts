@@ -8,7 +8,7 @@ import {
   storeFurniture,
   type RoomLayout,
 } from './layout';
-import type { Direction } from './furniture';
+import type { Direction, PlacedFurniture } from './furniture';
 import { createRoom } from './room';
 
 const room = createRoom(6, 8);
@@ -27,6 +27,23 @@ const rug = (id: string, x: number, y: number, direction: Direction = 0) => ({
   x,
   y,
   direction,
+});
+
+/** Mesa de cabeceira (tem tampo) e abajur (vai em cima), 1×1. */
+const stand = (id: string, x: number, y: number, direction: Direction = 0) => ({
+  id,
+  type: 'mesa-cabeceira-f1-3',
+  x,
+  y,
+  direction,
+});
+const lamp = (id: string, x: number, y: number, on?: string): PlacedFurniture => ({
+  id,
+  type: 'abajur-f1-2',
+  x,
+  y,
+  direction: 0,
+  ...(on === undefined ? {} : { on }),
 });
 
 describe('layout dos móveis', () => {
@@ -59,6 +76,49 @@ describe('layout dos móveis', () => {
     expect(sanitizeLayout(room, data)).toEqual({
       placed: [bed('a', 1, 1), rug('t', 0, 0)],
       stored: [{ id: 'u', type: 'tapete-f1-3' }],
+    });
+  });
+
+  it('item pequeno vai em cima de um tampo, um por tile', () => {
+    const room1 = [stand('m', 0, 0)];
+    expect(canPlace(room, room1, lamp('l', 0, 0, 'm'))).toBe(true);
+    expect(canPlace(room, room1, lamp('l', 1, 0, 'm'))).toBe(false); // fora do tampo
+    expect(canPlace(room, room1, lamp('l', 0, 0, 'x'))).toBe(false); // móvel que não existe
+    expect(canPlace(room, [bed('a', 0, 0)], lamp('l', 0, 0, 'a'))).toBe(false); // cama não tem tampo
+    expect(canPlace(room, room1, { ...bed('a', 0, 0), on: 'm' })).toBe(false); // cama não sobe
+    const withLamp = [...room1, lamp('l', 0, 0, 'm')];
+    expect(canPlace(room, withLamp, lamp('k', 0, 0, 'm'))).toBe(false); // tile do tampo ocupado
+    expect(canPlace(room, withLamp, lamp('k', 0, 0, 'l'))).toBe(false); // abajur não tem tampo
+    // No chão, o abajur é um objeto como os outros.
+    expect(canPlace(room, room1, lamp('l', 0, 0))).toBe(false);
+    expect(canPlace(room, withLamp, lamp('k', 1, 0))).toBe(true);
+    // O abajur em cima não bloqueia o chão nem o avatar a mais.
+    expect(canPlace(room, withLamp, bed('a', 1, 0))).toBe(true);
+    expect(blockedTiles(withLamp)).toEqual([{ x: 0, y: 0 }]);
+  });
+
+  it('o que está em cima anda, gira e é guardado junto', () => {
+    const layout: RoomLayout = { placed: [stand('m', 0, 0), lamp('l', 0, 0, 'm')], stored: [] };
+    const moved = putFurniture(room, layout, { id: 'm', x: 3, y: 2, direction: 1 })!;
+    // O abajur tem só 2 direções: segue o giro da mesa nelas.
+    expect(moved.placed).toEqual([stand('m', 3, 2, 1), { ...lamp('l', 3, 2, 'm'), direction: 1 }]);
+    // Tirar do tampo e pôr no chão; depois voltar para o tampo.
+    const floor = putFurniture(room, layout, { id: 'l', x: 2, y: 2, direction: 0 })!;
+    expect(floor.placed[1]).toEqual(lamp('l', 2, 2));
+    const back = putFurniture(room, floor, { id: 'l', x: 0, y: 0, direction: 0, on: 'm' })!;
+    expect(back.placed[1]).toEqual(lamp('l', 0, 0, 'm'));
+    expect(storeFurniture(layout, 'm')).toEqual({
+      placed: [],
+      stored: [
+        { id: 'm', type: 'mesa-cabeceira-f1-3' },
+        { id: 'l', type: 'abajur-f1-2' },
+      ],
+    });
+    // Layout salvo com o abajur antes da mesa, ou em cima de um móvel que não existe.
+    const data = { placed: [lamp('l', 0, 0, 'm'), stand('m', 0, 0), lamp('k', 2, 2, 'x')] };
+    expect(sanitizeLayout(room, data)).toEqual({
+      placed: [stand('m', 0, 0), lamp('l', 0, 0, 'm')],
+      stored: [{ id: 'k', type: 'abajur-f1-2' }],
     });
   });
 

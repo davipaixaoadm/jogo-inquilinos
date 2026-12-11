@@ -10,12 +10,14 @@ import {
   furnitureType,
   isFloorItem,
   isInsideRoom,
+  itemsOn,
   nextDirections,
   occupiedTiles,
   putFurniture,
   sameTile,
   sellFurniture,
   storeFurniture,
+  withMoved,
   type PlacedFurniture,
   type Room,
   type RoomLayout,
@@ -23,7 +25,7 @@ import {
   type Tile,
   type Wallet,
 } from '@inquilinos/shared';
-import { furnitureArt } from '../furniture/art';
+import { furnitureArt, furnitureSurface } from '../furniture/art';
 import {
   clampCamera,
   fitCamera,
@@ -34,7 +36,16 @@ import {
   type Camera,
 } from './camera';
 import { depthOrder } from './depth';
-import { avatarBox, furnitureBox, furnitureRect, hitFurniture } from './furniture';
+import {
+  ART_SCALE,
+  avatarBox,
+  dropTarget,
+  furnitureBox,
+  furnitureLift,
+  furnitureRect,
+  hitFurniture,
+  type TopSurface,
+} from './furniture';
 import { listenGestures } from './gestures';
 import { tileToWorld, worldToTile, type Point } from './iso';
 import { loadLayout, saveLayout } from './layoutStorage';
@@ -117,7 +128,10 @@ function nearestWalkable(room: Room, wanted: Tile, isWalkable: (tile: Tile) => b
 interface Selection {
   id: string;
   preview: PlacedFurniture;
-  /** Arrastando: distância do dedo até o centro do tile de trás, em px de mundo. */
+  /**
+   * Arrastando: distância do dedo até o centro do tile de trás (subido, se
+   * o item está em cima de um tampo), em px de mundo.
+   */
   grab: Point | null;
   /** O lugar do `preview` é válido. */
   valid: boolean;
@@ -196,32 +210,50 @@ export async function startGame(
   let lastOrder: string[] = [];
   /** Tapetes: sempre atrás de tudo (não entram na ordem com os objetos). */
   let floorIds: string[] = [];
+  /** Itens em cima de cada tampo, de trás para frente: desenhados logo depois do móvel. */
+  let topIds = new Map<string, string[]>();
   /** Reordena móveis e avatar (só manda para o motor se mudar). */
   const updateDepth = (force = false) => {
     const boxes = [...furnitureBoxes, avatarBox(walker.position)];
-    const order = [...floorIds, ...depthOrder(boxes).map((i) => depthIds[i]!)];
+    const order = [
+      ...floorIds,
+      ...depthOrder(boxes).flatMap((i) => [depthIds[i]!, ...(topIds.get(depthIds[i]!) ?? [])]),
+    ];
     if (!force && order.join(',') === lastOrder.join(',')) return;
     lastOrder = order;
     view?.setDepthOrder(order);
   };
+  /** Os móveis como aparecem agora: o selecionado no `preview`, com o que está em cima dele. */
   const shownFurniture = () =>
-    layout.placed.map((p) => (selection?.id === p.id ? selection.preview : p));
+    selection ? withMoved(layout.placed, selection.preview) : layout.placed;
   const render = () => {
     const shown = shownFurniture();
+    // O que está em cima do móvel arrastado vai junto, do mesmo jeito.
+    const dragged = new Set(
+      selection?.grab ? [selection.id, ...itemsOn(shown, selection.id).map((p) => p.id)] : [],
+    );
     sprites = shown.map((placed) => {
       const art = furnitureArt(placed.type, placed.direction);
-      const dragging = selection?.id === placed.id && selection.grab !== null;
+      const dragging = dragged.has(placed.id);
       return {
         id: placed.id,
         art,
-        rect: furnitureRect(placed, art),
+        rect: furnitureRect(placed, art, furnitureLift(placed, shown)),
         alpha: dragging ? DRAG_ALPHA : 1,
         tint: dragging && !selection?.valid ? INVALID_TINT : undefined,
         floor: isFloorItem(placed),
       };
     });
-    const objects = shown.filter((p) => !isFloorItem(p));
+    const objects = shown.filter((p) => !isFloorItem(p) && p.on === undefined);
     floorIds = shown.filter(isFloorItem).map((p) => p.id);
+    topIds = new Map(
+      objects.map((base) => [
+        base.id,
+        itemsOn(shown, base.id)
+          .sort((a, b) => a.x + a.y - (b.x + b.y))
+          .map((p) => p.id),
+      ]),
+    );
     furnitureBoxes = objects.map(furnitureBox);
     depthIds = [...objects.map((p) => p.id), AVATAR_ID];
     view?.setFurniture(sprites);
@@ -231,7 +263,10 @@ export async function startGame(
     } else {
       const kind = selection.grab === null ? 'selected' : selection.valid ? 'valid' : 'invalid';
       const { preview } = selection;
-      view?.setHighlight(occupiedTiles(preview), kind, isFloorItem(preview));
+      view?.setHighlight(occupiedTiles(preview), kind, {
+        outlineOnly: isFloorItem(preview),
+        lift: furnitureLift(preview, shown),
+      });
     }
   };
 
@@ -250,10 +285,20 @@ export async function startGame(
     return [{ x: Math.round(x), y: Math.round(y) }, walker.pathStart];
   };
   const isFreeOfAvatar = (tile: Tile) => !avatarTiles().some((t) => sameTile(t, tile));
-  /** Tapete pode ficar embaixo do avatar. */
+  /** Tapete pode ficar embaixo do avatar; o item em cima de um tampo não encosta nele. */
   const fits = (candidate: PlacedFurniture) =>
     canPlace(room, layout.placed, candidate) &&
-    (isFloorItem(candidate) || occupiedTiles(candidate).every(isFreeOfAvatar));
+    (isFloorItem(candidate) ||
+      candidate.on !== undefined ||
+      occupiedTiles(candidate).every(isFreeOfAvatar));
+  /** Tampos onde o item arrastado pode encaixar, da frente para trás. */
+  const topsFor = (id: string): TopSurface[] => {
+    const rank = new Map(lastOrder.map((other, i) => [other, i]));
+    return layout.placed
+      .filter((p) => p.id !== id && p.on === undefined && furnitureType(p.type).hasTop)
+      .sort((a, b) => (rank.get(b.id) ?? 0) - (rank.get(a.id) ?? 0))
+      .map((base) => ({ base, lift: furnitureSurface(base.type) * ART_SCALE }));
+  };
 
   /** Grava a mudança e refaz o caminho do avatar se um móvel entrou na frente. */
   const commit = (next: RoomLayout) => {
@@ -289,7 +334,8 @@ export async function startGame(
     if (!selection) return;
     const world = screenToWorld(camera, point);
     const anchor = tileToWorld(selection.preview);
-    selection.grab = { x: world.x - anchor.x, y: world.y - anchor.y };
+    const lift = furnitureLift(selection.preview, layout.placed);
+    selection.grab = { x: world.x - anchor.x, y: world.y - (anchor.y - lift) };
     selection.valid = true;
     render();
   };
@@ -373,17 +419,18 @@ export async function startGame(
     onDrag: (point) => {
       if (!selection?.grab) return;
       const world = screenToWorld(camera, point);
-      const tile = worldToTile({ x: world.x - selection.grab.x, y: world.y - selection.grab.y });
-      if (sameTile(tile, selection.preview)) return;
-      selection.preview = { ...selection.preview, x: tile.x, y: tile.y };
-      selection.valid = fits(selection.preview);
+      const anchor = { x: world.x - selection.grab.x, y: world.y - selection.grab.y };
+      const next = dropTarget(selection.preview, anchor, topsFor(selection.id));
+      if (sameTile(next, selection.preview) && next.on === selection.preview.on) return;
+      selection.preview = next;
+      selection.valid = fits(next);
       render();
     },
     onDragEnd: (point) => {
       if (!selection?.grab) return;
       const current = placedNow(selection.id);
       const { preview } = selection;
-      const moved = current !== null && !sameTile(current, preview);
+      const moved = current !== null && (!sameTile(current, preview) || current.on !== preview.on);
       if (point && moved) {
         const next = fits(preview) ? putFurniture(room, layout, preview) : null;
         if (next) commit(next);
@@ -469,6 +516,7 @@ export async function startGame(
     sell: (id) => {
       const item = [...layout.placed, ...layout.stored].find((f) => f.id === id);
       if (!item || (selection?.id === id && selection.grab)) return;
+      const carried = itemsOn(layout.placed, id).length > 0;
       const result = sellFurniture(layout, wallet, id);
       if (!result) return;
       if (selection?.id === id) selection = null;
@@ -476,7 +524,10 @@ export async function startGame(
       commitWallet(result.wallet);
       render();
       const { name, stars } = furnitureType(item.type);
-      showMessage(`Vendeu ${name} ${'★'.repeat(stars)} por ${formatMoney(result.value)}.`);
+      showMessage(
+        `Vendeu ${name} ${'★'.repeat(stars)} por ${formatMoney(result.value)}.` +
+          (carried ? ' O que estava em cima foi guardado.' : ''),
+      );
     },
     rotateSelected: () => {
       if (!selection || selection.grab) return;
@@ -498,12 +549,14 @@ export async function startGame(
     },
     storeSelected: () => {
       if (!selection || selection.grab) return;
+      const carried = itemsOn(layout.placed, selection.id).length > 0;
       const next = storeFurniture(layout, selection.id);
       if (!next) return;
       commit(next);
       selection = null;
       render();
       emit();
+      if (carried) showMessage('O que estava em cima foi guardado junto.');
     },
     deselect,
     destroy: () => {

@@ -23,6 +23,16 @@ export interface FurnitureSprite {
 /** Destaque no piso: móvel selecionado, lugar válido ou inválido ao arrastar. */
 export type HighlightKind = 'selected' | 'valid' | 'invalid';
 
+export interface HighlightOptions {
+  /** Só contorna os tiles, sem pintar: para o tapete selecionado continuar à vista. */
+  outlineOnly?: boolean;
+  /**
+   * Sobe o destaque (px de mundo) para o tampo de um móvel: fica por cima
+   * dos móveis, só com o contorno.
+   */
+  lift?: number;
+}
+
 /**
  * O que o jogo pede ao motor de renderização. Só desenho: regras, toque e
  * câmera ficam fora do motor, para dar para trocar de motor sem reescrever o jogo.
@@ -36,10 +46,9 @@ export interface SceneView {
   setMarker(tile: Tile | null): void;
   /**
    * Pinta tiles do piso (por baixo dos móveis e por cima dos tapetes). Lista
-   * vazia apaga. `outlineOnly` só contorna os tiles, sem pintar: para o
-   * tapete selecionado continuar à vista.
+   * vazia apaga.
    */
-  setHighlight(tiles: readonly Tile[], kind: HighlightKind, outlineOnly?: boolean): void;
+  setHighlight(tiles: readonly Tile[], kind: HighlightKind, options?: HighlightOptions): void;
   /** Troca os móveis da sala. */
   setFurniture(items: readonly FurnitureSprite[]): void;
   /** Ordem de desenho dos móveis e do avatar (`AVATAR_ID`), de trás para frente (os tapetes, na camada deles). */

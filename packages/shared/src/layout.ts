@@ -1,9 +1,11 @@
 import {
   FURNITURE_TYPES,
+  furnitureType,
   isDirection,
   isFloorItem,
   occupiedTiles,
   type Direction,
+  type Footprint,
   type PlacedFurniture,
 } from './furniture';
 import { isInsideRoom, type Room, type Tile } from './room';
@@ -25,30 +27,50 @@ export interface RoomLayout {
   stored: StoredFurniture[];
 }
 
-/** Para onde o móvel vai: lugar e direção. */
+/** Para onde o móvel vai: lugar, direção e, se for em cima de um tampo, o móvel embaixo. */
 export interface FurnitureMove {
   id: string;
   x: number;
   y: number;
   direction: Direction;
+  on?: string;
 }
 
 const tileKey = (tile: Tile) => `${tile.x},${tile.y}`;
 
+/** Itens em cima do móvel. */
+export function itemsOn(placed: readonly PlacedFurniture[], id: string): PlacedFurniture[] {
+  return placed.filter((p) => p.on === id);
+}
+
 /**
- * O móvel cabe ali: todo dentro da sala e sem encostar em outro da mesma
- * camada (ele mesmo não conta). Tapete fica embaixo de objeto, e objeto em
- * cima de tapete; tapete em cima de tapete, não.
+ * O móvel cabe ali (ele mesmo e o que está em cima dele não contam).
+ *
+ * No chão: todo dentro da sala e sem encostar em outro da mesma camada.
+ * Tapete fica embaixo de objeto, e objeto em cima de tapete; tapete em cima
+ * de tapete, não. Em cima de um tampo (`on`): o item é pequeno, o de baixo
+ * tem tampo e está no chão, e o item fica todo dentro dos tiles dele, sem
+ * encostar em outro item do mesmo tampo.
  */
 export function canPlace(
   room: Room,
   placed: readonly PlacedFurniture[],
   candidate: PlacedFurniture,
 ): boolean {
+  const others = placed.filter((o) => o.id !== candidate.id && o.on !== candidate.id);
+  if (candidate.on !== undefined) {
+    const base = others.find((o) => o.id === candidate.on);
+    if (!base || base.on !== undefined) return false;
+    if (!furnitureType(base.type).hasTop || !furnitureType(candidate.type).fitsOnTop) return false;
+    if (placed.some((o) => o.on === candidate.id)) return false; // não empilha dois andares
+    const top = new Set(occupiedTiles(base).map(tileKey));
+    const taken = new Set(itemsOn(others, base.id).flatMap(occupiedTiles).map(tileKey));
+    return occupiedTiles(candidate).every((t) => top.has(tileKey(t)) && !taken.has(tileKey(t)));
+  }
   const floor = isFloorItem(candidate);
   const taken = new Set(
-    placed
-      .filter((other) => other.id !== candidate.id && isFloorItem(other) === floor)
+    others
+      .filter((o) => o.on === undefined && isFloorItem(o) === floor)
       .flatMap(occupiedTiles)
       .map(tileKey),
   );
@@ -57,12 +79,81 @@ export function canPlace(
   );
 }
 
-/** Tiles onde o avatar não passa: os dos objetos (o tapete não bloqueia). */
+/**
+ * Tiles onde o avatar não passa: os dos objetos no chão (o tapete não
+ * bloqueia, e o que está em cima de um tampo já está nos tiles do móvel).
+ */
 export function blockedTiles(placed: readonly PlacedFurniture[]): Tile[] {
-  return placed.filter((p) => !isFloorItem(p)).flatMap(occupiedTiles);
+  return placed.filter((p) => !isFloorItem(p) && p.on === undefined).flatMap(occupiedTiles);
 }
 
-/** Põe na sala um móvel guardado, ou muda de lugar ou de direção um que já está nela. */
+/** Tile relativo ao canto do móvel, na direção dada, para o tile da direção 0. */
+function toCanonical(t: Tile, direction: Direction, { width: w, depth: d }: Footprint): Tile {
+  if (direction === 1) return { x: t.y, y: t.x };
+  if (direction === 2) return { x: w - 1 - t.x, y: d - 1 - t.y };
+  if (direction === 3) return { x: w - 1 - t.y, y: d - 1 - t.x };
+  return t;
+}
+
+/** O contrário de `toCanonical`. */
+function fromCanonical(c: Tile, direction: Direction, { width: w, depth: d }: Footprint): Tile {
+  if (direction === 1) return { x: c.y, y: c.x };
+  if (direction === 2) return { x: w - 1 - c.x, y: d - 1 - c.y };
+  if (direction === 3) return { x: d - 1 - c.y, y: w - 1 - c.x };
+  return c;
+}
+
+/**
+ * Onde fica um item de cima quando o móvel embaixo vai de `before` para
+ * `after`: anda junto e, se o móvel girou, gira junto (o mesmo canto do tampo
+ * e a mesma direção em relação ao móvel).
+ */
+function carry(
+  item: PlacedFurniture,
+  before: PlacedFurniture,
+  after: PlacedFurniture,
+): PlacedFurniture {
+  const footprint = furnitureType(before.type).footprint;
+  const tiles = occupiedTiles(item).map((t) => {
+    const rel = { x: t.x - before.x, y: t.y - before.y };
+    const c = fromCanonical(
+      toCanonical(rel, before.direction, footprint),
+      after.direction,
+      footprint,
+    );
+    return { x: after.x + c.x, y: after.y + c.y };
+  });
+  // As direções 0 a 3 se combinam como bits: 1 troca os eixos, 2 vira de costas.
+  let direction = (item.direction ^ before.direction ^ after.direction) as Direction;
+  if (furnitureType(item.type).directions === 2) direction = (direction & 1) as Direction;
+  return {
+    ...item,
+    x: Math.min(...tiles.map((t) => t.x)),
+    y: Math.min(...tiles.map((t) => t.y)),
+    direction,
+  };
+}
+
+/**
+ * Os móveis da sala com `next` no lugar do que tem o mesmo id (ou a mais, se
+ * é novo), levando junto o que está em cima dele. Não confere as regras.
+ */
+export function withMoved(
+  placed: readonly PlacedFurniture[],
+  next: PlacedFurniture,
+): PlacedFurniture[] {
+  const current = placed.find((p) => p.id === next.id);
+  if (!current) return [...placed, next];
+  return placed.map((p) => {
+    if (p.id === next.id) return next;
+    return p.on === next.id ? carry(p, current, next) : p;
+  });
+}
+
+/**
+ * Põe na sala um móvel guardado, ou muda de lugar, de direção ou de tampo um
+ * que já está nela. O que está em cima dele vai junto.
+ */
 export function putFurniture(
   room: Room,
   layout: RoomLayout,
@@ -72,23 +163,23 @@ export function putFurniture(
   const stored = layout.stored.find((s) => s.id === move.id);
   const type = current?.type ?? stored?.type;
   if (!type || !isDirection(FURNITURE_TYPES[type]!, move.direction)) return null;
-  const next: PlacedFurniture = { ...move, type };
+  const { on, ...rest } = move;
+  const next: PlacedFurniture = on === undefined ? { ...rest, type } : { ...rest, type, on };
   if (!canPlace(room, layout.placed, next)) return null;
   return {
-    placed: current
-      ? layout.placed.map((p) => (p.id === move.id ? next : p))
-      : [...layout.placed, next],
+    placed: withMoved(layout.placed, next),
     stored: layout.stored.filter((s) => s.id !== move.id),
   };
 }
 
-/** Tira o móvel da sala e guarda. */
+/** Tira o móvel da sala e guarda, junto com o que está em cima dele. */
 export function storeFurniture(layout: RoomLayout, id: string): RoomLayout | null {
   const current = layout.placed.find((p) => p.id === id);
   if (!current) return null;
+  const going = [current, ...itemsOn(layout.placed, id)];
   return {
-    placed: layout.placed.filter((p) => p.id !== id),
-    stored: [...layout.stored, { id, type: current.type }],
+    placed: layout.placed.filter((p) => !going.includes(p)),
+    stored: [...layout.stored, ...going.map((p) => ({ id: p.id, type: p.type }))],
   };
 }
 
@@ -135,6 +226,7 @@ function asStored(value: unknown): StoredFurniture | null {
 /**
  * Lê um layout salvo (ou vindo de fora) e deixa válido: ignora o que não
  * for móvel conhecido e ids repetidos; o que não couber na sala é guardado.
+ * Primeiro os móveis do chão, depois os que estão em cima de um tampo.
  */
 export function sanitizeLayout(room: Room, data: unknown): RoomLayout {
   const layout: RoomLayout = { placed: [], stored: [] };
@@ -143,18 +235,27 @@ export function sanitizeLayout(room: Room, data: unknown): RoomLayout {
   const placed = Array.isArray(data.placed) ? data.placed : [];
   const stored = Array.isArray(data.stored) ? data.stored : [];
 
+  const candidates: { item: StoredFurniture; value: Record<string, unknown> }[] = [];
   for (const value of placed) {
     const item = asStored(value);
     if (!item || seen.has(item.id) || !isRecord(value)) continue;
     seen.add(item.id);
-    const { x, y, direction } = value;
-    const candidate = { ...item, x, y, direction } as PlacedFurniture;
+    candidates.push({ item, value });
+  }
+  const onTop = ({ value }: { value: Record<string, unknown> }) => value.on !== undefined;
+  for (const { item, value } of [
+    ...candidates.filter((c) => !onTop(c)),
+    ...candidates.filter(onTop),
+  ]) {
+    const { x, y, direction, on } = value;
+    const candidate = { ...item, x, y, direction, ...(on === undefined ? {} : { on }) };
     const valid =
       Number.isInteger(x) &&
       Number.isInteger(y) &&
+      (on === undefined || typeof on === 'string') &&
       isDirection(FURNITURE_TYPES[item.type]!, direction) &&
-      canPlace(room, layout.placed, candidate);
-    if (valid) layout.placed.push(candidate);
+      canPlace(room, layout.placed, candidate as PlacedFurniture);
+    if (valid) layout.placed.push(candidate as PlacedFurniture);
     else layout.stored.push(item);
   }
   for (const value of stored) {
