@@ -32,4 +32,15 @@ Jogo 2D em pixel art isométrica que roda no navegador (launcher depois). Mistur
 
 ## Comandos
 
-A preencher na fase 0 (instalar, rodar o cliente, rodar o servidor local, testes, lint).
+Node 22 (ver `.node-version`). Tudo roda na raiz do repositório:
+
+- `npm install`: instala todos os pacotes (npm workspaces).
+- `npm run dev`: cliente em modo dev (Vite, aberto na rede local).
+- `npm run build`: build do cliente em `apps/client/dist`. `npm run preview` serve o build.
+- `npm test`: testes (Vitest). `npm run test:watch` para modo contínuo.
+- `npm run typecheck`: TypeScript em todos os pacotes.
+- `npm run lint`: ESLint. `npm run format`: Prettier (`format:check` só confere).
+- `npm run check`: lint, formatação, tipos e testes. Rode antes de cada commit.
+- Servidor local: ainda não existe. Entra na fase 3, com `wrangler dev`.
+
+Para testar no navegador da sessão: `npm run build`, `npm run preview` e Playwright com viewport de celular.

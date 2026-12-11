@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-- **Cliente** (navegador, mobile first): Vite + React + TypeScript para a interface, por cima de um canvas com a cena isométrica. Motor da cena: Phaser 3 (recomendado) ou PixiJS, **decidir na fase 0** com um protótipo.
+- **Cliente** (navegador, mobile first): Vite + React + TypeScript para a interface, por cima de um canvas com a cena isométrica. Motor da cena: Phaser 4 ou PixiJS 8, **decisão pendente** (protótipos prontos, ver "Motor da cena").
 - **Hospedagem**: Cloudflare Pages. Cada branch gera uma URL de preview para testar no celular.
 - **Login**: Firebase Auth no plano Spark (e-mail e Google). Sem login por SMS, que só existe no plano pago.
 - **Servidor**: Cloudflare Workers + Durable Objects com SQLite.
@@ -31,16 +31,45 @@ Firebase Auth (Spark, com Identity Platform): 3.000 usuários ativos por dia.
 
 Fontes: https://developers.cloudflare.com/durable-objects/platform/pricing/ e https://firebase.google.com/docs/auth/limits
 
-## Estrutura do repositório (proposta)
+## Motor da cena (fase 0)
+
+Os dois protótipos estão no cliente: sala 4×4, tocar no piso para andar. Os botões embaixo trocam o motor (ou `?motor=phaser` / `?motor=pixi` no link).
+
+Regras, toque e câmera ficam **fora do motor** (`apps/client/src/game`). O motor só desenha, pela interface `SceneView` em `game/engines/types.ts`. Trocar de motor depois custa só esse arquivo.
+
+Medido no build de dezembro de 2026:
+
+|                   | Phaser 4.3                                  | PixiJS 8.23                                 |
+| ----------------- | ------------------------------------------- | ------------------------------------------- |
+| Download do motor | 1,55 MB (414 KB gzip)                       | ~450 KB (~130 KB gzip)                      |
+| Tela retina       | precisa de ajuste (canvas maior com `zoom`) | nativo (`resolution` + `autoDensity`)       |
+| Vem junto         | cenas, tweens, som, loader, física, tilemap | só renderização, loader e sprite sheets     |
+| Falta             | —                                           | tweens e som (bibliotecas pequenas à parte) |
+
+Os dois rodaram a 60 fps no Chromium em viewport de celular. Falta comparar num celular de verdade.
+
+Recomendação: **PixiJS**. Baixa 3× menos no 4G, e a interface é React, então cenas, input e física do Phaser ficariam quase sem uso. **[ABERTO]** até o ok do dono do projeto.
+
+## Convenções de código
+
+- Nomes no código em inglês. Comentários, textos da interface e documentos em português.
+- TypeScript 6.0 (não o 7): o typescript-eslint ainda não suporta o 7.
+- Lint com ESLint (typescript-eslint e regras de hooks do React), formatação com Prettier, testes com Vitest.
+- `packages/shared` é importado direto do código TypeScript, sem etapa de build.
+
+## Estrutura do repositório
 
 ```
 apps/client      Vite + React + TS + motor da cena
-apps/server      Worker + Durable Objects (wrangler)
+apps/server      Worker + Durable Objects (wrangler), a partir da fase 3
 packages/shared  tipos, protocolo de mensagens e regras do jogo usadas no cliente e no servidor
 docs/
 ```
 
 ## Deploy
 
-- Cloudflare Pages ligado ao GitHub: preview por branch, produção na `main`.
+- Cloudflare Pages ligado ao GitHub: preview por branch, produção na `main`. Configuração do projeto no painel:
+  - Framework preset: nenhum. Diretório raiz: vazio (raiz do repositório).
+  - Comando de build: `npm run build`. Diretório de saída: `apps/client/dist`.
+  - A versão do Node vem do arquivo `.node-version`.
 - Worker: integração Git da Cloudflare, para não guardar token na sessão. Alternativa: `wrangler deploy` com o token como segredo do ambiente.
