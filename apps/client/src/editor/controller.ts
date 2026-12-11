@@ -1,9 +1,11 @@
 import {
+  backSpriteFromFile,
   cloneSprite,
   createSprite,
   drawLine,
   floodFill,
   getPixel,
+  isBlankSprite,
   resizeSprite,
   spriteFromFile,
   spriteToFile,
@@ -30,6 +32,42 @@ import {
 
 export type Tool = 'pencil' | 'eraser' | 'fill' | 'picker' | 'hand';
 
+/** Lado do móvel aberto no editor. */
+export type Side = 'front' | 'back';
+
+/**
+ * O que o editor edita: o desenho de frente e o de costas (o móvel girado
+ * 180°), sempre do mesmo tamanho. Costas em branco não vão para o arquivo, e
+ * no jogo o móvel fica só com 2 posições.
+ */
+export interface Drawing {
+  front: Sprite;
+  back: Sprite;
+}
+
+/** Cópia para desfazer: os dois lados e o lado em que a mudança foi feita. */
+type Snapshot = Drawing & { side: Side };
+
+const cloneSnapshot = (s: Snapshot): Snapshot => ({
+  front: cloneSprite(s.front),
+  back: cloneSprite(s.back),
+  side: s.side,
+});
+
+function blankDrawing(name: string, footprint: Footprint, height: number): Drawing {
+  return {
+    front: createSprite(name, footprint, height),
+    back: createSprite(name, footprint, height),
+  };
+}
+
+/** Lê um arquivo de móvel com os dois lados (costas em branco se ele não tiver). */
+export function drawingFromFile(data: unknown): Drawing {
+  const front = spriteFromFile(data);
+  const back = backSpriteFromFile(data) ?? createSprite(front.name, front.footprint, front.height);
+  return { front, back };
+}
+
 export interface ImportState {
   /** Tolerância do fundo, de 0 a MAX_TOLERANCE. */
   tolerance: number;
@@ -40,7 +78,11 @@ export interface ImportState {
 }
 
 export interface EditorState {
+  /** O desenho do lado aberto. */
   sprite: Sprite;
+  side: Side;
+  /** As costas não têm nada pintado. */
+  backBlank: boolean;
   tool: Tool;
   /** Índice da cor na paleta (1 em diante). */
   color: number;
@@ -57,21 +99,23 @@ interface ImportSession {
   indices: Uint8Array;
   placement: Placement | null;
   mirrored: boolean;
-  /** Desenho de antes da importação, para cancelar ou desfazer. */
+  /** Desenho (do lado aberto) de antes da importação, para cancelar. */
   before: Sprite;
+  /** Os dois lados de antes da importação, para desfazer. */
+  snapshot: Snapshot;
 }
 
 const DRAFT_KEY = 'inquilinos:editor:rascunho';
 
 /** Rascunho salvo no navegador, ou uma cama 1×2 vazia. */
-export function loadDraft(): Sprite {
+export function loadDraft(): Drawing {
   try {
     const saved = localStorage.getItem(DRAFT_KEY);
-    if (saved) return spriteFromFile(JSON.parse(saved));
+    if (saved) return drawingFromFile(JSON.parse(saved));
   } catch {
     // rascunho estragado ou navegador sem localStorage: começa do zero
   }
-  return createSprite('cama', { width: 1, depth: 2 }, 24);
+  return blankDrawing('cama', { width: 1, depth: 2 }, 24);
 }
 
 /**
@@ -80,7 +124,8 @@ export function loadDraft(): Sprite {
  */
 export class EditorController {
   private state: EditorState;
-  private readonly history = new History();
+  private drawing: Drawing;
+  private readonly history = new History<Snapshot>(cloneSnapshot);
   private readonly listeners = new Set<() => void>();
   private view: EditorCanvas | null = null;
   private userMovedCamera = false;
@@ -90,9 +135,12 @@ export class EditorController {
   private lastPixel: Point | null = null;
   private importSession: ImportSession | null = null;
 
-  constructor(sprite: Sprite) {
+  constructor(drawing: Drawing) {
+    this.drawing = drawing;
     this.state = {
-      sprite,
+      sprite: drawing.front,
+      side: 'front',
+      backBlank: isBlankSprite(drawing.back),
       tool: 'pencil',
       color: 1,
       canUndo: false,
@@ -158,44 +206,80 @@ export class EditorController {
     this.update({ color, tool });
   }
 
+  /** Mostra a frente ou as costas para desenhar. */
+  setSide(side: Side): void {
+    if (side === this.state.side) return;
+    this.finishImport(false);
+    this.replaceDrawing(this.drawing, false, side, false);
+  }
+
+  /** Desfaz a última mudança e mostra o lado em que ela foi feita. */
   undo(): void {
     this.finishImport(false);
-    const previous = this.history.undo(this.state.sprite);
-    if (previous) this.replaceSprite(previous);
+    const previous = this.history.undo(this.snapshot());
+    if (previous) this.replaceDrawing(previous, false, previous.side);
   }
 
   redo(): void {
     this.finishImport(false);
-    const next = this.history.redo(this.state.sprite);
-    if (next) this.replaceSprite(next);
+    const next = this.history.redo(this.snapshot());
+    if (next) this.replaceDrawing(next, false, next.side);
   }
 
   rename(name: string): void {
-    this.state.sprite.name = name;
+    this.drawing.front.name = name;
+    this.drawing.back.name = name;
     this.update({});
     this.saveDraft();
   }
 
+  /** Muda o tamanho dos dois lados juntos. */
   resize(footprint: Footprint, height: number): void {
     this.finishImport(false);
-    this.history.push(this.state.sprite);
-    this.replaceSprite(resizeSprite(this.state.sprite, footprint, height), true);
+    this.history.push(this.snapshot());
+    const { front, back } = this.drawing;
+    this.replaceDrawing(
+      {
+        front: resizeSprite(front, footprint, height),
+        back: resizeSprite(back, footprint, height),
+      },
+      true,
+    );
   }
 
-  /** Começa um móvel vazio (dá para desfazer). */
+  /** Começa um móvel vazio, frente e costas (dá para desfazer). */
   newSprite(): void {
     this.finishImport(false);
-    const { name, footprint, height } = this.state.sprite;
-    this.history.push(this.state.sprite);
-    this.replaceSprite(createSprite(name, footprint, height), true);
+    const { name, footprint, height } = this.drawing.front;
+    this.history.push(this.snapshot());
+    this.replaceDrawing(blankDrawing(name, footprint, height), true);
   }
 
-  /** Abre um arquivo de móvel (dá para desfazer). Lança erro se for inválido. */
+  /** Abre um arquivo de móvel, já na frente (dá para desfazer). Lança erro se for inválido. */
   open(data: unknown): void {
-    const sprite = spriteFromFile(data);
+    const drawing = drawingFromFile(data);
     this.finishImport(false);
-    this.history.push(this.state.sprite);
-    this.replaceSprite(sprite, true);
+    this.history.push(this.snapshot());
+    this.replaceDrawing(drawing, true, 'front');
+  }
+
+  /** Começa as costas com uma cópia da frente e mostra as costas (dá para desfazer). */
+  copyFrontToBack(): void {
+    this.finishImport(false);
+    this.history.push(this.snapshot());
+    this.replaceDrawing(
+      { front: this.drawing.front, back: cloneSprite(this.drawing.front) },
+      false,
+      'back',
+    );
+  }
+
+  /** Apaga as costas: no jogo, o móvel volta a ter só 2 posições (dá para desfazer). */
+  clearBack(): void {
+    this.finishImport(false);
+    const { name, footprint, height } = this.drawing.front;
+    this.history.push(this.snapshot());
+    this.replaceDrawing({ front: this.drawing.front, back: createSprite(name, footprint, height) });
   }
 
   /** Começa a importar uma imagem de base, já encaixada no piso. */
@@ -213,6 +297,7 @@ export class EditorController {
       placement: bounds ? fitPlacement(bounds, this.state.sprite) : null,
       mirrored: false,
       before: cloneSprite(this.state.sprite),
+      snapshot: cloneSnapshot(this.snapshot()),
     };
     this.applyImport();
   }
@@ -270,7 +355,7 @@ export class EditorController {
     if (!session) return;
     this.importSession = null;
     if (apply && session.placement) {
-      this.history.push(session.before);
+      this.history.push(session.snapshot);
       this.update({ importing: null });
       this.saveDraft();
     } else {
@@ -304,7 +389,7 @@ export class EditorController {
   }
 
   exportJson(): string {
-    return JSON.stringify(spriteToFile(this.state.sprite), null, 2);
+    return JSON.stringify(spriteToFile(this.drawing.front, this.drawing.back), null, 2);
   }
 
   private strokeStart(point: Point): void {
@@ -344,7 +429,11 @@ export class EditorController {
 
   private strokeEnd(): void {
     if (this.strokeBefore && this.strokeChanged) {
-      this.history.push(this.strokeBefore);
+      this.history.push({
+        ...this.drawing,
+        [this.state.side]: this.strokeBefore,
+        side: this.state.side,
+      });
       this.update({});
       this.saveDraft();
     }
@@ -383,23 +472,35 @@ export class EditorController {
     view.setCamera(clampToSprite(camera, this.state.sprite, width, height));
   }
 
-  private replaceSprite(sprite: Sprite, refit = false): void {
+  private snapshot(): Snapshot {
+    return { ...this.drawing, side: this.state.side };
+  }
+
+  private replaceDrawing(
+    drawing: Drawing,
+    refit = false,
+    side = this.state.side,
+    save = true,
+  ): void {
+    const sprite = drawing[side];
     const sizeChanged =
       sprite.width !== this.state.sprite.width || sprite.rows !== this.state.sprite.rows;
-    this.update({ sprite });
+    this.drawing = { front: drawing.front, back: drawing.back };
+    this.update({ sprite, side });
     this.view?.setSprite(sprite);
     if (this.view && (refit || sizeChanged)) {
       const { width, height } = this.view.viewport;
       this.view.setCamera(fitSprite(sprite, width, height));
       this.userMovedCamera = false;
     }
-    this.saveDraft();
+    if (save) this.saveDraft();
   }
 
   private update(patch: Partial<EditorState>): void {
     this.state = {
       ...this.state,
       ...patch,
+      backBlank: isBlankSprite(this.drawing.back),
       canUndo: this.history.canUndo,
       canRedo: this.history.canRedo,
     };
@@ -408,7 +509,8 @@ export class EditorController {
 
   private saveDraft(): void {
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(spriteToFile(this.state.sprite)));
+      const file = spriteToFile(this.drawing.front, this.drawing.back);
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(file));
     } catch {
       // sem espaço ou navegador sem localStorage: segue sem rascunho
     }

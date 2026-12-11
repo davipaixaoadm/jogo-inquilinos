@@ -190,7 +190,35 @@ export interface SpriteFile {
 
 const SYMBOLS = '0123456789abcdefghijklmnopqrstuvwxyz';
 
-export function spriteToFile(sprite: Sprite): SpriteFile {
+/** O desenho não tem nenhum pixel pintado. */
+export function isBlankSprite(sprite: Sprite): boolean {
+  return sprite.pixels.every((color) => color === 0);
+}
+
+/**
+ * Arquivo do móvel. `back` é o desenho de costas (do mesmo tamanho): só entra
+ * no arquivo se tiver algo pintado.
+ */
+export function spriteToFile(sprite: Sprite, back: Sprite | null = null): SpriteFile {
+  const file: SpriteFile = {
+    format: 'inquilinos-movel',
+    version: 1,
+    name: sprite.name,
+    footprint: { ...sprite.footprint },
+    height: sprite.height,
+    palette: PALETTE_ID,
+    rows: toRows(sprite),
+  };
+  if (back && !isBlankSprite(back)) {
+    if (back.width !== sprite.width || back.rows !== sprite.rows) {
+      throw new Error('O desenho de costas precisa ter o tamanho da frente.');
+    }
+    file.backRows = toRows(back);
+  }
+  return file;
+}
+
+function toRows(sprite: Sprite): string[] {
   const rows: string[] = [];
   for (let y = 0; y < sprite.rows; y++) {
     let row = '';
@@ -200,15 +228,7 @@ export function spriteToFile(sprite: Sprite): SpriteFile {
     }
     rows.push(row);
   }
-  return {
-    format: 'inquilinos-movel',
-    version: 1,
-    name: sprite.name,
-    footprint: { ...sprite.footprint },
-    height: sprite.height,
-    palette: PALETTE_ID,
-    rows,
-  };
+  return rows;
 }
 
 /** Lê um arquivo de móvel (o desenho de frente). Lança erro em português se estiver inválido. */
