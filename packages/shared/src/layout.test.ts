@@ -3,6 +3,7 @@ import {
   blockedTiles,
   canPlace,
   findFreeSpot,
+  otherWall,
   putFurniture,
   sanitizeLayout,
   storeFurniture,
@@ -44,6 +45,22 @@ const lamp = (id: string, x: number, y: number, on?: string): PlacedFurniture =>
   y,
   direction: 0,
   ...(on === undefined ? {} : { on }),
+});
+
+/** Quadro de parede: o pequeno (1 tile) e o largo (2 tiles de parede). */
+const picture = (id: string, x: number, y: number, direction: Direction = 0) => ({
+  id,
+  type: 'quadro-f1-2',
+  x,
+  y,
+  direction,
+});
+const wide = (id: string, x: number, y: number, direction: Direction = 0) => ({
+  id,
+  type: 'quadro-f1-4',
+  x,
+  y,
+  direction,
 });
 
 describe('layout dos móveis', () => {
@@ -157,6 +174,47 @@ describe('layout dos móveis', () => {
     expect(canPlace(room, [rack(0)], tv(2, 1, 0, 'tv-f1-4'))).toBe(false); // sai do tampo
     const bigTurned = putFurniture(room, big, { id: 'r', x: 1, y: 1, direction: 1 })!;
     expect(bigTurned.placed).toEqual([rack(1), tv(1, 1, 1, 'tv-f1-4')]);
+  });
+
+  it('quadro só vai na parede da direção, um por tile de parede', () => {
+    // Direção 0: parede da direita (y = 0). Direção 1: parede da esquerda (x = 0).
+    expect(canPlace(room, [], picture('q', 3, 0))).toBe(true);
+    expect(canPlace(room, [], picture('q', 3, 1))).toBe(false);
+    expect(canPlace(room, [], picture('q', 0, 5, 1))).toBe(true);
+    expect(canPlace(room, [], picture('q', 3, 0, 1))).toBe(false);
+    // O largo ocupa 2 tiles da parede e não passa do canto.
+    expect(canPlace(room, [], wide('q', 4, 0))).toBe(true); // (4,0) e (5,0)
+    expect(canPlace(room, [], wide('q', 5, 0))).toBe(false); // (6,0) fora
+    expect(canPlace(room, [], wide('q', 0, 6, 1))).toBe(true); // (0,6) e (0,7)
+    // Um por tile de parede; no canto (0,0) cabe um em cada parede.
+    const placed = [wide('a', 2, 0), picture('b', 0, 0)];
+    expect(canPlace(room, placed, picture('q', 3, 0))).toBe(false);
+    expect(canPlace(room, placed, picture('q', 1, 0))).toBe(true);
+    expect(canPlace(room, placed, picture('q', 0, 0, 1))).toBe(true);
+    // Não disputa lugar com o que está no chão, não bloqueia o avatar, não sobe em tampo.
+    expect(canPlace(room, [bed('c', 3, 0)], picture('q', 3, 0))).toBe(true);
+    expect(canPlace(room, [picture('q', 3, 0)], bed('c', 3, 0))).toBe(true);
+    expect(blockedTiles([picture('q', 3, 0)])).toEqual([]);
+    expect(canPlace(room, [stand('s', 3, 0)], { ...picture('q', 3, 0), on: 's' })).toBe(false);
+    // Na parede não vira de costas.
+    expect(canPlace(room, [], picture('q', 3, 0, 2))).toBe(false);
+  });
+
+  it('o Girar do quadro troca de parede, na mesma distância do canto', () => {
+    expect(otherWall(picture('q', 3, 0))).toEqual(picture('q', 0, 3, 1));
+    expect(otherWall(picture('q', 0, 3, 1))).toEqual(picture('q', 3, 0));
+    // A sala tem 6 de x e 8 de y: da esquerda (0,7) para a direita (7,0) não cabe.
+    expect(canPlace(room, [], otherWall(picture('q', 0, 7, 1)))).toBe(false);
+  });
+
+  it('acha um lugar livre na parede para o quadro', () => {
+    const spot = findFreeSpot(
+      room,
+      [picture('a', 3, 0)],
+      { id: 'q', type: 'quadro-f1-2', direction: 0 },
+      { x: 3, y: 4 },
+    );
+    expect(spot).toEqual({ x: 2, y: 0 });
   });
 
   it('coloca, move, gira e guarda', () => {

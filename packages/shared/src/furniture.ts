@@ -27,9 +27,11 @@ export const CATEGORY_NAMES: Readonly<Record<FurnitureCategory, string>> = {
  * Camada do item na sala. `object` é o normal: ocupa os tiles, o avatar não
  * passa e nenhum outro objeto fica ali. `floor` é o que fica no piso, como o
  * tapete: o avatar anda por cima e objetos ficam em cima dele, mas um item do
- * piso não fica em cima de outro (ver docs/GDD.md).
+ * piso não fica em cima de outro. `wall` fica pendurado numa das duas paredes
+ * do fundo, um por tile de parede: na direção 0, na parede da direita (y = 0);
+ * na 1, na da esquerda (x = 0). Não ocupa o piso (ver docs/GDD.md).
  */
-export type FurnitureLayer = 'object' | 'floor';
+export type FurnitureLayer = 'object' | 'floor' | 'wall';
 
 /** Local onde o item costuma ficar. */
 export type FurnitureArea = 'sala' | 'cozinha' | 'quarto' | 'banheiro' | 'servico' | 'externo';
@@ -224,6 +226,15 @@ const FRUTEIRA: Kind = {
   directions: 2,
   fitsOnTop: true,
 };
+const QUADRO: Kind = {
+  slug: 'quadro',
+  name: 'Quadro',
+  category: 'moveis',
+  area: 'sala',
+  footprint: { width: 1, depth: 1 },
+  directions: 2,
+  layer: 'wall',
+};
 const AR_CONDICIONADO: Kind = {
   slug: 'ar-condicionado',
   name: 'Ar-condicionado',
@@ -341,6 +352,8 @@ const CHUVEIRO: Kind = {
 };
 
 const ONE_TILE: LevelOptions = { footprint: { width: 1, depth: 1 } };
+/** Quadro largo: 2 tiles de parede. */
+const WIDE: LevelOptions = { footprint: { width: 2, depth: 1 } };
 
 /** O que um nível pode ter diferente do tipo. */
 type LevelOptions = Partial<Pick<FurnitureType, 'footprint' | 'fitsOnTop'>>;
@@ -491,6 +504,18 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       [3, 80, 'Livros de pé de cores variadas, entre dois apoios de madeira'],
       [4, 220, 'Coleção de capa dura azul e preta, entre apoios de metal'],
       [5, 900, 'Enciclopédia de capa de couro com filetes dourados, entre apoios de mármore'],
+    ]),
+    ...line(1, QUADRO, [
+      [1, 5, 'Pôster de show desbotado, preso com fita crepe e com a ponta dobrada'],
+      [2, 40, 'Quadro de feira com cachoeira e moldura de plástico dourado'],
+      [3, 150, 'Tela grande sem moldura com pintura abstrata colorida', WIDE],
+      [4, 400, 'Três telas lado a lado com o pôr do sol na praia', WIDE],
+      [
+        5,
+        1500,
+        'Pintura a óleo de paisagem, com moldura dourada trabalhada e luz de galeria',
+        WIDE,
+      ],
     ]),
     ...line(1, AR_CONDICIONADO, [
       [
@@ -817,6 +842,11 @@ export function placedFootprint(placed: PlacedFurniture): Footprint {
 /** O móvel fica no piso (tapete): não bloqueia o avatar nem os objetos. */
 export function isFloorItem(placed: PlacedFurniture): boolean {
   return furnitureType(placed.type).layer === 'floor';
+}
+
+/** O item fica pendurado na parede (quadro): não ocupa o piso. */
+export function isWallItem(placed: PlacedFurniture): boolean {
+  return furnitureType(placed.type).layer === 'wall';
 }
 
 /** Todos os tiles que o móvel colocado ocupa. */

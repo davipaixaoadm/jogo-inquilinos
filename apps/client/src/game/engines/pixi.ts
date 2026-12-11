@@ -2,10 +2,21 @@ import { Application, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Tile } from '@inquilinos/shared';
 import { spriteRgba, type Sprite as Art } from '../../art/sprite';
 import { tileCorners, tileToWorld, type Point } from '../iso';
-import { AVATAR, BACKGROUND, HIGHLIGHT, MARKER, markerPolygon, roomPolygons } from '../shapes';
+import {
+  AVATAR,
+  BACKGROUND,
+  HIGHLIGHT,
+  MARKER,
+  markerPolygon,
+  roomPolygons,
+  WALL_HEIGHT,
+} from '../shapes';
 import { AVATAR_ID, type CreateView, type SceneView } from './types';
 
 const flatten = (points: Point[]) => points.flatMap((p) => [p.x, p.y]);
+
+/** Faixa da parede destacada para um quadro: alturas (px de mundo) acima do piso. */
+const WALL_BAND = { bottom: 20, top: WALL_HEIGHT - 4 };
 
 /** Textura da arte em 1 px = 1 px, ampliada sem borrar (pixel art). */
 function artTexture(art: Art): Texture {
@@ -60,12 +71,14 @@ export const createPixiView: CreateView = async (options) => {
   // Móveis e avatar na mesma camada, na ordem que o jogo mandar (zIndex).
   const objects = new Container({ sortableChildren: true });
   objects.addChild(avatar);
+  // Quadros: logo acima das paredes, atrás de tudo o que está na sala.
+  const wallItems = new Container({ sortableChildren: true });
   // Tapetes: em cima do piso e embaixo do destaque, do marcador e dos objetos.
   const rugs = new Container({ sortableChildren: true });
   const highlight = new Graphics();
-  // Destaque de um item em cima de um tampo: por cima dos móveis.
+  // Destaque de um item em cima de um tampo ou na parede: por cima dos móveis.
   const topHighlight = new Graphics();
-  root.addChild(floor, rugs, highlight, marker, objects, topHighlight);
+  root.addChild(floor, wallItems, rugs, highlight, marker, objects, topHighlight);
 
   const textures = new Map<Art, Texture>();
   const textureOf = (art: Art) => {
@@ -98,10 +111,23 @@ export const createPixiView: CreateView = async (options) => {
         marker.position.set(world.x, world.y);
       }
     },
-    setHighlight: (tiles, kind, { outlineOnly = false, lift = 0 } = {}) => {
+    setHighlight: (tiles, kind, { outlineOnly = false, lift = 0, wall } = {}) => {
       highlight.clear();
       topHighlight.clear();
       const style = HIGHLIGHT[kind];
+      if (wall !== undefined) {
+        // Faixa da parede em cima da borda de trás de cada tile.
+        for (const tile of tiles) {
+          const [top, right, , left] = tileCorners(tile);
+          const end = wall === 0 ? right : left;
+          const band = [WALL_BAND.bottom, WALL_BAND.top].flatMap((h, i) =>
+            (i === 0 ? [top, end] : [end, top]).map((p) => ({ x: p.x, y: p.y - h })),
+          );
+          topHighlight.poly(flatten(band)).fill({ color: style.fill, alpha: style.alpha / 2 });
+          topHighlight.stroke({ width: 2, color: style.stroke });
+        }
+        return;
+      }
       const target = lift > 0 ? topHighlight : highlight;
       for (const tile of tiles) {
         target.poly(flatten(tileCorners(tile).map((p) => ({ x: p.x, y: p.y - lift }))));
@@ -115,7 +141,7 @@ export const createPixiView: CreateView = async (options) => {
         child.destroy();
         byId.delete(id);
       }
-      for (const { id, art, rect, alpha = 1, tint = 0xffffff, floor: onFloor } of items) {
+      for (const { id, art, rect, alpha = 1, tint = 0xffffff, floor: onFloor, wall } of items) {
         const sprite = new Sprite(textureOf(art));
         sprite.alpha = alpha;
         sprite.tint = tint;
@@ -123,7 +149,7 @@ export const createPixiView: CreateView = async (options) => {
         // Espelhada, a imagem cresce para a esquerda a partir da posição.
         sprite.scale.set(rect.mirrored ? -scale : scale, scale);
         sprite.position.set(rect.mirrored ? rect.x + rect.width : rect.x, rect.y);
-        (onFloor ? rugs : objects).addChild(sprite);
+        (wall ? wallItems : onFloor ? rugs : objects).addChild(sprite);
         byId.set(id, sprite);
       }
     },

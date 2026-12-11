@@ -10,9 +10,11 @@ import {
   furnitureType,
   isFloorItem,
   isInsideRoom,
+  isWallItem,
   itemsOn,
   nextDirections,
   occupiedTiles,
+  otherWall,
   putFurniture,
   sameTile,
   sellFurniture,
@@ -44,6 +46,8 @@ import {
   furnitureLift,
   furnitureRect,
   hitFurniture,
+  wallSpot,
+  wallTarget,
   type TopSurface,
 } from './furniture';
 import { listenGestures } from './gestures';
@@ -208,7 +212,8 @@ export async function startGame(
   let depthIds: string[] = [];
   let furnitureBoxes: ReturnType<typeof furnitureBox>[] = [];
   let lastOrder: string[] = [];
-  /** Tapetes: sempre atrás de tudo (não entram na ordem com os objetos). */
+  /** Quadros e tapetes: cada um na camada dele (não entram na ordem com os objetos). */
+  let wallIds: string[] = [];
   let floorIds: string[] = [];
   /** Itens em cima de cada tampo, de trás para frente: desenhados logo depois do móvel. */
   let topIds = new Map<string, string[]>();
@@ -216,6 +221,7 @@ export async function startGame(
   const updateDepth = (force = false) => {
     const boxes = [...furnitureBoxes, avatarBox(walker.position)];
     const order = [
+      ...wallIds,
       ...floorIds,
       ...depthOrder(boxes).flatMap((i) => [depthIds[i]!, ...(topIds.get(depthIds[i]!) ?? [])]),
     ];
@@ -242,9 +248,13 @@ export async function startGame(
         alpha: dragging ? DRAG_ALPHA : 1,
         tint: dragging && !selection?.valid ? INVALID_TINT : undefined,
         floor: isFloorItem(placed),
+        wall: isWallItem(placed),
       };
     });
-    const objects = shown.filter((p) => !isFloorItem(p) && p.on === undefined);
+    const objects = shown.filter(
+      (p) => furnitureType(p.type).layer === 'object' && p.on === undefined,
+    );
+    wallIds = shown.filter(isWallItem).map((p) => p.id);
     floorIds = shown.filter(isFloorItem).map((p) => p.id);
     topIds = new Map(
       objects.map((base) => [
@@ -266,6 +276,7 @@ export async function startGame(
       view?.setHighlight(occupiedTiles(preview), kind, {
         outlineOnly: isFloorItem(preview),
         lift: furnitureLift(preview, shown),
+        ...(isWallItem(preview) ? { wall: preview.direction === 0 ? 0 : 1 } : {}),
       });
     }
   };
@@ -285,10 +296,13 @@ export async function startGame(
     return [{ x: Math.round(x), y: Math.round(y) }, walker.pathStart];
   };
   const isFreeOfAvatar = (tile: Tile) => !avatarTiles().some((t) => sameTile(t, tile));
-  /** Tapete pode ficar embaixo do avatar; o item em cima de um tampo não encosta nele. */
+  /**
+   * Tapete pode ficar embaixo do avatar; o item em cima de um tampo e o quadro
+   * na parede não encostam nele.
+   */
   const fits = (candidate: PlacedFurniture) =>
     canPlace(room, layout.placed, candidate) &&
-    (isFloorItem(candidate) ||
+    (furnitureType(candidate.type).layer !== 'object' ||
       candidate.on !== undefined ||
       occupiedTiles(candidate).every(isFreeOfAvatar));
   /** Tampos onde o item arrastado pode encaixar, da frente para trás. */
@@ -333,7 +347,9 @@ export async function startGame(
   const startDrag = (point: Point) => {
     if (!selection) return;
     const world = screenToWorld(camera, point);
-    const anchor = tileToWorld(selection.preview);
+    const anchor = isWallItem(selection.preview)
+      ? wallSpot(selection.preview)
+      : tileToWorld(selection.preview);
     const lift = furnitureLift(selection.preview, layout.placed);
     selection.grab = { x: world.x - anchor.x, y: world.y - (anchor.y - lift) };
     selection.valid = true;
@@ -420,8 +436,12 @@ export async function startGame(
       if (!selection?.grab) return;
       const world = screenToWorld(camera, point);
       const anchor = { x: world.x - selection.grab.x, y: world.y - selection.grab.y };
-      const next = dropTarget(selection.preview, anchor, topsFor(selection.id));
-      if (sameTile(next, selection.preview) && next.on === selection.preview.on) return;
+      const { preview } = selection;
+      const next = isWallItem(preview)
+        ? wallTarget(preview, anchor, room)
+        : dropTarget(preview, anchor, topsFor(selection.id));
+      if (sameTile(next, preview) && next.on === preview.on && next.direction === preview.direction)
+        return;
       selection.preview = next;
       selection.valid = fits(next);
       render();
@@ -430,7 +450,11 @@ export async function startGame(
       if (!selection?.grab) return;
       const current = placedNow(selection.id);
       const { preview } = selection;
-      const moved = current !== null && (!sameTile(current, preview) || current.on !== preview.on);
+      const moved =
+        current !== null &&
+        (!sameTile(current, preview) ||
+          current.on !== preview.on ||
+          current.direction !== preview.direction);
       if (point && moved) {
         const next = fits(preview) ? putFurniture(room, layout, preview) : null;
         if (next) commit(next);
@@ -481,14 +505,15 @@ export async function startGame(
       const item = layout.stored.find((s) => s.id === id);
       if (!item) return;
       const center = { x: Math.floor(room.width / 2), y: Math.floor(room.depth / 2) };
+      // Tapete e quadro não encostam no avatar: qualquer lugar livre serve.
+      const anywhere = furnitureType(item.type).layer !== 'object';
       for (const direction of [0, 1] as const) {
-        const floor = isFloorItem({ ...item, x: 0, y: 0, direction });
         const spot = findFreeSpot(
           room,
           layout.placed,
           { ...item, direction },
           center,
-          floor ? undefined : isFreeOfAvatar,
+          anywhere ? undefined : isFreeOfAvatar,
         );
         const next = spot && putFurniture(room, layout, { id, ...spot, direction });
         if (next) {
@@ -533,6 +558,19 @@ export async function startGame(
       if (!selection || selection.grab) return;
       const current = placedNow(selection.id);
       if (!current) return;
+      if (isWallItem(current)) {
+        // Na parede, girar é ir para a outra parede, na mesma distância do canto.
+        const moved = otherWall(current);
+        const next = fits(moved) ? putFurniture(room, layout, moved) : null;
+        if (!next) {
+          showMessage('Na outra parede não cabe. Arraste o quadro antes.');
+          return;
+        }
+        commit(next);
+        selection.preview = moved;
+        render();
+        return;
+      }
       // Gira 90° por vez; se a próxima posição não cabe, tenta a seguinte
       // (de costas ocupa os mesmos tiles que de frente).
       for (const direction of nextDirections(furnitureType(current.type), current.direction)) {
