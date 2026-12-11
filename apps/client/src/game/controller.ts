@@ -6,6 +6,7 @@ import {
   FURNITURE_TYPES,
   furnitureType,
   isInsideRoom,
+  nextDirections,
   occupiedTiles,
   putFurniture,
   sameTile,
@@ -178,7 +179,7 @@ export async function startGame(
   const render = () => {
     const shown = shownFurniture();
     sprites = shown.map((placed) => {
-      const art = furnitureArt(placed.type);
+      const art = furnitureArt(placed.type, placed.direction);
       const dragging = selection?.id === placed.id && selection.grab !== null;
       return {
         id: placed.id,
@@ -412,15 +413,19 @@ export async function startGame(
       if (!selection || selection.grab) return;
       const current = placedNow(selection.id);
       if (!current) return;
-      const rotated: PlacedFurniture = { ...current, direction: current.direction === 0 ? 1 : 0 };
-      const next = fits(rotated) ? putFurniture(room, layout, rotated) : null;
-      if (!next) {
-        showMessage('Girado não cabe aqui. Mova o móvel antes.');
-        return;
+      // Gira 90° por vez; se a próxima posição não cabe, tenta a seguinte
+      // (de costas ocupa os mesmos tiles que de frente).
+      for (const direction of nextDirections(furnitureType(current.type), current.direction)) {
+        const rotated: PlacedFurniture = { ...current, direction };
+        const next = fits(rotated) ? putFurniture(room, layout, rotated) : null;
+        if (next) {
+          commit(next);
+          selection.preview = rotated;
+          render();
+          return;
+        }
       }
-      commit(next);
-      selection.preview = rotated;
-      render();
+      showMessage('Girado não cabe aqui. Mova o móvel antes.');
     },
     storeSelected: () => {
       if (!selection || selection.grab) return;

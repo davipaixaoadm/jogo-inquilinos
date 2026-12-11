@@ -184,6 +184,8 @@ export interface SpriteFile {
   palette: string;
   /** `.` é transparente; `0`–`9` e `a`–`z` são as cores 1 a 36 da paleta. */
   rows: string[];
+  /** Desenho de costas (opcional), do mesmo tamanho: o móvel girado 180°. */
+  backRows?: string[];
 }
 
 const SYMBOLS = '0123456789abcdefghijklmnopqrstuvwxyz';
@@ -209,13 +211,24 @@ export function spriteToFile(sprite: Sprite): SpriteFile {
   };
 }
 
-/** Lê um arquivo de móvel. Lança erro com mensagem em português se estiver inválido. */
+/** Lê um arquivo de móvel (o desenho de frente). Lança erro em português se estiver inválido. */
 export function spriteFromFile(data: unknown): Sprite {
+  return readFile(data, 'rows')!;
+}
+
+/** O desenho de costas do arquivo, ou null se ele não tiver. */
+export function backSpriteFromFile(data: unknown): Sprite | null {
+  return readFile(data, 'backRows');
+}
+
+function readFile(data: unknown, side: 'rows' | 'backRows'): Sprite | null {
   const file = data as Partial<SpriteFile> | null;
   if (!file || file.format !== 'inquilinos-movel' || file.version !== 1) {
     throw new Error('Não é um arquivo de móvel deste jogo.');
   }
-  const { footprint, height, rows } = file;
+  const { footprint, height } = file;
+  const rows = file[side];
+  if (side === 'backRows' && rows === undefined) return null;
   const validSide = (n: unknown) =>
     Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_FOOTPRINT;
   if (!footprint || !validSide(footprint.width) || !validSide(footprint.depth)) {
@@ -226,19 +239,20 @@ export function spriteFromFile(data: unknown): Sprite {
   }
   if (file.palette !== PALETTE_ID) throw new Error(`Paleta desconhecida: ${file.palette}.`);
   const sprite = createSprite(String(file.name ?? 'movel'), footprint, height!);
+  const where = side === 'rows' ? '' : ' (costas)';
   if (!Array.isArray(rows) || rows.length !== sprite.rows) {
-    throw new Error('Número de linhas não bate com o tamanho.');
+    throw new Error(`Número de linhas não bate com o tamanho${where}.`);
   }
   rows.forEach((row, y) => {
     if (typeof row !== 'string' || row.length !== sprite.width) {
-      throw new Error(`Linha ${y + 1} com tamanho errado.`);
+      throw new Error(`Linha ${y + 1} com tamanho errado${where}.`);
     }
     for (let x = 0; x < row.length; x++) {
       const char = row[x]!;
       if (char === '.') continue;
       const color = SYMBOLS.indexOf(char) + 1;
       if (color === 0 || color > PALETTE.length) {
-        throw new Error(`Cor desconhecida "${char}" na linha ${y + 1}.`);
+        throw new Error(`Cor desconhecida "${char}" na linha ${y + 1}${where}.`);
       }
       setPixel(sprite, x, y, color);
     }

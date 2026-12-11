@@ -7,10 +7,11 @@ import {
   storeFurniture,
   type RoomLayout,
 } from './layout';
+import type { Direction } from './furniture';
 import { createRoom } from './room';
 
 const room = createRoom(6, 8);
-const bed = (id: string, x: number, y: number, direction: 0 | 1 = 0) => ({
+const bed = (id: string, x: number, y: number, direction: Direction = 0) => ({
   id,
   type: 'cama-3',
   x,
@@ -45,6 +46,10 @@ describe('layout dos móveis', () => {
     const layout: RoomLayout = { placed: [bed('a', 0, 0), bed('b', 2, 0)], stored: [] };
     expect(putFurniture(room, layout, { id: 'b', x: 0, y: 1, direction: 0 })).toBeNull();
     expect(putFurniture(room, layout, { id: 'x', x: 4, y: 4, direction: 0 })).toBeNull();
+    // de costas ocupa os mesmos tiles; direção que não existe é recusada
+    expect(putFurniture(room, layout, { id: 'a', x: 2, y: 3, direction: 2 })).not.toBeNull();
+    const bad = { id: 'a', x: 2, y: 3, direction: 4 as Direction };
+    expect(putFurniture(room, layout, bad)).toBeNull();
     expect(storeFurniture(layout, 'x')).toBeNull();
   });
 
@@ -67,14 +72,17 @@ describe('layout dos móveis', () => {
         bed('a', 0, 0), // id repetido
         { id: 'c', type: 'nave', x: 0, y: 0, direction: 0 }, // tipo desconhecido
         { id: 'd', type: 'cama-3', x: 1.5, y: 0, direction: 0 }, // posição inválida
+        bed('f', 0, 0, 3), // de costas girada: vale
+        { id: 'g', type: 'cama-3', x: 0, y: 3, direction: 4 }, // direção inválida
       ],
       stored: [{ id: 'e', type: 'cama-3' }, { id: 'e', type: 'cama-3' }, 'lixo'],
     };
     expect(sanitizeLayout(room, data)).toEqual({
-      placed: [bed('a', 4, 0)],
+      placed: [bed('a', 4, 0), bed('f', 0, 0, 3)],
       stored: [
         { id: 'b', type: 'cama-3' },
         { id: 'd', type: 'cama-3' },
+        { id: 'g', type: 'cama-3' },
         { id: 'e', type: 'cama-3' },
       ],
     });

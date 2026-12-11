@@ -28,6 +28,18 @@ describe('posição do móvel no mundo', () => {
     expect(rect.x + rect.width).toBe(right.x);
   });
 
+  it('de costas fica no mesmo lugar; de costas girada espelha', () => {
+    const back = furnitureArt('cama-3', 2);
+    expect(back).not.toBe(art);
+    expect(furnitureArt('cama-3', 3)).toBe(back);
+    const front = furnitureRect({ id: 'a', type: 'cama-3', x: 4, y: 0, direction: 0 }, art);
+    const rect = furnitureRect({ id: 'a', type: 'cama-3', x: 4, y: 0, direction: 2 }, back);
+    expect(rect).toEqual(front);
+    const turned = furnitureRect({ id: 'a', type: 'cama-3', x: 4, y: 0, direction: 3 }, back);
+    const flipped = furnitureRect({ id: 'a', type: 'cama-3', x: 4, y: 0, direction: 1 }, art);
+    expect(turned).toEqual(flipped);
+  });
+
   it('o toque acerta o desenho, não o espaço vazio da imagem', () => {
     const rect = furnitureRect({ id: 'a', type: 'cama-3', x: 4, y: 0, direction: 0 }, art);
     const items = [{ id: 'a', art, rect }];

@@ -1,4 +1,10 @@
-import { FURNITURE_TYPES, occupiedTiles, type Direction, type PlacedFurniture } from './furniture';
+import {
+  FURNITURE_TYPES,
+  isDirection,
+  occupiedTiles,
+  type Direction,
+  type PlacedFurniture,
+} from './furniture';
 import { isInsideRoom, type Room, type Tile } from './room';
 
 /**
@@ -54,7 +60,7 @@ export function putFurniture(
   const current = layout.placed.find((p) => p.id === move.id);
   const stored = layout.stored.find((s) => s.id === move.id);
   const type = current?.type ?? stored?.type;
-  if (!type) return null;
+  if (!type || !isDirection(FURNITURE_TYPES[type]!, move.direction)) return null;
   const next: PlacedFurniture = { ...move, type };
   if (!canPlace(room, layout.placed, next)) return null;
   return {
@@ -135,7 +141,7 @@ export function sanitizeLayout(room: Room, data: unknown): RoomLayout {
     const valid =
       Number.isInteger(x) &&
       Number.isInteger(y) &&
-      (direction === 0 || direction === 1) &&
+      isDirection(FURNITURE_TYPES[item.type]!, direction) &&
       canPlace(room, layout.placed, candidate);
     if (valid) layout.placed.push(candidate);
     else layout.stored.push(item);
