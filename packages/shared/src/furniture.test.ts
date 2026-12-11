@@ -66,7 +66,13 @@ describe('móveis', () => {
     const names = (pick: (t: FurnitureType) => boolean) => [
       ...new Set(types.filter(pick).map((t) => t.name)),
     ];
-    expect(names((t) => t.hasTop)).toEqual(['Cômoda', 'Mesa de cabeceira', 'Balcão', 'Rack']);
+    expect(names((t) => t.hasTop)).toEqual([
+      'Cômoda',
+      'Mesa de cabeceira',
+      'Balcão',
+      'Mesa',
+      'Rack',
+    ]);
     expect(names((t) => t.fitsOnTop)).toEqual(['Abajur', 'Micro-ondas', 'Televisão']);
     for (const t of types) {
       if (t.fitsOnTop) expect([t.hasTop, t.layer]).toEqual([false, 'object']);

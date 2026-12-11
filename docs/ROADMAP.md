@@ -44,7 +44,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] TV separada do rack: rack novo em 5 níveis, com tampo, e a TV vira item pequeno (as de tubo e a de 32" ocupam 1 tile).
 - [x] Micro-ondas separado do balcão: balcão novo em 5 níveis, com tampo, e o micro-ondas ★ a ★★★★ vira item pequeno (a torre quente ★★★★★ continua um móvel só).
 - [x] Cômoda sem os objetos de cima (porta-retrato, abajur, livros, perfume), com tampo; a toalhinha e o espelho ficam.
-- [ ] Mesa sem os objetos de cima (vaso e fruteira), com tampo.
+- [x] Mesa sem os objetos de cima (vaso e fruteira), com tampo.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
@@ -70,4 +70,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: tirar os objetos de cima da mesa (vaso e fruteira) e dar tampo a ela.
+Fase 1: itens pequenos de decoração para os tampos, cada um em 5 níveis (a escolher: planta, porta-retrato, fruteira...).

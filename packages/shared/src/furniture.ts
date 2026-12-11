@@ -233,6 +233,7 @@ const MESA: Kind = {
   area: 'cozinha',
   footprint: { width: 1, depth: 1 },
   directions: 2,
+  hasTop: true,
 };
 const CADEIRA: Kind = {
   slug: 'cadeira',
@@ -572,8 +573,8 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       [1, 60, 'Mesa de plástico de bar, branca encardida, com marca de copo e um pé rachado'],
       [2, 250, 'Mesa de cozinha de fórmica, pés de ferro, tampo vermelho e borda de alumínio'],
       [3, 500, 'Mesa de madeira de pinus, tampo envernizado e toalhinha de crochê no centro'],
-      [4, 1200, 'Mesa de jantar com tampo de vidro temperado, base de aço escovado e vaso de flor'],
-      [5, 2400, 'Mesa de madeira maciça escura, tampo grosso encerado, caminho de mesa e fruteira'],
+      [4, 1150, 'Mesa de jantar com tampo de vidro temperado e base de aço escovado'],
+      [5, 2300, 'Mesa de madeira maciça escura, tampo grosso encerado e caminho de mesa'],
     ]),
     ...line(1, CADEIRA, [
       [1, 25, 'Cadeira de plástico de bar, branca encardida, que balança quando a pessoa senta'],
