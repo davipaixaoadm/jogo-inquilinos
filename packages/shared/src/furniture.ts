@@ -162,6 +162,13 @@ const MAQUINA_LAVAR: Kind = {
   area: 'servico',
   footprint: { width: 1, depth: 1 },
 };
+const TANQUE: Kind = {
+  slug: 'tanque',
+  name: 'Tanque',
+  category: 'estrutura',
+  area: 'servico',
+  footprint: { width: 1, depth: 1 },
+};
 const MESA: Kind = {
   slug: 'mesa',
   name: 'Mesa',
@@ -387,6 +394,25 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5,
         8000,
         'Torre de lavadora e secadora de abertura frontal em inox, com painel touch e Wi-Fi',
+      ],
+    ]),
+    ...line(1, TANQUE, [
+      [
+        1,
+        60,
+        'Tanque de cimento rachado, com esfregador, torneira de plástico pingando e um balde embaixo',
+      ],
+      [
+        2,
+        300,
+        'Tanque de plástico branco com coluna, esfregador, torneira de metal e sabão em barra',
+      ],
+      [3, 700, 'Tanque de mármore sintético com gabinete de aço branco de 2 portas e amaciante'],
+      [4, 1500, 'Tanque de inox com gabinete grafite, torneira alta e dispenser de sabão líquido'],
+      [
+        5,
+        3200,
+        'Bancada de lavanderia de quartzo com cuba de inox, ducha extensível preta e cesto de roupa embutido',
       ],
     ]),
     ...line(1, PIA, [

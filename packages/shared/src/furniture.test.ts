@@ -69,7 +69,7 @@ describe('móveis', () => {
     expect(search('cama box')).toEqual(['cama-f1-4', 'cama-f1-5']);
     expect(search('frigobar')).toEqual(['geladeira-f1-1']);
     expect(search('cozinha')).toHaveLength(30);
-    expect(search('estrutura')).toHaveLength(20);
+    expect(search('estrutura')).toHaveLength(25);
     expect(search('banheiro')).toHaveLength(15);
     // "tv" e "televisão" acham as 5 TVs.
     const tvs = [1, 2, 3, 4, 5].map((s) => `tv-f1-${s}`);
@@ -80,7 +80,10 @@ describe('móveis', () => {
     expect(search('discos de vinil')).toEqual(['estante-f1-4']);
     expect(search('cômodas')).toEqual([1, 2, 3, 4, 5].map((s) => `comoda-f1-${s}`));
     const washers = [1, 2, 3, 4, 5].map((s) => `maquina-lavar-f1-${s}`);
-    expect(search('área de serviço')).toEqual(washers);
+    const tanks = [1, 2, 3, 4, 5].map((s) => `tanque-f1-${s}`);
+    expect(search('área de serviço')).toEqual([...washers, ...tanks]);
+    expect(search('tanques')).toEqual(tanks);
+    expect(search('tanque de cimento')).toEqual(['tanque-f1-1']);
     expect(search('lavadoras')).toEqual([2, 3, 5].map((s) => `maquina-lavar-f1-${s}`));
     expect(search('tanquinho')).toEqual(['maquina-lavar-f1-1']);
     expect(search('mesa de cabeceira')).toEqual(

@@ -64,6 +64,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Estantes (Móveis e utensílios, Sala de estar; 2 tiles de largura e 1 de fundo, altas e rasas, prateleiras abertas para a frente; de costas aparece o fundo, ou a armação nas que não têm fundo): de aço enferrujada com caixas de papelão (★), de MDP amadeirada com livros e porta-retrato (★★), de nichos branca com cestos coloridos (★★★), industrial de ferro preto e madeira com discos de vinil (★★★★), de madeira maciça com portas de vidro, luz de LED e livros encadernados (★★★★★).
   - Pias de cozinha (Estrutura predial, Cozinha; bancada de 2 tiles de largura e 1 de fundo, gabinete virado para a frente; de costas aparecem os canos de PVC): de mármore sintético rachada com cortina de pano embaixo (★), de inox com gabinete de aço (★★), de granito cinza com gabinete de madeira e escorredor (★★★), de granito preto com torneira gourmet (★★★★), de quartzo branco com cuba dupla e gabinete de madeira maciça (★★★★★).
   - Máquinas de lavar (Máquinas e equipamentos, Área de serviço; 1 tile, porta ou painel virado para a frente; de costas aparecem as mangueiras): tanquinho de plástico com tampa rachada (★), lavadora branca de abertura em cima (★★), lavadora com tampa de vidro e painel digital (★★★), lava e seca de abertura frontal cinza grafite (★★★★), torre de lavadora e secadora em inox (★★★★★).
+  - Tanques (Estrutura predial, Área de serviço; 1 tile, encostado na parede, com a torneira na parede; em cima, a cuba atrás e o esfregador de frisos na frente; de costas aparece a coluna ou o fundo do gabinete, com o cano): de cimento rachado com balde embaixo (★), de plástico branco com coluna (★★), de mármore sintético bege com gabinete de aço (★★★), de inox com gabinete grafite e torneira alta (★★★★), bancada de quartzo com ducha extensível preta e cesto de roupa embutido (★★★★★).
   - Banheiro (Estrutura predial, Banheiro; tudo de 1 tile, encostado na parede do fundo; de costas aparece a caixa, a parede ou o cano):
     - Vasos sanitários: sem tampa com caixa de descarga alta e cordinha (★), branco com caixa acoplada (★★), duplo acionamento com capa felpuda e tapete (★★★), compacto com ducha higiênica (★★★★), suspenso com caixa embutida na parede de pedra (★★★★★).
     - Pias do banheiro (lavatórios): presa na parede com sifão aparente (★), com coluna (★★), gabinete de MDF branco (★★★), gabinete suspenso com granito preto e cuba de apoio (★★★★), bancada de madeira maciça com cuba de mármore (★★★★★).
@@ -98,6 +99,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Estante: $ 50, $ 300, $ 700, $ 1.600, $ 4.200.
   - Pia da cozinha: $ 100, $ 600, $ 1.300, $ 2.800, $ 5.500.
   - Máquina de lavar: $ 150, $ 1.100, $ 2.000, $ 3.500, $ 8.000.
+  - Tanque: $ 60, $ 300, $ 700, $ 1.500, $ 3.200.
   - Vaso sanitário: $ 80, $ 350, $ 700, $ 1.500, $ 3.500.
   - Pia do banheiro: $ 60, $ 250, $ 600, $ 1.400, $ 3.000.
   - Chuveiro: $ 40, $ 250, $ 900, $ 2.200, $ 5.000.
