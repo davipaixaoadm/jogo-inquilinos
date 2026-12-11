@@ -41,6 +41,9 @@ export function App() {
 
       <footer className="bottombar">
         <p className="hint">Toque para andar · arraste ou use a pinça</p>
+        <a className="editor-link" href="./editor.html">
+          Editor de móveis
+        </a>
       </footer>
     </div>
   );

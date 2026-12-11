@@ -59,6 +59,14 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - **[ABERTO]** Nome do jogo e das moedas.
 - Moderação do chat (filtro, denúncia, bloqueio) desde a primeira versão online.
 
+## Arte
+
+- Arte própria, sem pacotes prontos: tudo tem que combinar (decidido na fase 1).
+- Padrão: cada tile tem **32×16 px**. Um móvel ocupa N×M tiles e tem uma altura em px; o tamanho da imagem sai disso.
+- Paleta fixa (provisória, 24 cores, em `apps/client/src/art/palette.ts`). A gente ajusta junto.
+- Luz sempre do mesmo lado e o mesmo tipo de contorno em tudo. **[ABERTO]** de que lado vem a luz e se o contorno é escuro ou colorido.
+- Fluxo: imagem de base gerada por IA (prompt padrão, sem citar outros jogos) → o editor reduz e troca pelas cores da paleta → limpeza pixel por pixel no editor.
+
 ## Referência visual
 
 Mockup de rascunho (não é o design final) num canvas privado do dono do projeto: https://claude.ai/artifact/4W7cuAxfPfjFgr13C5t815
