@@ -19,7 +19,7 @@ Jogo 2D em pixel art isométrica que roda no navegador (launcher depois). Mistur
 
 ## Regras que não mudam
 
-- Tudo em planos gratuitos **sem cartão de crédito**: Cloudflare (Pages, Workers, Durable Objects) e Firebase Auth (plano Spark). Não sugira serviços que exigem cartão.
+- Tudo em planos gratuitos **sem cartão de crédito**: Cloudflare (Workers com arquivos estáticos, Durable Objects) e Firebase Auth (plano Spark). Não sugira serviços que exigem cartão.
 - O servidor é a autoridade da economia. O cliente nunca decide dinheiro, aluguel ou compra.
 - Sem loop ou tick no servidor. Tudo acontece por evento (ver `docs/ARQUITETURA.md`).
 - Grave no banco só eventos de economia e o layout dos móveis, nunca cada passo do avatar.
@@ -32,4 +32,15 @@ Jogo 2D em pixel art isométrica que roda no navegador (launcher depois). Mistur
 
 ## Comandos
 
-A preencher na fase 0 (instalar, rodar o cliente, rodar o servidor local, testes, lint).
+Node 22 (ver `.node-version`). Tudo roda na raiz do repositório:
+
+- `npm install`: instala todos os pacotes (npm workspaces).
+- `npm run dev`: cliente em modo dev (Vite, aberto na rede local).
+- `npm run build`: build do cliente em `apps/client/dist`. `npm run preview` serve o build.
+- `npm test`: testes (Vitest). `npm run test:watch` para modo contínuo.
+- `npm run typecheck`: TypeScript em todos os pacotes.
+- `npm run lint`: ESLint. `npm run format`: Prettier (`format:check` só confere).
+- `npm run check`: lint, formatação, tipos e testes. Rode antes de cada commit.
+- Servidor local: ainda não existe. Entra na fase 3, com `wrangler dev`.
+
+Para testar no navegador da sessão: `npm run build`, `npm run preview` e Playwright com viewport de celular.

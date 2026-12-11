@@ -1,0 +1,17 @@
+// Worker que serve o cliente como arquivos estáticos (Cloudflare Workers Builds).
+// O nome tem que ser igual ao do Worker no painel da Cloudflare.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "jogo-inquilinos",
+  "compatibility_date": "2026-12-01",
+  // Produção em jogo-inquilinos.<subdomínio>.workers.dev e um link por branch.
+  // Esses dois valores só valem depois de um deploy da main.
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./apps/client/dist",
+    "not_found_handling": "single-page-application",
+  },
+  // Exigido pelo `wrangler preview`, que gera o preview de cada branch. Pode ficar vazio.
+  "previews": {},
+}

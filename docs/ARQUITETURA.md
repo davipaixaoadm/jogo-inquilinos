@@ -2,8 +2,8 @@
 
 ## Visão geral
 
-- **Cliente** (navegador, mobile first): Vite + React + TypeScript para a interface, por cima de um canvas com a cena isométrica. Motor da cena: Phaser 3 (recomendado) ou PixiJS, **decidir na fase 0** com um protótipo.
-- **Hospedagem**: Cloudflare Pages. Cada branch gera uma URL de preview para testar no celular.
+- **Cliente** (navegador, mobile first): Vite + React + TypeScript para a interface, por cima de um canvas com a cena isométrica. Motor da cena: **PixiJS 8** (decidido na fase 0, ver "Motor da cena").
+- **Hospedagem**: Cloudflare Workers servindo o cliente como arquivos estáticos (Workers Builds ligado ao GitHub). Cada branch gera uma URL de preview para testar no celular.
 - **Login**: Firebase Auth no plano Spark (e-mail e Google). Sem login por SMS, que só existe no plano pago.
 - **Servidor**: Cloudflare Workers + Durable Objects com SQLite.
   - `RoomDO`, um por imóvel: WebSocket com a API de hibernação. Cuida de presença, movimento, chat e móveis da sala.
@@ -31,16 +31,35 @@ Firebase Auth (Spark, com Identity Platform): 3.000 usuários ativos por dia.
 
 Fontes: https://developers.cloudflare.com/durable-objects/platform/pricing/ e https://firebase.google.com/docs/auth/limits
 
-## Estrutura do repositório (proposta)
+## Motor da cena
+
+**Decidido: PixiJS 8** (fase 0, dezembro de 2026).
+
+Regras, toque e câmera ficam **fora do motor** (`apps/client/src/game`). O motor só desenha, pela interface `SceneView` em `game/engines/types.ts`. Trocar de motor depois custa só esse arquivo.
+
+Por que não o Phaser 4: no protótipo (sala 4×4, tocar para andar), os dois rodaram a 60 fps, mas o Phaser baixava 414 KB gzip contra ~130 KB do PixiJS, e precisava de ajuste para ficar nítido em tela retina. Como a interface é React, cenas, input e física do Phaser ficariam quase sem uso. Tweens e som entram depois com bibliotecas pequenas à parte.
+
+## Convenções de código
+
+- Nomes no código em inglês. Comentários, textos da interface e documentos em português.
+- TypeScript 6.0 (não o 7): o typescript-eslint ainda não suporta o 7.
+- Lint com ESLint (typescript-eslint e regras de hooks do React), formatação com Prettier, testes com Vitest.
+- `packages/shared` é importado direto do código TypeScript, sem etapa de build.
+
+## Estrutura do repositório
 
 ```
 apps/client      Vite + React + TS + motor da cena
-apps/server      Worker + Durable Objects (wrangler)
+apps/server      Worker + Durable Objects (wrangler), a partir da fase 3
 packages/shared  tipos, protocolo de mensagens e regras do jogo usadas no cliente e no servidor
 docs/
 ```
 
 ## Deploy
 
-- Cloudflare Pages ligado ao GitHub: preview por branch, produção na `main`.
-- Worker: integração Git da Cloudflare, para não guardar token na sessão. Alternativa: `wrangler deploy` com o token como segredo do ambiente.
+- Worker `jogo-inquilinos` com integração Git da Cloudflare (Workers Builds): produção na `main`, preview em cada branch e PR. Sem token guardado na sessão.
+- O Worker só serve os arquivos de `apps/client/dist` (configuração em `wrangler.jsonc`, na raiz). Pedidos de arquivos estáticos não contam no limite de requisições do plano grátis.
+- No painel: comando de build `npm run build`, comando de deploy `npx wrangler deploy`, diretório raiz `/`. Nas outras branches o painel roda `npx wrangler preview`, que exige o bloco `previews` no `wrangler.jsonc` (pode ficar vazio). A versão do Node vem do arquivo `.node-version`.
+- O nome em `wrangler.jsonc` tem que ser igual ao nome do Worker no painel.
+- Os links `*.workers.dev` dependem de `workers_dev` e `preview_urls` no `wrangler.jsonc`. Essas opções só passam a valer depois de um deploy da `main`.
+- Na fase 3, o servidor (Durable Objects) entra num Worker próprio em `apps/server`.
