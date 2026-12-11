@@ -7,6 +7,7 @@ import {
   floodFill,
   footprintGuide,
   getPixel,
+  isBlankSprite,
   resizeSprite,
   setPixel,
   spriteFromFile,
@@ -109,5 +110,19 @@ describe('arquivo do móvel', () => {
     expect(getPixel(back, 16, 1)).toBe(0);
     expect(getPixel(spriteFromFile({ ...file, backRows: rows }), 16, 1)).toBe(3);
     expect(() => backSpriteFromFile({ ...file, backRows: rows.slice(1) })).toThrow('(costas)');
+  });
+
+  it('grava as costas só se tiverem desenho', () => {
+    const front = createSprite('x', { width: 1, depth: 1 }, 0);
+    const back = createSprite('x', { width: 1, depth: 1 }, 0);
+    expect(isBlankSprite(back)).toBe(true);
+    expect(spriteToFile(front, back).backRows).toBeUndefined();
+    setPixel(back, 16, 2, 5);
+    expect(isBlankSprite(back)).toBe(false);
+    const file = spriteToFile(front, back);
+    expect(getPixel(backSpriteFromFile(file)!, 16, 2)).toBe(5);
+    const other = createSprite('x', { width: 2, depth: 1 }, 0);
+    setPixel(other, 1, 8, 5);
+    expect(() => spriteToFile(front, other)).toThrow('tamanho');
   });
 });

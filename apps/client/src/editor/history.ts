@@ -1,11 +1,12 @@
-import { cloneSprite, type Sprite } from '../art/sprite';
+/** Desfazer e refazer: guarda cópias do que está sendo editado antes de cada mudança. */
+export class History<T> {
+  private undoStack: T[] = [];
+  private redoStack: T[] = [];
 
-/** Desfazer e refazer: guarda cópias do móvel antes de cada mudança. */
-export class History {
-  private undoStack: Sprite[] = [];
-  private redoStack: Sprite[] = [];
-
-  constructor(private readonly limit = 100) {}
+  constructor(
+    private readonly clone: (value: T) => T,
+    private readonly limit = 100,
+  ) {}
 
   get canUndo(): boolean {
     return this.undoStack.length > 0;
@@ -16,23 +17,23 @@ export class History {
   }
 
   /** Registra o estado de antes de uma mudança. */
-  push(before: Sprite): void {
-    this.undoStack.push(cloneSprite(before));
+  push(before: T): void {
+    this.undoStack.push(this.clone(before));
     if (this.undoStack.length > this.limit) this.undoStack.shift();
     this.redoStack = [];
   }
 
-  undo(current: Sprite): Sprite | null {
+  undo(current: T): T | null {
     const previous = this.undoStack.pop();
-    if (!previous) return null;
-    this.redoStack.push(cloneSprite(current));
+    if (previous === undefined) return null;
+    this.redoStack.push(this.clone(current));
     return previous;
   }
 
-  redo(current: Sprite): Sprite | null {
+  redo(current: T): T | null {
     const next = this.redoStack.pop();
-    if (!next) return null;
-    this.undoStack.push(cloneSprite(current));
+    if (next === undefined) return null;
+    this.undoStack.push(this.clone(current));
     return next;
   }
 }

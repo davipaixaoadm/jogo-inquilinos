@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PALETTE } from '../art/palette';
 import { MAX_FOOTPRINT, MAX_HEIGHT, type Sprite } from '../art/sprite';
 import { renderPreview, renderSprite } from './canvasView';
-import type { EditorController, ImportState, Tool } from './controller';
+import type { EditorController, ImportState, Side, Tool } from './controller';
 import { MAX_TOLERANCE, type RgbaImage } from './importImage';
 import { Sheet } from '../ui/Sheet';
 
@@ -17,11 +17,16 @@ const TOOLS: { id: Tool; label: string }[] = [
   { id: 'hand', label: 'Mão' },
 ];
 
+const SIDES: { id: Side; label: string }[] = [
+  { id: 'front', label: 'Frente' },
+  { id: 'back', label: 'Costas' },
+];
+
 type SheetId = 'colors' | 'sprite' | null;
 
 export function EditorApp({ controller }: { controller: EditorController }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
-  const { sprite, tool, color } = state;
+  const { sprite, tool, color, side } = state;
   const stageRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
   const [sheet, setSheet] = useState<SheetId>(null);
@@ -78,8 +83,32 @@ export function EditorApp({ controller }: { controller: EditorController }) {
         </button>
       </header>
 
-      <div className="ed-stage" ref={stageRef}>
-        <canvas className="ed-preview" ref={previewRef} aria-label="Prévia no tamanho do jogo" />
+      <div className="ed-stage-wrap">
+        <div className="ed-stage" ref={stageRef}>
+          <canvas className="ed-preview" ref={previewRef} aria-label="Prévia no tamanho do jogo" />
+        </div>
+        {/* Fora do .ed-stage: tocar aqui não pode virar traço no desenho. */}
+        <div className="ed-sides" role="group" aria-label="Lado do móvel">
+          {SIDES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={s.id === side}
+              disabled={state.importing !== null}
+              onClick={() => controller.setSide(s.id)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        {side === 'back' && state.backBlank && !state.importing && (
+          <div className="ed-stage-note" role="status">
+            <p>Costas em branco: no jogo, este móvel gira só em 2 posições.</p>
+            <button type="button" onClick={() => controller.copyFrontToBack()}>
+              Copiar a frente
+            </button>
+          </div>
+        )}
       </div>
 
       {state.importing ? (
@@ -130,7 +159,13 @@ export function EditorApp({ controller }: { controller: EditorController }) {
 
       {sheet === 'sprite' && (
         <Sheet title="Móvel" onClose={() => setSheet(null)}>
-          <SpritePanel controller={controller} sprite={sprite} onImport={() => setSheet(null)} />
+          <SpritePanel
+            controller={controller}
+            sprite={sprite}
+            side={side}
+            backBlank={state.backBlank}
+            onImport={() => setSheet(null)}
+          />
         </Sheet>
       )}
     </div>
@@ -140,10 +175,15 @@ export function EditorApp({ controller }: { controller: EditorController }) {
 function SpritePanel({
   controller,
   sprite,
+  side,
+  backBlank,
   onImport,
 }: {
   controller: EditorController;
+  /** Desenho do lado aberto. */
   sprite: Sprite;
+  side: Side;
+  backBlank: boolean;
   /** Chamado quando a importação começa, para fechar o painel e mostrar o desenho. */
   onImport: () => void;
 }) {
@@ -189,7 +229,8 @@ function SpritePanel({
     const ctx = big.getContext('2d')!;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(image, 0, 0, big.width, big.height);
-    big.toBlob((blob) => blob && download(`${fileName(sprite.name)}.png`, blob));
+    const suffix = side === 'back' ? '-costas' : '';
+    big.toBlob((blob) => blob && download(`${fileName(sprite.name)}${suffix}.png`, blob));
   };
 
   return (
@@ -227,8 +268,13 @@ function SpritePanel({
         onChange={(h) => controller.resize(footprint, h)}
       />
       <p className="ed-note">
-        Imagem de {sprite.width}×{sprite.rows} px. Mudar o tamanho mantém o desenho preso no canto
-        de trás do piso; o que sobrar fora se perde (dá para desfazer).
+        Imagem de {sprite.width}×{sprite.rows} px. Mudar o tamanho muda frente e costas e mantém o
+        desenho preso no canto de trás do piso; o que sobrar fora se perde (dá para desfazer).
+      </p>
+      <p className="ed-note">
+        {backBlank
+          ? 'Sem desenho de costas: no jogo, o móvel gira só em 2 posições (frente e frente girada).'
+          : 'Com desenho de costas: no jogo, o móvel gira nas 4 posições.'}
       </p>
 
       <button type="button" className="ed-primary" onClick={() => imageRef.current?.click()}>
@@ -268,8 +314,13 @@ function SpritePanel({
           Copiar arquivo
         </button>
         <button type="button" onClick={downloadPng}>
-          Baixar imagem
+          {side === 'back' ? 'Baixar imagem das costas' : 'Baixar imagem'}
         </button>
+        {!backBlank && (
+          <button type="button" onClick={() => controller.clearBack()}>
+            Apagar as costas
+          </button>
+        )}
       </div>
       <input
         ref={fileRef}
