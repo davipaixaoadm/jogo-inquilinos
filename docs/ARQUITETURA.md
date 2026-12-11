@@ -50,8 +50,16 @@ Por que não o Phaser 4: no protótipo (sala 4×4, tocar para andar), os dois ro
 
 - Pathfinding A* em `packages/shared/src/path.ts`, em 8 direções como no Habbo. A diagonal custa √2 na busca, mas cada passo leva o mesmo tempo na animação.
 - A diagonal só vale se os dois tiles do lado estiverem livres: o avatar não corta quina.
-- O caminho recebe uma função "posso pisar aqui?" e não conhece móveis nem sala. Quando os móveis chegarem, é ela que muda.
+- O caminho recebe uma função "posso pisar aqui?" e não conhece móveis nem sala. No jogo, ela recusa tiles fora da sala e tiles ocupados por móveis.
 - Tocar num tile bloqueado ou sem caminho não faz nada.
+
+## Móveis no jogo
+
+- Catálogo em `packages/shared/src/furniture.ts` (id, nome, tiles ocupados), porque o servidor vai precisar dele para validar. Lá também ficam as regras: girar troca os eixos, tiles ocupados.
+- Móvel colocado: `{ id, type, x, y, direction }`. `x, y` é o tile de trás (menor x e menor y). É isto que vai para o banco (fase 3).
+- A arte de cada tipo é o arquivo do editor em `apps/client/src/furniture/<id>.json` e entra no build. Um teste confere se todo tipo do catálogo tem arte com os mesmos tiles.
+- A arte (32×16 por tile) aparece em 2× no mundo do jogo (64×32 por tile), sem borrar. Girado, a imagem espelha em volta do canto de trás do piso.
+- Ordem de desenho (`apps/client/src/game/depth.ts`): cada objeto é uma caixa no piso; quem fica todo antes no eixo x ou no y está atrás. A ordem sai de comparar as caixas duas a duas, porque um número só (x + y) erra com móveis compridos. Recalcula quando o avatar anda.
 
 ## Editor de móveis
 

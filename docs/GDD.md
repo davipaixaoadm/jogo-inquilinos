@@ -39,6 +39,8 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 
 - Cada móvel tem um tipo (cama, fogão, geladeira...) e um nível de qualidade. Quanto melhor, mais valoriza o aluguel.
 - Layout livre numa grade isométrica, como no Habbo.
+- Cada móvel ocupa N×M tiles e bloqueia o caminho do avatar.
+- Girar (decidido na fase 1): 2 direções. Um desenho só; girado, o móvel aparece espelhado e troca os eixos (uma cama 1×2 vira 2×1). Se algum móvel precisar de 4 direções reais, o arquivo ganha um segundo desenho só para ele.
 
 ## Economia
 

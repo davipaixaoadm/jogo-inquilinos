@@ -1,10 +1,23 @@
-import { Application, Container, Graphics } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Tile } from '@inquilinos/shared';
+import { spriteRgba, type Sprite as Art } from '../../art/sprite';
 import { tileToWorld, type Point } from '../iso';
 import { AVATAR, BACKGROUND, MARKER, markerPolygon, roomPolygons } from '../shapes';
-import type { CreateView, SceneView } from './types';
+import { AVATAR_ID, type CreateView, type SceneView } from './types';
 
 const flatten = (points: Point[]) => points.flatMap((p) => [p.x, p.y]);
+
+/** Textura da arte em 1 px = 1 px, ampliada sem borrar (pixel art). */
+function artTexture(art: Art): Texture {
+  const canvas = document.createElement('canvas');
+  canvas.width = art.width;
+  canvas.height = art.rows;
+  const image = new ImageData(spriteRgba(art), art.width, art.rows);
+  canvas.getContext('2d')!.putImageData(image, 0, 0);
+  const texture = Texture.from(canvas);
+  texture.source.scaleMode = 'nearest';
+  return texture;
+}
 
 export const createPixiView: CreateView = async (options) => {
   const app = new Application();
@@ -24,7 +37,7 @@ export const createPixiView: CreateView = async (options) => {
   app.stage.addChild(root);
 
   const floor = new Graphics();
-  for (const polygon of roomPolygons(options.room, options.blocked)) {
+  for (const polygon of roomPolygons(options.room)) {
     floor.poly(flatten(polygon.points)).fill(polygon.fill);
     if (polygon.stroke !== undefined) floor.stroke({ width: 1, color: polygon.stroke });
   }
@@ -44,7 +57,21 @@ export const createPixiView: CreateView = async (options) => {
     .circle(head.x, head.y, head.radius)
     .fill(head.color);
 
-  root.addChild(floor, marker, avatar);
+  // Móveis e avatar na mesma camada, na ordem que o jogo mandar (zIndex).
+  const objects = new Container({ sortableChildren: true });
+  objects.addChild(avatar);
+  root.addChild(floor, marker, objects);
+
+  const textures = new Map<Art, Texture>();
+  const textureOf = (art: Art) => {
+    let texture = textures.get(art);
+    if (!texture) {
+      texture = artTexture(art);
+      textures.set(art, texture);
+    }
+    return texture;
+  };
+  const byId = new Map<string, Container>([[AVATAR_ID, avatar]]);
 
   app.ticker.add((ticker) => options.onFrame(ticker.deltaMS));
 
@@ -66,7 +93,32 @@ export const createPixiView: CreateView = async (options) => {
         marker.position.set(world.x, world.y);
       }
     },
-    destroy: () => app.destroy({ removeView: true }, { children: true }),
+    setFurniture: (items) => {
+      for (const [id, child] of byId) {
+        if (id === AVATAR_ID) continue;
+        child.destroy();
+        byId.delete(id);
+      }
+      for (const { id, art, rect } of items) {
+        const sprite = new Sprite(textureOf(art));
+        const scale = rect.width / art.width;
+        // Espelhada, a imagem cresce para a esquerda a partir da posição.
+        sprite.scale.set(rect.mirrored ? -scale : scale, scale);
+        sprite.position.set(rect.mirrored ? rect.x + rect.width : rect.x, rect.y);
+        objects.addChild(sprite);
+        byId.set(id, sprite);
+      }
+    },
+    setDepthOrder: (ids) => {
+      ids.forEach((id, i) => {
+        const child = byId.get(id);
+        if (child) child.zIndex = i;
+      });
+    },
+    destroy: () => {
+      app.destroy({ removeView: true }, { children: true });
+      for (const texture of textures.values()) texture.destroy(true);
+    },
   };
   view.setCamera(options.camera);
   return view;
