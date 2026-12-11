@@ -38,7 +38,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 ## Móveis
 
 - Cada móvel tem um tipo (cama, fogão, geladeira...) e um nível de qualidade. Quanto melhor, mais valoriza o aluguel.
-- Qualidade (decidido na fase 1): de 1 a 5 estrelas. Cada nível é um item próprio do catálogo, com arte própria (por exemplo `cama-1` a `cama-5`). Quanto mais estrelas, mais camadas e conforto. As camas (todas de solteiro): Colchão de solteiro velho (★), Cama de solteiro simples (★★), Cama de solteiro (★★★), Cama box de solteiro (★★★★), Cama box de solteiro de couro (★★★★★). O nome sempre diz o tamanho.
+- Qualidade (decidido na fase 1): de 1 a 5 estrelas. Cada nível é um item próprio do catálogo, com arte própria (por exemplo `cama-1` a `cama-5`). Quanto mais estrelas, mais camadas e conforto. As camas (todas de solteiro): Colchão de solteiro velho (★), Cama de solteiro simples (★★), Cama de solteiro (★★★), Cama box de solteiro (★★★★), Cama box de solteiro de couro (★★★★★). O nome sempre diz o tamanho. As geladeiras (1 tile, portas viradas para a frente): Frigobar velho (★), Geladeira simples (★★), Geladeira duplex (★★★), Geladeira inverse inox (★★★★), Geladeira side by side (★★★★★).
 - Visual dourado ou "de luxo" de verdade fica para móveis raros, no futuro. Os de 5 estrelas comuns são confortáveis, não ostensivos.
 - Layout livre numa grade isométrica, como no Habbo.
 - Cada móvel ocupa N×M tiles e bloqueia o caminho do avatar.

@@ -14,8 +14,12 @@ describe('móveis', () => {
   });
 
   it('cada categoria tem os níveis de 1 a 5 estrelas, um item por nível', () => {
-    const beds = Object.values(FURNITURE_TYPES).filter((t) => t.category === 'cama');
-    expect(beds.map((t) => t.stars).sort()).toEqual([1, 2, 3, 4, 5]);
+    const types = Object.values(FURNITURE_TYPES);
+    for (const category of new Set(types.map((t) => t.category))) {
+      const levels = types.filter((t) => t.category === category);
+      expect(levels.map((t) => t.stars).sort()).toEqual([1, 2, 3, 4, 5]);
+    }
+    expect(furnitureType('geladeira-1').category).toBe('geladeira');
     for (const [id, type] of Object.entries(FURNITURE_TYPES)) expect(type.id).toBe(id);
   });
 
