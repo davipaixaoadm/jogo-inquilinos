@@ -1,6 +1,6 @@
-import { FURNITURE_TYPES, createRoom, sanitizeLayout } from '@inquilinos/shared';
+import { createRoom, sanitizeLayout } from '@inquilinos/shared';
 import { describe, expect, it } from 'vitest';
-import { defaultLayout, migrateLayout, withAllCatalogItems } from './layoutStorage';
+import { defaultLayout, migrateLayout } from './layoutStorage';
 
 const room = createRoom(6, 8);
 
@@ -35,22 +35,8 @@ describe('layout salvo', () => {
     });
   });
 
-  it('dá os itens do catálogo que faltam, com ids novos', () => {
-    const layout = withAllCatalogItems({
-      placed: [{ id: 'movel-1', type: 'cama-f1-3', x: 4, y: 0, direction: 0 }],
-      stored: [{ id: 'movel-2', type: 'cama-f1-1' }],
-    });
-    const types = [...layout.placed, ...layout.stored].map((f) => f.type).sort();
-    expect(types).toEqual(Object.keys(FURNITURE_TYPES).sort());
-    const ids = [...layout.placed, ...layout.stored].map((f) => f.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    // Rodar de novo não dá nada a mais.
-    expect(withAllCatalogItems(layout)).toEqual(layout);
-  });
-
-  it('o layout padrão é válido e tem todos os itens', () => {
+  it('o layout padrão é válido', () => {
     const layout = defaultLayout();
     expect(sanitizeLayout(room, layout)).toEqual(layout);
-    expect(layout.placed.length + layout.stored.length).toBe(Object.keys(FURNITURE_TYPES).length);
   });
 });

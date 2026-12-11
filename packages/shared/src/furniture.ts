@@ -51,6 +51,8 @@ export interface FurnitureType {
   area: FurnitureArea;
   /** O fabricante N faz os itens da região N. */
   manufacturer: number;
+  /** Preço na loja, em moedas (provisório, ver docs/GDD.md). */
+  price: number;
   /** Tiles ocupados na direção 0 (como foi desenhado). */
   footprint: Footprint;
   /** Quantas posições o Girar tem: 4 se o móvel tem desenho de costas, senão 2. */
@@ -109,17 +111,18 @@ const FOGAO: Kind = {
   footprint: { width: 1, depth: 1 },
 };
 
-type Level = readonly [stars: Stars, description: string];
+type Level = readonly [stars: Stars, price: number, description: string];
 
 /** Os níveis de um tipo de item feitos por um fabricante, do pior para o melhor. */
 function line(manufacturer: number, kind: Kind, levels: readonly Level[]): FurnitureType[] {
   const { slug, ...common } = kind;
-  return levels.map(([stars, description]) => ({
+  return levels.map(([stars, price, description]) => ({
     ...common,
     id: `${slug}-f${manufacturer}-${stars}`,
     description,
     stars,
     manufacturer,
+    price,
     directions: 4,
   }));
 }
@@ -129,35 +132,55 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
   [
     // Fabricante 1: região 1 (Vila das Kitnets).
     ...line(1, CAMA, [
-      [1, 'Colchão de solteiro velho, fino e remendado, direto no chão, com travesseiro murcho'],
-      [2, 'Cama de solteiro simples, estrado baixo de madeira, colchão fino de espuma e coberta'],
-      [3, 'Cama de solteiro de madeira com cabeceira, colchão de espuma firme, lençol e coberta'],
-      [4, 'Cama box de solteiro, colchão de molas, cabeceira estofada com botões, edredom e manta'],
+      [
+        1,
+        80,
+        'Colchão de solteiro velho, fino e remendado, direto no chão, com travesseiro murcho',
+      ],
+      [
+        2,
+        300,
+        'Cama de solteiro simples, estrado baixo de madeira, colchão fino de espuma e coberta',
+      ],
+      [
+        3,
+        600,
+        'Cama de solteiro de madeira com cabeceira, colchão de espuma firme, lençol e coberta',
+      ],
+      [
+        4,
+        1400,
+        'Cama box de solteiro, colchão de molas, cabeceira estofada com botões, edredom e manta',
+      ],
       [
         5,
+        2800,
         'Cama box de solteiro de couro, colchão de molas ensacadas, cabeceira alta estofada, edredom e almofadas',
       ],
     ]),
     ...line(1, GELADEIRA, [
-      [1, 'Frigobar velho, encardido e com ferrugem, gela pouco e faz barulho a noite toda'],
-      [2, 'Geladeira simples de 1 porta, branca, com congelador pequeno e degelo manual'],
-      [3, 'Geladeira duplex branca, frost free, com freezer em cima e porta separada'],
-      [4, 'Geladeira inverse inox frost free, freezer em gaveta embaixo e painel digital'],
+      [1, 200, 'Frigobar velho, encardido e com ferrugem, gela pouco e faz barulho a noite toda'],
+      [2, 900, 'Geladeira simples de 1 porta, branca, com congelador pequeno e degelo manual'],
+      [3, 1900, 'Geladeira duplex branca, frost free, com freezer em cima e porta separada'],
+      [4, 3800, 'Geladeira inverse inox frost free, freezer em gaveta embaixo e painel digital'],
       [
         5,
+        7000,
         'Geladeira side by side em inox escuro, frost free, 2 portas lado a lado e água gelada na porta',
       ],
     ]),
     ...line(1, FOGAO, [
-      [1, 'Fogareiro de 2 bocas em cima de um caixote, ligado no botijão por mangueira solta'],
-      [2, 'Fogão simples de 4 bocas, branco, acendimento no fósforo e forno sem visor'],
-      [3, 'Fogão com tampa de vidro, 4 bocas, acendimento automático e forno com visor'],
+      [1, 70, 'Fogareiro de 2 bocas em cima de um caixote, ligado no botijão por mangueira solta'],
+      [2, 400, 'Fogão simples de 4 bocas, branco, acendimento no fósforo e forno sem visor'],
+      [3, 900, 'Fogão com tampa de vidro, 4 bocas, acendimento automático e forno com visor'],
       [
         4,
+        1800,
         'Fogão inox de 5 bocas, grade de ferro, boca tripla chama, tampa de vidro e forno grande',
       ],
       [
         5,
+        3900,
         'Fogão de indução, mesa de vidro, painel de toque e forno elétrico: aquece rápido e sem gás',
       ],
     ]),

@@ -1,8 +1,10 @@
+import { formatMoney } from '@inquilinos/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { startGame, type Game } from './game/controller';
 import { createPixiView } from './game/engines/pixi';
+import { InventorySheet } from './ui/InventorySheet';
+import { ShopSheet } from './ui/ShopSheet';
 import { StarRating } from './ui/StarRating';
-import { StoredSheet } from './ui/StoredSheet';
 
 export function App() {
   const [fps, setFps] = useState<number | null>(null);
@@ -39,8 +41,13 @@ export function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <span className="title">Protótipo · fase 1</span>
-        <span className="fps">{fps === null ? '…' : `${fps} fps`}</span>
+        {game ? <Money game={game} /> : <span className="money">…</span>}
+        <span className="topbar-end">
+          <a className="topbar-link" href="./editor.html">
+            Editor
+          </a>
+          <span className="fps">{fps === null ? '…' : `${fps} fps`}</span>
+        </span>
       </header>
 
       <div className="stage" ref={stageRef} />
@@ -52,20 +59,27 @@ export function App() {
       ) : (
         <footer className="bottombar">
           <p className="hint">Carregando…</p>
-          <div className="actions">
-            <a href="./editor.html">Editor de móveis</a>
-          </div>
         </footer>
       )}
     </div>
   );
 }
 
-/** Barra de baixo: normal (móveis guardados, editor) ou mexendo num móvel. */
+/** Dinheiro do jogador, no alto da tela. */
+function Money({ game }: { game: Game }) {
+  const { money } = useSyncExternalStore(game.subscribe, game.getState);
+  return (
+    <span className="money" aria-label="Seu dinheiro">
+      {formatMoney(money)}
+    </span>
+  );
+}
+
+/** Barra de baixo: normal (loja, inventário) ou mexendo num móvel. */
 function GameControls({ game }: { game: Game }) {
   const state = useSyncExternalStore(game.subscribe, game.getState);
-  const [storeOpen, setStoreOpen] = useState(false);
-  const { selected, stored, message } = state;
+  const [sheet, setSheet] = useState<'loja' | 'inventario' | null>(null);
+  const { selected, inventory, money, message } = state;
 
   return (
     <>
@@ -97,20 +111,33 @@ function GameControls({ game }: { game: Game }) {
         <footer className="bottombar">
           <p className="hint">Toque para andar · segure um móvel para mexer</p>
           <div className="actions">
-            <button type="button" onClick={() => setStoreOpen(true)}>
-              Móveis ({stored.length})
+            <button type="button" onClick={() => setSheet('loja')}>
+              Loja
             </button>
-            <a href="./editor.html">Editor de móveis</a>
+            <button type="button" onClick={() => setSheet('inventario')}>
+              Inventário ({inventory.length})
+            </button>
           </div>
         </footer>
       )}
 
-      {storeOpen && (
-        <StoredSheet
-          stored={stored}
-          onClose={() => setStoreOpen(false)}
+      {sheet === 'loja' && (
+        <ShopSheet
+          money={money}
+          inventory={inventory}
+          onBuy={game.buy}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet === 'inventario' && (
+        <InventorySheet
+          money={money}
+          inventory={inventory}
+          onSell={game.sell}
+          onOpenShop={() => setSheet('loja')}
+          onClose={() => setSheet(null)}
           onPlace={(id) => {
-            setStoreOpen(false);
+            setSheet(null);
             game.placeStored(id);
           }}
         />

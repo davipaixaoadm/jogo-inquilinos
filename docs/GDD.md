@@ -46,7 +46,8 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - **status**: de 1 a 5 estrelas;
   - **local**: Sala de estar, Cozinha, Quarto, Banheiro ou Área externa;
   - **fabricante**.
-- A busca da lista de móveis olha nome, descrição, categoria e local, sem ligar para acento, maiúscula ou plural. A lista também filtra por local.
+- Loja e inventário (decidido na fase 1): a **loja** é o catálogo, com foto, preço e botão de comprar. O **inventário** são os móveis do jogador, na sala ou guardados; dali ele coloca na sala ou vende.
+- Busca e filtros (loja e inventário): a busca olha nome, descrição, categoria e local, sem ligar para acento, maiúscula ou plural. Os filtros são de tocar: nome, categoria, status e local (no inventário também "na sala" ou "guardados"). Dentro de um grupo vale qualquer opção marcada; entre grupos, todas. A foto de cada item é o desenho de frente, na mesma escala para todos.
 - Fabricantes e regiões (decidido na fase 1): o fabricante N faz os itens da região N, cada um em 5 níveis. As estrelas valem dentro da região do fabricante: um fogão 5 estrelas do fabricante 1 é 0 estrela na região 2. Cada fabricante tem arte própria, mas é a descrição que mostra por que um item é melhor que outro.
 - Fabricante 1 (região 1, Vila das Kitnets):
   - Camas (Móveis e utensílios, Quarto; todas de solteiro): colchão velho no chão (★), cama simples de estrado baixo (★★), cama de madeira com cabeceira (★★★), cama box (★★★★), cama box de couro (★★★★★).
@@ -66,6 +67,12 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - **Moeda premium** (nome provisório: chaves): só com dinheiro real. Pode ser negociada entre jogadores, assim como os móveis comprados com ela.
 - Móveis premium dão rendimento acima de 100% no imóvel.
 - Sem renda offline (tendência). O tempo do jogo só passa com o jogador online.
+- Compra e venda de móveis (decidido na fase 1): compra pelo preço da loja; o móvel entra no inventário, guardado. Vende de volta para a loja pela **metade do que pagou** (arredondado para baixo), da sala ou dos guardados, com um segundo toque para confirmar.
+- Dinheiro do começo: **$ 100.000**, provisório, só para testar a loja.
+- Preços provisórios do fabricante 1 (moeda do jogo):
+  - Cama: $ 80, $ 300, $ 600, $ 1.400, $ 2.800.
+  - Geladeira: $ 200, $ 900, $ 1.900, $ 3.800, $ 7.000.
+  - Fogão: $ 70, $ 400, $ 900, $ 1.800, $ 3.900.
 
 ## Questões em aberto
 
@@ -77,6 +84,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - **[ABERTO]** Rankings: evitar ranking de "maior império" para o pay-to-win não pesar.
 - **[ABERTO]** Orientação no celular: retrato (provisório) ou paisagem.
 - **[ABERTO]** Nome do jogo e das moedas.
+- **[ABERTO]** Balanço dos preços com o aluguel e o dinheiro do começo (os valores de agora são para testar).
 - **[ABERTO]** Nomes dos fabricantes (por enquanto "Fabricante 1").
 - **[ABERTO]** Como aparece um item de um fabricante de região mais alta numa região mais baixa (o fabricante 2 na região 1): 5 estrelas, "5+" ou outra marca.
 - Moderação do chat (filtro, denúncia, bloqueio) desde a primeira versão online.

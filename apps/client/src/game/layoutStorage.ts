@@ -1,4 +1,4 @@
-import { FURNITURE_TYPES, sanitizeLayout, type Room, type RoomLayout } from '@inquilinos/shared';
+import { sanitizeLayout, type Room, type RoomLayout } from '@inquilinos/shared';
 
 /**
  * Layout dos móveis da kitnet salvo no navegador. Provisório: na fase 3 vai
@@ -36,37 +36,18 @@ export function migrateLayout(data: unknown): unknown {
   return { ...data, placed: list(data.placed), stored: list(data.stored) };
 }
 
-/**
- * Protótipo, enquanto não tem loja: todo item do catálogo que o jogador ainda
- * não tem entra nos guardados, para dar para testar cada móvel novo.
- */
-export function withAllCatalogItems(layout: RoomLayout): RoomLayout {
-  const all = [...layout.placed, ...layout.stored];
-  const owned = new Set(all.map((f) => f.type));
-  const ids = new Set(all.map((f) => f.id));
-  const stored = [...layout.stored];
-  let n = 1;
-  for (const type of Object.keys(FURNITURE_TYPES)) {
-    if (owned.has(type)) continue;
-    while (ids.has(`movel-${n}`)) n++;
-    ids.add(`movel-${n}`);
-    stored.push({ id: `movel-${n}`, type });
-  }
-  return { placed: layout.placed, stored };
-}
-
-/** Primeira vez: a cama de 3 estrelas na sala e o resto guardado. */
+/** Primeira vez: só a cama de 3 estrelas na sala. O resto se compra na loja. */
 export function defaultLayout(): RoomLayout {
-  return withAllCatalogItems({
+  return {
     placed: [{ id: 'movel-1', type: 'cama-f1-3', x: 4, y: 0, direction: 0 }],
     stored: [],
-  });
+  };
 }
 
 export function loadLayout(room: Room): RoomLayout {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return withAllCatalogItems(sanitizeLayout(room, migrateLayout(JSON.parse(raw))));
+    if (raw) return sanitizeLayout(room, migrateLayout(JSON.parse(raw)));
   } catch {
     // Salvo estragado ou navegador sem armazenamento: começa do padrão.
   }
