@@ -49,6 +49,16 @@ describe('móveis', () => {
     expect(new Set(types.map((t) => t.description)).size).toBe(types.length);
   });
 
+  it('item pequeno não tem tampo (só um andar) e nunca é do piso', () => {
+    const types = Object.values(FURNITURE_TYPES);
+    expect(types.some((t) => t.hasTop)).toBe(true);
+    expect(types.some((t) => t.fitsOnTop)).toBe(true);
+    for (const t of types) {
+      if (t.fitsOnTop) expect([t.hasTop, t.layer]).toEqual([false, 'object']);
+      if (t.hasTop) expect(t.layer).toBe('object');
+    }
+  });
+
   it('busca pelo nome genérico, descrição, categoria ou local', () => {
     const search = (query: string) =>
       Object.values(FURNITURE_TYPES)
@@ -102,6 +112,10 @@ describe('móveis', () => {
     expect(search('mesa de cabeceira')).toEqual(
       [1, 2, 3, 4, 5].map((s) => `mesa-cabeceira-f1-${s}`),
     );
+    // A cômoda ★★★★ ainda tem abajur desenhado junto (vai ser separado).
+    const lamps = [1, 2, 3, 4, 5].map((s) => `abajur-f1-${s}`);
+    expect(search('abajures')).toEqual(['comoda-f1-4', ...lamps]);
+    expect(search('fita isolante')).toEqual(['abajur-f1-1']);
     // "pia" acha as duas; "pia do banheiro", só a do banheiro.
     expect(search('pia')).toHaveLength(10);
     expect(search('pia do banheiro')).toEqual([1, 2, 3, 4, 5].map((s) => `lavatorio-f1-${s}`));

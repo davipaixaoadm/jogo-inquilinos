@@ -1,6 +1,6 @@
 import { FURNITURE_TYPES, type Direction } from '@inquilinos/shared';
 import { describe, expect, it } from 'vitest';
-import { furnitureArt, furnitureArtIds } from './art';
+import { furnitureArt, furnitureArtIds, furnitureSurface } from './art';
 
 describe('arte dos móveis', () => {
   it('todo móvel do catálogo tem arte com os mesmos tiles, em todas as direções', () => {
@@ -19,6 +19,15 @@ describe('arte dos móveis', () => {
       expect(back).not.toBe(front);
       expect([back.width, back.rows]).toEqual([front.width, front.rows]);
     }
+  });
+
+  it('quem tem tampo diz a altura dele, dentro do desenho', () => {
+    const withTop = Object.values(FURNITURE_TYPES).filter((t) => t.hasTop);
+    expect(withTop.length).toBeGreaterThan(0);
+    for (const { id } of withTop) {
+      expect(furnitureSurface(id)).toBeLessThanOrEqual(furnitureArt(id).height);
+    }
+    expect(() => furnitureSurface('abajur-f1-1')).toThrow();
   });
 
   it('toda arte é de um móvel do catálogo', () => {

@@ -63,6 +63,18 @@ describe('economia', () => {
     expect(sellFurniture(layout, wallet, 'movel-99')).toBeNull();
   });
 
+  it('vender o móvel guarda o que estava em cima dele', () => {
+    const withLamp: RoomLayout = {
+      placed: [
+        { id: 'movel-1', type: 'mesa-cabeceira-f1-3', x: 0, y: 0, direction: 0 },
+        { id: 'movel-2', type: 'abajur-f1-2', x: 0, y: 0, direction: 0, on: 'movel-1' },
+      ],
+      stored: [],
+    };
+    const sale = sellFurniture(withLamp, { money: 0, paid: { 'movel-1': 300 } }, 'movel-1')!;
+    expect(sale.layout).toEqual({ placed: [], stored: [{ id: 'movel-2', type: 'abajur-f1-2' }] });
+  });
+
   it('mostra o dinheiro com ponto de milhar', () => {
     expect(formatMoney(100_000)).toBe('$ 100.000');
     expect(formatMoney(70)).toBe('$ 70');

@@ -1,7 +1,14 @@
-import { placedFootprint, type PlacedFurniture } from '@inquilinos/shared';
+import {
+  furnitureType,
+  occupiedTiles,
+  placedFootprint,
+  type PlacedFurniture,
+  type Tile,
+} from '@inquilinos/shared';
 import { ART_TILE_HEIGHT, ART_TILE_WIDTH, backCorner, getPixel, type Sprite } from '../art/sprite';
+import { furnitureSurface } from '../furniture/art';
 import type { DepthBox } from './depth';
-import { TILE_HEIGHT, TILE_WIDTH, tileCorners, type Point } from './iso';
+import { TILE_HEIGHT, TILE_WIDTH, tileCorners, worldToTile, type Point } from './iso';
 
 /** A arte (32×16 por tile) aparece ampliada no mundo do jogo (64×32 por tile). */
 export const ART_SCALE = TILE_WIDTH / ART_TILE_WIDTH;
@@ -24,19 +31,74 @@ export interface ImageRect {
  * encaixa no canto de trás do tile do móvel. Nas direções 1 e 3 a imagem
  * espelha em volta desse canto (a arte desenhada com x e y trocados).
  * `art` é o desenho da direção (frente ou costas, ver `furnitureArt`).
+ * `lift` sobe a imagem (px de mundo): o item em cima de um tampo.
  */
-export function furnitureRect(placed: PlacedFurniture, art: Sprite): ImageRect {
+export function furnitureRect(placed: PlacedFurniture, art: Sprite, lift = 0): ImageRect {
   const [top] = tileCorners({ x: placed.x, y: placed.y });
   const corner = backCorner(art.footprint, art.height);
   const mirrored = placed.direction % 2 === 1;
   const cornerX = mirrored ? art.width - corner.x : corner.x;
   return {
     x: top.x - cornerX * ART_SCALE,
-    y: top.y - corner.y * ART_SCALE,
+    y: top.y - corner.y * ART_SCALE - lift,
     width: art.width * ART_SCALE,
     height: art.rows * ART_SCALE,
     mirrored,
   };
+}
+
+/**
+ * Quanto sobe (px de mundo) o desenho do item: a altura do tampo do móvel
+ * embaixo dele, ou 0 no chão.
+ */
+export function furnitureLift(item: PlacedFurniture, placed: readonly PlacedFurniture[]): number {
+  const base = item.on === undefined ? undefined : placed.find((p) => p.id === item.on);
+  return base ? furnitureSurface(base.type) * ART_SCALE : 0;
+}
+
+/** Móvel com tampo e quanto sobe (px de mundo) o que fica em cima dele. */
+export interface TopSurface {
+  base: PlacedFurniture;
+  lift: number;
+}
+
+const tileKey = (tile: Tile) => `${tile.x},${tile.y}`;
+
+/** O mesmo item, no chão (sem o móvel de baixo). */
+function onFloor(item: PlacedFurniture): PlacedFurniture {
+  const copy = { ...item };
+  delete copy.on;
+  return copy;
+}
+
+/**
+ * Onde cai o item arrastado quando o centro do tile de trás dele aparece em
+ * `anchor` (px de mundo). Item pequeno encaixa num tampo: primeiro o tampo
+ * desenhado embaixo do dedo (`tops` vem da frente para trás), depois o móvel
+ * com tampo que está no tile embaixo do dedo. Senão, vai para o chão.
+ * Não confere se o tile do tampo está livre (isso é com `canPlace`).
+ */
+export function dropTarget(
+  item: PlacedFurniture,
+  anchor: Point,
+  tops: readonly TopSurface[],
+): PlacedFurniture {
+  const floor = { ...onFloor(item), ...worldToTile(anchor) };
+  if (!furnitureType(item.type).fitsOnTop) return floor;
+  const inside = (candidate: PlacedFurniture, base: PlacedFurniture) => {
+    const top = new Set(occupiedTiles(base).map(tileKey));
+    return occupiedTiles(candidate).every((t) => top.has(tileKey(t)));
+  };
+  for (const { base, lift } of tops) {
+    const tile = worldToTile({ x: anchor.x, y: anchor.y + lift });
+    const candidate = { ...floor, ...tile, on: base.id };
+    if (inside(candidate, base)) return candidate;
+  }
+  for (const { base } of tops) {
+    const candidate = { ...floor, on: base.id };
+    if (inside(candidate, base)) return candidate;
+  }
+  return floor;
 }
 
 /** Caixa do móvel no piso, para a ordem de desenho. */

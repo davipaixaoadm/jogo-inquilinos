@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { furnitureArt } from '../furniture/art';
-import { furnitureRect, hitFurniture } from './furniture';
-import { tileCorners } from './iso';
+import type { PlacedFurniture } from '@inquilinos/shared';
+import { dropTarget, furnitureLift, furnitureRect, hitFurniture } from './furniture';
+import { tileCorners, tileToWorld } from './iso';
 
 describe('posição do móvel no mundo', () => {
   const art = furnitureArt('cama-f1-3'); // 1×2 tiles: imagem de 48 px de largura
@@ -64,5 +65,45 @@ describe('posição do móvel no mundo', () => {
       { id: 'tras', art, rect },
     ];
     expect(hitFurniture(point, items)).toBe('frente');
+  });
+});
+
+describe('item em cima de um tampo', () => {
+  const stand: PlacedFurniture = { id: 'm', type: 'mesa-cabeceira-f1-2', x: 3, y: 3, direction: 0 };
+  const lamp: PlacedFurniture = { id: 'l', type: 'abajur-f1-2', x: 0, y: 0, direction: 0 };
+  const lift = furnitureLift({ ...lamp, x: 3, y: 3, on: 'm' }, [stand]);
+  const tops = [{ base: stand, lift }];
+
+  it('sobe o desenho a altura do tampo', () => {
+    expect(lift).toBe(10 * 2);
+    expect(furnitureLift(lamp, [stand])).toBe(0);
+    const art = furnitureArt('abajur-f1-2');
+    const low = furnitureRect(lamp, art);
+    expect(furnitureRect(lamp, art, lift)).toEqual({ ...low, y: low.y - lift });
+  });
+
+  it('arrastado por cima do tampo, encaixa nele', () => {
+    const center = tileToWorld(stand);
+    // O desenho do abajur aparece em cima do tampo.
+    expect(dropTarget(lamp, { x: center.x, y: center.y - lift }, tops)).toEqual({
+      ...lamp,
+      x: 3,
+      y: 3,
+      on: 'm',
+    });
+    // O pé do abajur no tile do móvel também encaixa.
+    expect(dropTarget(lamp, center, tops)).toEqual({ ...lamp, x: 3, y: 3, on: 'm' });
+  });
+
+  it('longe do tampo vai para o chão; móvel grande nunca sobe', () => {
+    const onTop = { ...lamp, x: 3, y: 3, on: 'm' };
+    expect(dropTarget(onTop, tileToWorld({ x: 1, y: 1 }), tops)).toEqual({ ...lamp, x: 1, y: 1 });
+    const chair: PlacedFurniture = { id: 'c', type: 'cadeira-f1-1', x: 0, y: 0, direction: 0 };
+    const center = tileToWorld(stand);
+    expect(dropTarget(chair, { x: center.x, y: center.y - lift }, tops)).toEqual({
+      ...chair,
+      x: 2,
+      y: 2,
+    });
   });
 });

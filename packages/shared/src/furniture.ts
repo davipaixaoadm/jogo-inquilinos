@@ -67,6 +67,10 @@ export interface FurnitureType {
   /** Quantas posições o Girar tem: 4 se o móvel tem desenho de costas, senão 2. */
   directions: 2 | 4;
   layer: FurnitureLayer;
+  /** Tem tampo: itens pequenos (`fitsOnTop`) ficam em cima, um por tile. */
+  hasTop: boolean;
+  /** É pequeno: vai no chão ou em cima de um tampo (abajur, TV, micro-ondas). */
+  fitsOnTop: boolean;
 }
 
 /**
@@ -87,6 +91,11 @@ export interface PlacedFurniture {
   x: number;
   y: number;
   direction: Direction;
+  /**
+   * Id do móvel embaixo, quando este está em cima de um tampo. `x` e `y`
+   * continuam sendo o tile da sala (dentro dos tiles do móvel de baixo).
+   */
+  on?: string;
 }
 
 /** O que todos os níveis de um tipo de item têm em comum. */
@@ -101,6 +110,8 @@ interface Kind {
   directions?: 2 | 4;
   /** Padrão: `object`. */
   layer?: FurnitureLayer;
+  hasTop?: boolean;
+  fitsOnTop?: boolean;
 }
 
 const CAMA: Kind = {
@@ -158,6 +169,16 @@ const MESA_CABECEIRA: Kind = {
   category: 'moveis',
   area: 'quarto',
   footprint: { width: 1, depth: 1 },
+  hasTop: true,
+};
+const ABAJUR: Kind = {
+  slug: 'abajur',
+  name: 'Abajur',
+  category: 'moveis',
+  area: 'quarto',
+  footprint: { width: 1, depth: 1 },
+  directions: 2,
+  fitsOnTop: true,
 };
 const AR_CONDICIONADO: Kind = {
   slug: 'ar-condicionado',
@@ -258,7 +279,14 @@ type Level = readonly [stars: Stars, price: number, description: string];
 
 /** Os níveis de um tipo de item feitos por um fabricante, do pior para o melhor. */
 function line(manufacturer: number, kind: Kind, levels: readonly Level[]): FurnitureType[] {
-  const { slug, directions = 4, layer = 'object', ...common } = kind;
+  const {
+    slug,
+    directions = 4,
+    layer = 'object',
+    hasTop = false,
+    fitsOnTop = false,
+    ...common
+  } = kind;
   return levels.map(([stars, price, description]) => ({
     ...common,
     id: `${slug}-f${manufacturer}-${stars}`,
@@ -268,6 +296,8 @@ function line(manufacturer: number, kind: Kind, levels: readonly Level[]): Furni
     price,
     directions,
     layer,
+    hasTop,
+    fitsOnTop,
   }));
 }
 
@@ -341,27 +371,26 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       ],
     ]),
     ...line(1, MESA_CABECEIRA, [
-      [
-        1,
-        30,
-        'Caixote de feira virado de lado, com um livro dentro, copo de requeijão e o celular carregando',
-      ],
-      [2, 150, 'Mesa de cabeceira de MDP branca com gaveta, nicho com livros e despertador'],
-      [
-        3,
-        400,
-        'Mesa de cabeceira de pinus com 2 gavetas, pés torneados, toalhinha de crochê e abajur',
-      ],
-      [
-        4,
-        900,
-        'Mesa de cabeceira laqueada cinza com pés palito, nicho, luminária de LED e carregador sem fio',
-      ],
+      [1, 25, 'Caixote de feira virado de lado, com um livro dentro'],
+      [2, 120, 'Mesa de cabeceira de MDP branca com gaveta e nicho com livros'],
+      [3, 300, 'Mesa de cabeceira de pinus com 2 gavetas, pés torneados e toalhinha de crochê'],
+      [4, 700, 'Mesa de cabeceira laqueada cinza com pés palito, gaveta com puxador cava e nicho'],
       [
         5,
-        2000,
-        'Mesa de cabeceira de madeira maciça entalhada, tampo de mármore, abajur de cristal e flores',
+        1600,
+        'Mesa de cabeceira de madeira maciça entalhada, tampo de mármore e puxadores dourados',
       ],
+    ]),
+    ...line(1, ABAJUR, [
+      [
+        1,
+        15,
+        'Abajur velho de cúpula de pano amarelada e torta, com o fio emendado com fita isolante',
+      ],
+      [2, 60, 'Abajur de base de cerâmica branca e cúpula de tecido bege'],
+      [3, 150, 'Abajur de madeira torneada com cúpula de linho cru'],
+      [4, 350, 'Luminária de LED cilíndrica branca, de luz quente e toque para acender'],
+      [5, 1200, 'Abajur de cristal com base dourada e cúpula de seda'],
     ]),
     ...line(1, AR_CONDICIONADO, [
       [

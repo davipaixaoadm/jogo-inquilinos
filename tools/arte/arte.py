@@ -52,6 +52,8 @@ class Art:
     def __init__(self, name, w, d, height, back=False):
         self.name, self.w, self.d, self.h = name, w, d, height
         self.back = back
+        # Altura do tampo em px inteiros, se itens pequenos vão em cima (vai no JSON).
+        self.surface = None
         self.W = (w + d) * 16
         self.R = (w + d) * 8 + height
         self.color = [[0] * self.W for _ in range(self.R)]
@@ -252,6 +254,8 @@ class Art:
         data = {'format': 'inquilinos-movel', 'version': 1, 'name': self.name,
                 'footprint': {'width': self.w, 'depth': self.d}, 'height': self.h,
                 'palette': 'provisoria', 'rows': self.rows()}
+        if self.surface is not None:
+            data['surface'] = int(round(self.surface))
         if back is not None:
             data['backRows'] = back.rows()
         return data

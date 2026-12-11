@@ -63,7 +63,9 @@ export const createPixiView: CreateView = async (options) => {
   // Tapetes: em cima do piso e embaixo do destaque, do marcador e dos objetos.
   const rugs = new Container({ sortableChildren: true });
   const highlight = new Graphics();
-  root.addChild(floor, rugs, highlight, marker, objects);
+  // Destaque de um item em cima de um tampo: por cima dos móveis.
+  const topHighlight = new Graphics();
+  root.addChild(floor, rugs, highlight, marker, objects, topHighlight);
 
   const textures = new Map<Art, Texture>();
   const textureOf = (art: Art) => {
@@ -96,13 +98,15 @@ export const createPixiView: CreateView = async (options) => {
         marker.position.set(world.x, world.y);
       }
     },
-    setHighlight: (tiles, kind, outlineOnly = false) => {
+    setHighlight: (tiles, kind, { outlineOnly = false, lift = 0 } = {}) => {
       highlight.clear();
+      topHighlight.clear();
       const style = HIGHLIGHT[kind];
+      const target = lift > 0 ? topHighlight : highlight;
       for (const tile of tiles) {
-        highlight.poly(flatten(tileCorners(tile)));
-        if (!outlineOnly) highlight.fill({ color: style.fill, alpha: style.alpha });
-        highlight.stroke({ width: 2, color: style.stroke });
+        target.poly(flatten(tileCorners(tile).map((p) => ({ x: p.x, y: p.y - lift }))));
+        if (!outlineOnly && lift === 0) target.fill({ color: style.fill, alpha: style.alpha });
+        target.stroke({ width: 2, color: style.stroke });
       }
     },
     setFurniture: (items) => {
