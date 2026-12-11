@@ -42,7 +42,7 @@ Node 22 (ver `.node-version`). Tudo roda na raiz do repositório:
 - `npm run typecheck`: TypeScript em todos os pacotes.
 - `npm run lint`: ESLint. `npm run format`: Prettier (`format:check` só confere).
 - `npm run check`: lint, formatação, tipos e testes. Rode antes de cada commit.
-- `python3 tools/arte/camas.py` (ou `geladeiras.py`, `fogoes.py`, `mesas.py`, `guarda_roupas.py`, `sofas.py`, `pias.py`, `banheiro.py`, `tvs.py`, `comodas.py`, `cabeceiras.py`, `lavadoras.py`, `micro_ondas.py`, `estantes.py`, `tanques.py`, `ar_condicionado.py`, `tapetes.py`, `ventiladores.py`, `abajures.py`, `racks.py`, `balcoes.py`, `plantas.py`): regenera a arte de uma categoria de móveis (arte dos móveis é gerada por código, ver `docs/ARQUITETURA.md`).
+- `python3 tools/arte/camas.py` (ou `geladeiras.py`, `fogoes.py`, `mesas.py`, `guarda_roupas.py`, `sofas.py`, `pias.py`, `banheiro.py`, `tvs.py`, `comodas.py`, `cabeceiras.py`, `lavadoras.py`, `micro_ondas.py`, `estantes.py`, `tanques.py`, `ar_condicionado.py`, `tapetes.py`, `ventiladores.py`, `abajures.py`, `racks.py`, `balcoes.py`, `plantas.py`, `porta_retratos.py`): regenera a arte de uma categoria de móveis (arte dos móveis é gerada por código, ver `docs/ARQUITETURA.md`).
 - Servidor local: ainda não existe. Entra na fase 3, com `wrangler dev`.
 
 Para testar no navegador da sessão: `npm run build`, `npm run preview` e Playwright com viewport de celular.
