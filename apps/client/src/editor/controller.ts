@@ -16,8 +16,28 @@ import type { Point } from '../game/iso';
 import { clampToSprite, EditorCanvas, fitSprite, spriteZoomLimits } from './canvasView';
 import { DrawTracker } from './drawGestures';
 import { History } from './history';
+import {
+  detectBackground,
+  fitPlacement,
+  foregroundBounds,
+  quantizeImage,
+  resample,
+  scalePlacement,
+  MAX_TOLERANCE,
+  type Placement,
+  type RgbaImage,
+} from './importImage';
 
 export type Tool = 'pencil' | 'eraser' | 'fill' | 'picker' | 'hand';
+
+export interface ImportState {
+  /** Tolerância do fundo, de 0 a MAX_TOLERANCE. */
+  tolerance: number;
+  /** Achou algo além do fundo na imagem. */
+  found: boolean;
+  /** Imagem espelhada na horizontal. */
+  mirrored: boolean;
+}
 
 export interface EditorState {
   sprite: Sprite;
@@ -26,6 +46,19 @@ export interface EditorState {
   color: number;
   canUndo: boolean;
   canRedo: boolean;
+  /** Importando uma imagem de base: o desenho mostra o resultado até usar ou cancelar. */
+  importing: ImportState | null;
+}
+
+interface ImportSession {
+  image: RgbaImage;
+  background: [number, number, number];
+  tolerance: number;
+  indices: Uint8Array;
+  placement: Placement | null;
+  mirrored: boolean;
+  /** Desenho de antes da importação, para cancelar ou desfazer. */
+  before: Sprite;
 }
 
 const DRAFT_KEY = 'inquilinos:editor:rascunho';
@@ -55,9 +88,17 @@ export class EditorController {
   private strokeBefore: Sprite | null = null;
   private strokeChanged = false;
   private lastPixel: Point | null = null;
+  private importSession: ImportSession | null = null;
 
   constructor(sprite: Sprite) {
-    this.state = { sprite, tool: 'pencil', color: 1, canUndo: false, canRedo: false };
+    this.state = {
+      sprite,
+      tool: 'pencil',
+      color: 1,
+      canUndo: false,
+      canRedo: false,
+      importing: null,
+    };
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -84,7 +125,8 @@ export class EditorController {
         onPan: (dx, dy) => this.moveCamera(panCamera(view.getCamera(), dx, dy)),
         onZoom: (center, factor) => this.zoom(center, factor),
       },
-      () => this.state.tool === 'hand',
+      // Na importação, um dedo só arrasta: não dá para desenhar por cima do ajuste.
+      () => this.state.tool === 'hand' || this.state.importing !== null,
     );
     const unbind = bindPointerEvents(host, tracker, (center, factor) => this.zoom(center, factor));
 
@@ -117,11 +159,13 @@ export class EditorController {
   }
 
   undo(): void {
+    this.finishImport(false);
     const previous = this.history.undo(this.state.sprite);
     if (previous) this.replaceSprite(previous);
   }
 
   redo(): void {
+    this.finishImport(false);
     const next = this.history.redo(this.state.sprite);
     if (next) this.replaceSprite(next);
   }
@@ -133,12 +177,14 @@ export class EditorController {
   }
 
   resize(footprint: Footprint, height: number): void {
+    this.finishImport(false);
     this.history.push(this.state.sprite);
     this.replaceSprite(resizeSprite(this.state.sprite, footprint, height), true);
   }
 
   /** Começa um móvel vazio (dá para desfazer). */
   newSprite(): void {
+    this.finishImport(false);
     const { name, footprint, height } = this.state.sprite;
     this.history.push(this.state.sprite);
     this.replaceSprite(createSprite(name, footprint, height), true);
@@ -147,8 +193,114 @@ export class EditorController {
   /** Abre um arquivo de móvel (dá para desfazer). Lança erro se for inválido. */
   open(data: unknown): void {
     const sprite = spriteFromFile(data);
+    this.finishImport(false);
     this.history.push(this.state.sprite);
     this.replaceSprite(sprite, true);
+  }
+
+  /** Começa a importar uma imagem de base, já encaixada no piso. */
+  startImport(image: RgbaImage): void {
+    if (this.importSession) this.finishImport(false);
+    const background = detectBackground(image);
+    const tolerance = 5;
+    const indices = quantizeImage(image, background, tolerance);
+    const bounds = foregroundBounds(indices, image.width);
+    this.importSession = {
+      image,
+      background,
+      tolerance,
+      indices,
+      placement: bounds ? fitPlacement(bounds, this.state.sprite) : null,
+      mirrored: false,
+      before: cloneSprite(this.state.sprite),
+    };
+    this.applyImport();
+  }
+
+  /** Aumenta ou diminui a imagem mantendo a base no lugar. */
+  scaleImport(factor: number): void {
+    const session = this.importSession;
+    if (!session?.placement) return;
+    session.placement = scalePlacement(session.placement, factor, this.state.sprite);
+    this.applyImport();
+  }
+
+  /** Move a imagem em pixels do móvel (na tela, também quando espelhada). */
+  moveImport(dx: number, dy: number): void {
+    const session = this.importSession;
+    if (!session?.placement) return;
+    session.placement = {
+      ...session.placement,
+      x: session.placement.x + (session.mirrored ? -dx : dx),
+      y: session.placement.y + dy,
+    };
+    this.applyImport();
+  }
+
+  /** Vira a imagem para o outro lado (a IA pode desenhar o móvel espelhado). */
+  mirrorImport(): void {
+    const session = this.importSession;
+    if (!session) return;
+    session.mirrored = !session.mirrored;
+    this.applyImport();
+  }
+
+  /** Muda quanto do fundo é apagado. */
+  setImportTolerance(tolerance: number): void {
+    const session = this.importSession;
+    if (!session) return;
+    session.tolerance = Math.min(Math.max(tolerance, 0), MAX_TOLERANCE);
+    session.indices = quantizeImage(session.image, session.background, session.tolerance);
+    if (!session.placement) this.refitImport();
+    else this.applyImport();
+  }
+
+  /** Volta ao encaixe automático (largura do piso, base no pé). */
+  refitImport(): void {
+    const session = this.importSession;
+    if (!session) return;
+    const bounds = foregroundBounds(session.indices, session.image.width);
+    session.placement = bounds ? fitPlacement(bounds, session.before) : null;
+    this.applyImport();
+  }
+
+  /** Usa a imagem como desenho (dá para desfazer) ou cancela e volta ao desenho de antes. */
+  finishImport(apply: boolean): void {
+    const session = this.importSession;
+    if (!session) return;
+    this.importSession = null;
+    if (apply && session.placement) {
+      this.history.push(session.before);
+      this.update({ importing: null });
+      this.saveDraft();
+    } else {
+      this.state.sprite.pixels.set(session.before.pixels);
+      this.view?.setSprite(this.state.sprite);
+      this.update({ importing: null });
+    }
+  }
+
+  private applyImport(): void {
+    const session = this.importSession;
+    if (!session) return;
+    const result = session.placement
+      ? resample(
+          session.indices,
+          session.image.width,
+          session.placement,
+          session.before,
+          session.mirrored,
+        )
+      : null;
+    this.state.sprite.pixels.set(result ? result.pixels : session.before.pixels);
+    this.view?.setSprite(this.state.sprite);
+    this.update({
+      importing: {
+        tolerance: session.tolerance,
+        found: session.placement !== null,
+        mirrored: session.mirrored,
+      },
+    });
   }
 
   exportJson(): string {
