@@ -59,6 +59,6 @@ docs/
 
 - Worker `jogo-inquilinos` com integração Git da Cloudflare (Workers Builds): produção na `main`, preview em cada branch e PR. Sem token guardado na sessão.
 - O Worker só serve os arquivos de `apps/client/dist` (configuração em `wrangler.jsonc`, na raiz). Pedidos de arquivos estáticos não contam no limite de requisições do plano grátis.
-- No painel: comando de build `npm run build`, comando de deploy `npx wrangler deploy`, diretório raiz `/`. A versão do Node vem do arquivo `.node-version`.
+- No painel: comando de build `npm run build`, comando de deploy `npx wrangler deploy`, diretório raiz `/`. Nas outras branches o painel roda `npx wrangler preview`, que exige o bloco `previews` no `wrangler.jsonc` (pode ficar vazio). A versão do Node vem do arquivo `.node-version`.
 - O nome em `wrangler.jsonc` tem que ser igual ao nome do Worker no painel.
 - Na fase 3, o servidor (Durable Objects) entra num Worker próprio em `apps/server`.

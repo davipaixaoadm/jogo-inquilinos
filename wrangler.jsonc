@@ -8,4 +8,6 @@
     "directory": "./apps/client/dist",
     "not_found_handling": "single-page-application",
   },
+  // Exigido pelo `wrangler preview`, que gera o preview de cada branch. Pode ficar vazio.
+  "previews": {},
 }
