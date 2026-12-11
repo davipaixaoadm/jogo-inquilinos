@@ -61,4 +61,5 @@ docs/
 - O Worker só serve os arquivos de `apps/client/dist` (configuração em `wrangler.jsonc`, na raiz). Pedidos de arquivos estáticos não contam no limite de requisições do plano grátis.
 - No painel: comando de build `npm run build`, comando de deploy `npx wrangler deploy`, diretório raiz `/`. Nas outras branches o painel roda `npx wrangler preview`, que exige o bloco `previews` no `wrangler.jsonc` (pode ficar vazio). A versão do Node vem do arquivo `.node-version`.
 - O nome em `wrangler.jsonc` tem que ser igual ao nome do Worker no painel.
+- Os links `*.workers.dev` dependem de `workers_dev` e `preview_urls` no `wrangler.jsonc`. Essas opções só passam a valer depois de um deploy da `main`.
 - Na fase 3, o servidor (Durable Objects) entra num Worker próprio em `apps/server`.
