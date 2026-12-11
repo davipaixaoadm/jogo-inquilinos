@@ -1,4 +1,4 @@
-import { createRoom } from '@inquilinos/shared';
+import { createRoom, FINISH_TYPES } from '@inquilinos/shared';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_FLOOR,
@@ -9,7 +9,7 @@ import {
   WALL_ART_HEIGHT,
   type SurfaceArt,
 } from '../surfaces/art';
-import { floorSurface, roomSurfaces, tileHash, wallSurface } from './surfaces';
+import { floorSurface, roomSurfaces, tileHash, variantIndex, wallSurface } from './surfaces';
 
 const room = createRoom(6, 8);
 
@@ -17,6 +17,7 @@ const room = createRoom(6, 8);
 function plain(kind: 'floor' | 'wall', color: number, width = 32): SurfaceArt {
   const height = kind === 'floor' ? 16 : WALL_ART_HEIGHT;
   return {
+    period: 1,
     name: `cor-${color}`,
     kind,
     width,
@@ -46,6 +47,24 @@ describe('piso montado', () => {
     const j = (80 - origin.y) / 2;
     expect(bitmap.pixels[j * bitmap.width + i]).toBe(7);
     expect(painted(bitmap.pixels.map((c) => (c === 7 ? 1 : 0)))).toBe(256);
+  });
+
+  it('com período, cada tile usa a parte do desenho da posição dele no bloco', () => {
+    // Bloco de 2 × 2 tiles: variações 1 a 4, da esquerda para a direita, de cima para baixo.
+    const block: SurfaceArt = {
+      ...plain('floor', 0),
+      period: 2,
+      variants: [1, 2, 3, 4].map((c) => new Uint8Array(32 * 16).fill(c)),
+    };
+    expect(variantIndex(block, 0, 0)).toBe(0);
+    expect(variantIndex(block, 3, 0)).toBe(1);
+    expect(variantIndex(block, 2, 5)).toBe(2);
+    expect(variantIndex(block, -1, -1)).toBe(3);
+    const { bitmap, origin } = floorSurface(room, () => block);
+    // Centro do tile (3, 3): mundo ((3 - 3) × 32, (3 + 3) × 16).
+    const i = (0 - origin.x) / 2;
+    const j = (96 - origin.y) / 2;
+    expect(bitmap.pixels[j * bitmap.width + i]).toBe(4);
   });
 
   it('a variação sai da posição: sempre a mesma no mesmo tile', () => {
@@ -94,6 +113,12 @@ describe('texturas', () => {
     }
   });
 
+  it('cada piso da reforma tem a textura dele', () => {
+    const floors = Object.values(FINISH_TYPES).filter((t) => t.kind === 'piso');
+    expect(floors).toHaveLength(10);
+    for (const { id } of floors) expect(surfaceArt(id).kind).toBe('floor');
+  });
+
   it('recusa arquivo com tamanho errado ou pixel vazio', () => {
     const file = {
       format: 'inquilinos-superficie',
@@ -111,5 +136,6 @@ describe('texturas', () => {
       'vazio',
     );
     expect(() => surfaceFromFile({ ...file, kind: 'wall', height: 16 })).toThrow('36 px');
+    expect(() => surfaceFromFile({ ...file, period: 2 })).toThrow('4 variações');
   });
 });

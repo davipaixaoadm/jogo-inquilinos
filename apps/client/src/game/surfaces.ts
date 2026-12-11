@@ -40,6 +40,13 @@ export function tileHash(x: number, y: number): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+/** Qual variação da textura vai no tile: a do bloco, se tem período; senão, a sorteada. */
+export function variantIndex(art: SurfaceArt, x: number, y: number): number {
+  const p = art.period;
+  if (p > 1) return (((x % p) + p) % p) + p * (((y % p) + p) % p);
+  return tileHash(x, y) % art.variants.length;
+}
+
 function bitmap(width: number, rows: number): Bitmap {
   return { width, rows, pixels: new Uint8Array(width * rows) };
 }
@@ -59,7 +66,7 @@ export function floorSurface(room: Room, floor: SurfaceChoice['floor']): RoomSur
       const y = Math.floor((ay / HALF_H - ax / HALF_W) / 2 + 0.5);
       if (x < 0 || y < 0 || x >= room.width || y >= room.depth) continue;
       const art = floor({ x, y });
-      const variant = art.variants[tileHash(x, y) % art.variants.length]!;
+      const variant = art.variants[variantIndex(art, x, y)]!;
       // Pixel dentro do retângulo do tile (o topo do losango fica no meio de cima).
       const lx = Math.floor(ax - ((x - y) * HALF_W - HALF_W));
       const ly = Math.floor(ay - ((x + y) * HALF_H - HALF_H));

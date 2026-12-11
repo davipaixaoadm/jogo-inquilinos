@@ -20,6 +20,12 @@ export interface SurfaceArt {
   height: number;
   /** Cores da paleta, linha por linha (`width` × `height`), uma por variação. */
   variants: Uint8Array[];
+  /**
+   * Piso com desenho que passa de um tile para o outro: as variações são um
+   * bloco de `period` × `period` tiles, e cada tile usa a da posição dele no
+   * bloco. Sem período (1), a variação é sorteada pela posição.
+   */
+  period: number;
 }
 
 /** Altura da parede na arte (px), a mesma dos itens de parede. */
@@ -35,6 +41,7 @@ interface SurfaceFile {
   palette: string;
   width: number;
   height: number;
+  period?: number;
   variants: unknown[][];
 }
 
@@ -64,6 +71,15 @@ export function surfaceFromFile(data: unknown): SurfaceArt {
   if (!Array.isArray(file.variants) || file.variants.length === 0) {
     throw new Error(`${name} não tem desenho.`);
   }
+  const period = file.period ?? 1;
+  if (!Number.isInteger(period) || period < 1 || (period > 1 && kind !== 'floor')) {
+    throw new Error(`Período inválido em ${name}.`);
+  }
+  if (period > 1 && file.variants.length !== period * period) {
+    throw new Error(
+      `${name} precisa de ${period * period} variações (bloco de ${period}×${period}).`,
+    );
+  }
   const variants = file.variants.map((rows, i) => {
     if (!Array.isArray(rows) || rows.length !== height) {
       throw new Error(`Número de linhas errado em ${name}.`);
@@ -72,7 +88,7 @@ export function surfaceFromFile(data: unknown): SurfaceArt {
     if (pixels.includes(0)) throw new Error(`${name} tem pixel vazio: piso e parede são cheios.`);
     return pixels;
   });
-  return { name, kind, width: width!, height: height!, variants };
+  return { name, kind, width: width!, height: height!, variants, period };
 }
 
 const files = import.meta.glob<unknown>('./*.json', { eager: true, import: 'default' });

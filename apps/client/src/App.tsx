@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { startGame, type Game } from './game/controller';
 import { createPixiView } from './game/engines/pixi';
 import { InventorySheet } from './ui/InventorySheet';
+import { RenovationBar } from './ui/RenovationBar';
 import { ShopSheet } from './ui/ShopSheet';
 import { StarRating } from './ui/StarRating';
 
@@ -75,11 +76,11 @@ function Money({ game }: { game: Game }) {
   );
 }
 
-/** Barra de baixo: normal (loja, inventário) ou mexendo num móvel. */
+/** Barra de baixo: normal (loja, inventário, reforma), mexendo num móvel ou na reforma. */
 function GameControls({ game }: { game: Game }) {
   const state = useSyncExternalStore(game.subscribe, game.getState);
   const [sheet, setSheet] = useState<'loja' | 'inventario' | null>(null);
-  const { selected, inventory, money, message } = state;
+  const { selected, inventory, money, message, renovation } = state;
 
   return (
     <>
@@ -89,7 +90,9 @@ function GameControls({ game }: { game: Game }) {
         </p>
       )}
 
-      {selected ? (
+      {renovation ? (
+        <RenovationBar game={game} renovation={renovation} money={money} />
+      ) : selected ? (
         <footer className="bottombar" aria-label={`Mexendo: ${selected.type.name}`}>
           <p className="hint">
             <StarRating stars={selected.type.stars} /> {selected.type.name} ·{' '}
@@ -114,8 +117,16 @@ function GameControls({ game }: { game: Game }) {
             <button type="button" onClick={() => setSheet('loja')}>
               Loja
             </button>
-            <button type="button" onClick={() => setSheet('inventario')}>
-              Inventário ({inventory.length})
+            <button
+              type="button"
+              aria-label={`Inventário (${inventory.length})`}
+              onClick={() => setSheet('inventario')}
+            >
+              Inventário
+              {inventory.length > 0 && <span className="badge">{inventory.length}</span>}
+            </button>
+            <button type="button" onClick={game.startRenovation}>
+              Reforma
             </button>
           </div>
         </footer>

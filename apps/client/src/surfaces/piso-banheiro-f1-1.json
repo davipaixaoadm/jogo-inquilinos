@@ -1,0 +1,47 @@
+{
+  "format": "inquilinos-superficie",
+  "version": 1,
+  "name": "piso-banheiro-f1-1",
+  "kind": "floor",
+  "palette": "provisoria",
+  "width": 32,
+  "height": 16,
+  "variants": [
+    [
+      "5555ss555555555ss554555555ss5555",
+      "55ss55ss55555ss55ss55555ss55ss55",
+      "ss555555ss5ss555555ss5ss555555ss",
+      "ss5555555sss55455555sss5555555ss",
+      "55ss555ss555ss5555ss555ss555ss55",
+      "5555sss5555555ssss5555555sss5555",
+      "555ss5ss555555ssss555555ss4ss555",
+      "5ss55555ss55ss5555ss55ss55555ss5",
+      "s555545555ss55555555ss555555555s",
+      "5ss55555ss55ss5555ss55ss55555ss5",
+      "555ss5ss555555ssss555555ss5ss555",
+      "5555sss5555555ssss5555555sss5555",
+      "55ss555ss555ss5555ss555ss555ss55",
+      "ss5555555sss55555555sss5555555ss",
+      "ss555555ss5ss555555ss5ss555555ss",
+      "55ss55ss55455ss55ss55555ss55ss55"
+    ],
+    [
+      "5555ss555555545ss554555555ss5555",
+      "55ss55ss55555ss55ss55555ss55ss55",
+      "ss555555ss5ss555555ss5ss555555ss",
+      "ss5555545sss55555555sss5555555ss",
+      "55ss555ss555ss5555ss555ss555ss55",
+      "5555sss5555555ssss5554555sss5555",
+      "555ss5ss555555ssss555555ss5ss555",
+      "5ss55554ss55ss5555ss55ss55545ss5",
+      "s555555555ss55545555ss555555555s",
+      "5ss55555ss55ss5555ss55ss55555ss5",
+      "555ss5ss555555ssss555555ss5ss555",
+      "5554sss5555545ssss5555555sss5555",
+      "55ss455ss555ss5555ss555ss555ss55",
+      "ss5555555sss55555555sss5455555ss",
+      "ss555555ss5ss555555ss5ss555555ss",
+      "55ss55ss55555ss55ss55555ss55ss55"
+    ]
+  ]
+}

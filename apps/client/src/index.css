@@ -134,6 +134,25 @@ body,
   cursor: pointer;
 }
 
+/* Contagem no canto do botão (o inventário), sem ocupar a largura do texto. */
+.actions > * {
+  position: relative;
+}
+
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #4f7cff;
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+
 .actions > .primary,
 .item-actions .primary,
 .filter-actions .primary,
@@ -488,4 +507,75 @@ body,
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Reforma: tipo de piso e orçamento numa linha, amostras embaixo. */
+.renovation-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.budget {
+  margin: 0;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.budget-cost {
+  font-weight: 700;
+  color: #e8b84a;
+}
+
+.budget-cost.over {
+  color: #ff8a7a;
+}
+
+.budget-removed {
+  opacity: 0.7;
+}
+
+.finish-list {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.finish {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 104px;
+  padding: 6px 4px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #2a3347;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.finish[aria-pressed='true'] {
+  border-color: #4f7cff;
+  background: #33416a;
+}
+
+.finish-photo {
+  image-rendering: pixelated;
+}
+
+.finish-name {
+  font-weight: 600;
+}
+
+.finish-price {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
 }
