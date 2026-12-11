@@ -1,8 +1,8 @@
 import { Application, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Tile } from '@inquilinos/shared';
 import { spriteRgba, type Sprite as Art } from '../../art/sprite';
-import { tileToWorld, type Point } from '../iso';
-import { AVATAR, BACKGROUND, MARKER, markerPolygon, roomPolygons } from '../shapes';
+import { tileCorners, tileToWorld, type Point } from '../iso';
+import { AVATAR, BACKGROUND, HIGHLIGHT, MARKER, markerPolygon, roomPolygons } from '../shapes';
 import { AVATAR_ID, type CreateView, type SceneView } from './types';
 
 const flatten = (points: Point[]) => points.flatMap((p) => [p.x, p.y]);
@@ -60,7 +60,8 @@ export const createPixiView: CreateView = async (options) => {
   // Móveis e avatar na mesma camada, na ordem que o jogo mandar (zIndex).
   const objects = new Container({ sortableChildren: true });
   objects.addChild(avatar);
-  root.addChild(floor, marker, objects);
+  const highlight = new Graphics();
+  root.addChild(floor, highlight, marker, objects);
 
   const textures = new Map<Art, Texture>();
   const textureOf = (art: Art) => {
@@ -93,14 +94,26 @@ export const createPixiView: CreateView = async (options) => {
         marker.position.set(world.x, world.y);
       }
     },
+    setHighlight: (tiles, kind) => {
+      highlight.clear();
+      const style = HIGHLIGHT[kind];
+      for (const tile of tiles) {
+        highlight
+          .poly(flatten(tileCorners(tile)))
+          .fill({ color: style.fill, alpha: style.alpha })
+          .stroke({ width: 2, color: style.stroke });
+      }
+    },
     setFurniture: (items) => {
       for (const [id, child] of byId) {
         if (id === AVATAR_ID) continue;
         child.destroy();
         byId.delete(id);
       }
-      for (const { id, art, rect } of items) {
+      for (const { id, art, rect, alpha = 1, tint = 0xffffff } of items) {
         const sprite = new Sprite(textureOf(art));
+        sprite.alpha = alpha;
+        sprite.tint = tint;
         const scale = rect.width / art.width;
         // Espelhada, a imagem cresce para a esquerda a partir da posição.
         sprite.scale.set(rect.mirrored ? -scale : scale, scale);

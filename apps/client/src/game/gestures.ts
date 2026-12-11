@@ -2,6 +2,7 @@ import type { Point } from './iso';
 
 const TAP_MAX_DISTANCE = 10;
 const TAP_MAX_DURATION_MS = 600;
+export const LONG_PRESS_MS = 450;
 
 export interface GestureHandlers {
   /** Toque curto com um dedo, sem arrastar. */
@@ -10,6 +11,16 @@ export interface GestureHandlers {
   onPan(dx: number, dy: number): void;
   /** Pinça ou roda do mouse: multiplica o zoom por `factor` em torno de `center`. */
   onZoom(center: Point, factor: number): void;
+  /**
+   * Um dedo encostou. Devolve true para arrastar um objeto (o móvel selecionado)
+   * em vez da câmera: o movimento vai para `onDrag`.
+   */
+  onPress?(point: Point): boolean;
+  /** Um dedo ficou parado por `LONG_PRESS_MS`. Devolve true para passar a arrastar um objeto. */
+  onLongPress?(point: Point): boolean;
+  onDrag?(point: Point): void;
+  /** Soltou o objeto. `null` se o arrastar foi interrompido (o navegador cancelou). */
+  onDragEnd?(point: Point | null): void;
 }
 
 interface Tracked {
@@ -27,14 +38,26 @@ export class GestureTracker implements PointerTarget {
   /** Já virou arrastar ou pinça: soltar não conta como toque. */
   private gestureStarted = false;
   private pinch: { distance: number; center: Point } | null = null;
+  /** Dedo que está arrastando um objeto. Os outros dedos são ignorados até soltar. */
+  private dragId: number | null = null;
+  private longPressTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly handlers: GestureHandlers) {}
 
   down(id: number, point: Point, time: number): void {
     this.pointers.set(id, { start: point, last: point, startTime: time });
+    if (this.dragId !== null) return;
     if (this.pointers.size === 1) {
       this.gestureStarted = false;
+      if (this.handlers.onPress?.(point)) {
+        this.startDrag(id);
+        return;
+      }
+      if (this.handlers.onLongPress) {
+        this.longPressTimer = setTimeout(() => this.longPress(id), LONG_PRESS_MS);
+      }
     } else {
+      this.clearLongPress();
       this.gestureStarted = true;
       this.pinch = this.measurePinch();
     }
@@ -44,10 +67,18 @@ export class GestureTracker implements PointerTarget {
     const pointer = this.pointers.get(id);
     if (!pointer) return;
 
+    if (this.dragId !== null) {
+      pointer.last = point;
+      if (id === this.dragId) this.handlers.onDrag?.(point);
+      return;
+    }
+
     if (this.pointers.size === 1) {
       if (!this.gestureStarted) {
+        pointer.last = point;
         if (distance(point, pointer.start) <= TAP_MAX_DISTANCE) return;
         // Começa a arrastar a partir de onde o dedo encostou: o chão acompanha o dedo.
+        this.clearLongPress();
         this.gestureStarted = true;
         pointer.last = pointer.start;
       }
@@ -71,6 +102,13 @@ export class GestureTracker implements PointerTarget {
     const pointer = this.pointers.get(id);
     if (!pointer) return;
     this.pointers.delete(id);
+    this.clearLongPress();
+    if (id === this.dragId) {
+      this.dragId = null;
+      this.handlers.onDragEnd?.(point);
+      this.afterRelease();
+      return;
+    }
     const isTap =
       !this.gestureStarted &&
       this.pointers.size === 0 &&
@@ -82,7 +120,36 @@ export class GestureTracker implements PointerTarget {
 
   cancel(id: number): void {
     this.pointers.delete(id);
+    this.clearLongPress();
+    if (id === this.dragId) {
+      this.dragId = null;
+      this.handlers.onDragEnd?.(null);
+    }
     this.afterRelease();
+  }
+
+  /** Para o temporizador do toque longo (ao desmontar). */
+  dispose(): void {
+    this.clearLongPress();
+  }
+
+  private longPress(id: number): void {
+    this.longPressTimer = null;
+    const pointer = this.pointers.get(id);
+    if (!pointer || this.pointers.size !== 1 || this.gestureStarted) return;
+    if (this.handlers.onLongPress?.(pointer.last)) this.startDrag(id);
+  }
+
+  private startDrag(id: number): void {
+    this.dragId = id;
+    // Soltar depois não conta como toque.
+    this.gestureStarted = true;
+  }
+
+  private clearLongPress(): void {
+    if (this.longPressTimer === null) return;
+    clearTimeout(this.longPressTimer);
+    this.longPressTimer = null;
   }
 
   private afterRelease(): void {
@@ -158,7 +225,15 @@ export function bindPointerEvents(
   };
 }
 
-/** Gestos do jogo: toque anda, um dedo arrasta a câmera, dois dedos fazem pinça. */
+/**
+ * Gestos do jogo: toque anda, um dedo arrasta a câmera, dois dedos fazem pinça,
+ * toque longo pega um móvel.
+ */
 export function listenGestures(element: HTMLElement, handlers: GestureHandlers): () => void {
-  return bindPointerEvents(element, new GestureTracker(handlers), handlers.onZoom);
+  const tracker = new GestureTracker(handlers);
+  const unbind = bindPointerEvents(element, tracker, handlers.onZoom);
+  return () => {
+    unbind();
+    tracker.dispose();
+  };
 }

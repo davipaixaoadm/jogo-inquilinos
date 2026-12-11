@@ -1,10 +1,17 @@
 import {
+  canPlace,
   createRoom,
+  findFreeSpot,
   findPath,
+  furnitureType,
   isInsideRoom,
   occupiedTiles,
+  putFurniture,
   sameTile,
+  storeFurniture,
   type PlacedFurniture,
+  type Room,
+  type RoomLayout,
   type Tile,
 } from '@inquilinos/shared';
 import { furnitureArt } from '../furniture/art';
@@ -18,60 +25,219 @@ import {
   type Camera,
 } from './camera';
 import { depthOrder } from './depth';
-import { avatarBox, furnitureBox, furnitureRect } from './furniture';
+import { avatarBox, furnitureBox, furnitureRect, hitFurniture } from './furniture';
 import { listenGestures } from './gestures';
-import { tileToWorld, worldToTile } from './iso';
+import { tileToWorld, worldToTile, type Point } from './iso';
+import { loadLayout, saveLayout } from './layoutStorage';
 import { Walker } from './walker';
-import { AVATAR_ID, type CreateView, type SceneView } from './engines/types';
+import { AVATAR_ID, type CreateView, type FurnitureSprite, type SceneView } from './engines/types';
 
 export interface GameStats {
   fps: number;
 }
 
+/** O que a interface (React) mostra. */
+export interface GameUiState {
+  /** Móveis guardados, para colocar na sala. */
+  stored: { id: string; name: string }[];
+  /** Móvel selecionado para mexer. */
+  selected: { id: string; name: string } | null;
+  /** Aviso curto; some sozinho. */
+  message: string | null;
+}
+
+/** Jogo rodando: estado para a interface e ações dos botões. */
+export interface Game {
+  getState(): GameUiState;
+  subscribe(listener: () => void): () => void;
+  /** Põe na sala um móvel guardado, no lugar livre mais perto do meio, já selecionado. */
+  placeStored(id: string): void;
+  rotateSelected(): void;
+  storeSelected(): void;
+  deselect(): void;
+  destroy(): void;
+}
+
 /** Kitnet: 6 tiles no eixo x e 8 no eixo y (ver docs/GDD.md). */
 const KITNET_WIDTH = 6;
 const KITNET_DEPTH = 8;
+const AVATAR_START: Tile = { x: 1, y: 1 };
+const MESSAGE_MS = 2500;
+/** Opacidade do móvel enquanto é arrastado, para ver o piso embaixo. */
+const DRAG_ALPHA = 0.6;
+/** Avermelha o móvel arrastado quando o lugar não serve. */
+const INVALID_TINT = 0xff8080;
+
+const tileKey = (tile: Tile) => `${tile.x},${tile.y}`;
+
+/** Tile livre mais perto de `wanted` (o layout salvo pode ter um móvel onde o avatar começa). */
+function nearestWalkable(room: Room, wanted: Tile, isWalkable: (tile: Tile) => boolean): Tile {
+  let best = wanted;
+  let bestDistance = Infinity;
+  for (let y = 0; y < room.depth; y++) {
+    for (let x = 0; x < room.width; x++) {
+      const distance = (x - wanted.x) ** 2 + (y - wanted.y) ** 2;
+      if (distance < bestDistance && isWalkable({ x, y })) {
+        best = { x, y };
+        bestDistance = distance;
+      }
+    }
+  }
+  return best;
+}
+
+/** Móvel selecionado. `preview` é onde ele aparece agora (muda enquanto arrasta). */
+interface Selection {
+  id: string;
+  preview: PlacedFurniture;
+  /** Arrastando: distância do dedo até o centro do tile de trás, em px de mundo. */
+  grab: Point | null;
+  /** O lugar do `preview` é válido. */
+  valid: boolean;
+}
 
 /**
- * Móveis de teste: uma cama como foi desenhada (cabeceira na parede da direita)
- * e outra girada (na parede da esquerda). Ficam fixos até dar para colocar,
- * mover e guardar pelo toque.
- */
-const TEST_FURNITURE: readonly PlacedFurniture[] = [
-  { id: 'cama-1', type: 'cama', x: 4, y: 0, direction: 0 },
-  { id: 'cama-2', type: 'cama', x: 0, y: 5, direction: 1 },
-];
-
-/**
- * Kitnet: tocar no piso para andar (desviando dos móveis),
- * arrastar para mover a câmera, pinça para zoom.
- * Devolve a função que desmonta o jogo.
+ * Kitnet: tocar no piso para andar (desviando dos móveis), arrastar para
+ * mover a câmera, pinça para zoom. Toque longo num móvel seleciona e arrasta;
+ * com ele selecionado, dá para girar e guardar pelos botões.
  */
 export async function startGame(
   host: HTMLElement,
   createView: CreateView,
   onStats?: (stats: GameStats) => void,
-): Promise<() => void> {
+): Promise<Game> {
   const room = createRoom(KITNET_WIDTH, KITNET_DEPTH);
-  const furniture = TEST_FURNITURE;
-  const blocked = new Set(furniture.flatMap(occupiedTiles).map((t) => `${t.x},${t.y}`));
-  const furnitureBoxes = furniture.map(furnitureBox);
-  const depthIds = [...furniture.map((f) => f.id), AVATAR_ID];
-  let lastOrder = '';
-  /** Reordena móveis e avatar quando o avatar anda (só manda se mudar). */
-  const updateDepth = () => {
-    const boxes = [...furnitureBoxes, avatarBox(walker.position)];
-    const order = depthOrder(boxes).map((i) => depthIds[i]!);
-    const key = order.join(',');
-    if (key === lastOrder) return;
-    lastOrder = key;
-    view?.setDepthOrder(order);
+  let layout = loadLayout(room);
+  let blocked = new Set<string>();
+  const updateBlocked = () => {
+    blocked = new Set(layout.placed.flatMap(occupiedTiles).map(tileKey));
   };
-  const isWalkable = (tile: Tile) =>
-    isInsideRoom(room, tile) && !blocked.has(`${tile.x},${tile.y}`);
-  const walker = new Walker({ x: 1, y: 1 });
+  updateBlocked();
+  const isWalkable = (tile: Tile) => isInsideRoom(room, tile) && !blocked.has(tileKey(tile));
+  const walker = new Walker(nearestWalkable(room, AVATAR_START, isWalkable));
   let marker: Tile | null = null;
   let view: SceneView | null = null;
+  let selection: Selection | null = null;
+
+  // Estado da interface.
+  let message: string | null = null;
+  let messageTimer: ReturnType<typeof setTimeout> | null = null;
+  const listeners = new Set<() => void>();
+  const buildUiState = (): GameUiState => ({
+    stored: layout.stored.map((s) => ({ id: s.id, name: furnitureType(s.type).name })),
+    selected: selection
+      ? { id: selection.id, name: furnitureType(selection.preview.type).name }
+      : null,
+    message,
+  });
+  let uiState = buildUiState();
+  const emit = () => {
+    uiState = buildUiState();
+    for (const listener of listeners) listener();
+  };
+  const showMessage = (text: string) => {
+    message = text;
+    emit();
+    if (messageTimer) clearTimeout(messageTimer);
+    messageTimer = setTimeout(() => {
+      message = null;
+      messageTimer = null;
+      emit();
+    }, MESSAGE_MS);
+  };
+
+  // Desenho dos móveis e ordem com o avatar.
+  let sprites: FurnitureSprite[] = [];
+  let depthIds: string[] = [];
+  let furnitureBoxes: ReturnType<typeof furnitureBox>[] = [];
+  let lastOrder: string[] = [];
+  /** Reordena móveis e avatar (só manda para o motor se mudar). */
+  const updateDepth = (force = false) => {
+    const boxes = [...furnitureBoxes, avatarBox(walker.position)];
+    const order = depthOrder(boxes).map((i) => depthIds[i]!);
+    if (!force && order.join(',') === lastOrder.join(',')) return;
+    lastOrder = order;
+    view?.setDepthOrder(order);
+  };
+  const shownFurniture = () =>
+    layout.placed.map((p) => (selection?.id === p.id ? selection.preview : p));
+  const render = () => {
+    const shown = shownFurniture();
+    sprites = shown.map((placed) => {
+      const art = furnitureArt(placed.type);
+      const dragging = selection?.id === placed.id && selection.grab !== null;
+      return {
+        id: placed.id,
+        art,
+        rect: furnitureRect(placed, art),
+        alpha: dragging ? DRAG_ALPHA : 1,
+        tint: dragging && !selection?.valid ? INVALID_TINT : undefined,
+      };
+    });
+    furnitureBoxes = shown.map(furnitureBox);
+    depthIds = [...shown.map((p) => p.id), AVATAR_ID];
+    view?.setFurniture(sprites);
+    updateDepth(true);
+    if (!selection) {
+      view?.setHighlight([], 'selected');
+    } else {
+      const kind = selection.grab === null ? 'selected' : selection.valid ? 'valid' : 'invalid';
+      view?.setHighlight(occupiedTiles(selection.preview), kind);
+    }
+  };
+
+  /** Móvel desenhado no ponto da tela (o da frente ganha). */
+  const hit = (point: Point): string | null => {
+    const byId = new Map(sprites.map((s) => [s.id, s]));
+    const frontToBack = [...lastOrder]
+      .reverse()
+      .flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+    return hitFurniture(screenToWorld(camera, point), frontToBack);
+  };
+
+  // Regras de onde o móvel pode ficar: as da sala (shared) e não em cima do avatar.
+  const avatarTiles = () => {
+    const { x, y } = walker.position;
+    return [{ x: Math.round(x), y: Math.round(y) }, walker.pathStart];
+  };
+  const isFreeOfAvatar = (tile: Tile) => !avatarTiles().some((t) => sameTile(t, tile));
+  const fits = (candidate: PlacedFurniture) =>
+    canPlace(room, layout.placed, candidate) && occupiedTiles(candidate).every(isFreeOfAvatar);
+
+  /** Grava a mudança e refaz o caminho do avatar se um móvel entrou na frente. */
+  const commit = (next: RoomLayout) => {
+    layout = next;
+    saveLayout(layout);
+    updateBlocked();
+    if (walker.isWalking) {
+      const path = findPath(walker.pathStart, walker.destination, isWalkable);
+      walker.follow(path ?? []);
+      if (!path) marker = null;
+    }
+  };
+  const placedNow = (id: string) => layout.placed.find((p) => p.id === id) ?? null;
+
+  const select = (id: string) => {
+    const placed = placedNow(id);
+    if (!placed) return;
+    selection = { id, preview: placed, grab: null, valid: true };
+    render();
+    emit();
+  };
+  const deselect = () => {
+    if (!selection) return;
+    selection = null;
+    render();
+    emit();
+  };
+  const startDrag = (point: Point) => {
+    if (!selection) return;
+    const world = screenToWorld(camera, point);
+    const anchor = tileToWorld(selection.preview);
+    selection.grab = { x: world.x - anchor.x, y: world.y - anchor.y };
+    selection.valid = true;
+    render();
+  };
 
   let width = host.clientWidth;
   let height = host.clientHeight;
@@ -106,17 +272,22 @@ export async function startGame(
   };
 
   view = await createView({ host, room, width, height, camera, onFrame });
-  view.setFurniture(
-    furniture.map((placed) => {
-      const art = furnitureArt(placed.type);
-      return { id: placed.id, art, rect: furnitureRect(placed, art) };
-    }),
-  );
   view.setAvatar(tileToWorld(walker.position));
-  updateDepth();
+  render();
 
   const stopGestures = listenGestures(host, {
     onTap: (point) => {
+      const id = hit(point);
+      if (selection) {
+        // Com um móvel selecionado, tocar fora dele termina; em outro, troca.
+        if (id && id !== selection.id) select(id);
+        else if (!id) deselect();
+        return;
+      }
+      if (id) {
+        showMessage('Toque e segure o móvel para mexer nele.');
+        return;
+      }
       const tile = worldToTile(screenToWorld(camera, point));
       if (sameTile(tile, walker.destination)) return;
       // Tile bloqueado, fora da sala ou sem caminho: o avatar não sai do lugar.
@@ -127,6 +298,44 @@ export async function startGame(
     },
     onPan: (dx, dy) => moveCamera(panCamera(camera, dx, dy)),
     onZoom: (center, factor) => moveCamera(zoomCameraAt(camera, center, factor, limits)),
+    onPress: (point) => {
+      // Encostar no móvel selecionado já arrasta, sem esperar o toque longo.
+      if (!selection || hit(point) !== selection.id) return false;
+      startDrag(point);
+      return true;
+    },
+    onLongPress: (point) => {
+      const id = hit(point);
+      if (!id) return false;
+      navigator.vibrate?.(15);
+      select(id);
+      startDrag(point);
+      return true;
+    },
+    onDrag: (point) => {
+      if (!selection?.grab) return;
+      const world = screenToWorld(camera, point);
+      const tile = worldToTile({ x: world.x - selection.grab.x, y: world.y - selection.grab.y });
+      if (sameTile(tile, selection.preview)) return;
+      selection.preview = { ...selection.preview, x: tile.x, y: tile.y };
+      selection.valid = fits(selection.preview);
+      render();
+    },
+    onDragEnd: (point) => {
+      if (!selection?.grab) return;
+      const current = placedNow(selection.id);
+      const { preview } = selection;
+      const moved = current !== null && !sameTile(current, preview);
+      if (point && moved) {
+        const next = fits(preview) ? putFurniture(room, layout, preview) : null;
+        if (next) commit(next);
+        else showMessage('Aí não cabe. O móvel voltou para onde estava.');
+      }
+      selection.grab = null;
+      selection.preview = placedNow(selection.id) ?? preview;
+      selection.valid = true;
+      render();
+    },
   });
 
   const resizeObserver = new ResizeObserver(() => {
@@ -157,10 +366,64 @@ export async function startGame(
   });
   resizeObserver.observe(host);
 
-  return () => {
-    resizeObserver.disconnect();
-    stopGestures();
-    view?.destroy();
-    view = null;
+  return {
+    getState: () => uiState,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    placeStored: (id) => {
+      const item = layout.stored.find((s) => s.id === id);
+      if (!item) return;
+      const center = { x: Math.floor(room.width / 2), y: Math.floor(room.depth / 2) };
+      for (const direction of [0, 1] as const) {
+        const spot = findFreeSpot(
+          room,
+          layout.placed,
+          { ...item, direction },
+          center,
+          isFreeOfAvatar,
+        );
+        const next = spot && putFurniture(room, layout, { id, ...spot, direction });
+        if (next) {
+          commit(next);
+          select(id);
+          return;
+        }
+      }
+      showMessage('Não tem espaço livre na sala.');
+    },
+    rotateSelected: () => {
+      if (!selection || selection.grab) return;
+      const current = placedNow(selection.id);
+      if (!current) return;
+      const rotated: PlacedFurniture = { ...current, direction: current.direction === 0 ? 1 : 0 };
+      const next = fits(rotated) ? putFurniture(room, layout, rotated) : null;
+      if (!next) {
+        showMessage('Girado não cabe aqui. Mova o móvel antes.');
+        return;
+      }
+      commit(next);
+      selection.preview = rotated;
+      render();
+    },
+    storeSelected: () => {
+      if (!selection || selection.grab) return;
+      const next = storeFurniture(layout, selection.id);
+      if (!next) return;
+      commit(next);
+      selection = null;
+      render();
+      emit();
+    },
+    deselect,
+    destroy: () => {
+      if (messageTimer) clearTimeout(messageTimer);
+      listeners.clear();
+      resizeObserver.disconnect();
+      stopGestures();
+      view?.destroy();
+      view = null;
+    },
   };
 }

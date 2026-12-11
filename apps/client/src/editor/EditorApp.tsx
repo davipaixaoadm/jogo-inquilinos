@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PALETTE } from '../art/palette';
 import { MAX_FOOTPRINT, MAX_HEIGHT, type Sprite } from '../art/sprite';
 import { renderPreview, renderSprite } from './canvasView';
 import type { EditorController, ImportState, Tool } from './controller';
 import { MAX_TOLERANCE, type RgbaImage } from './importImage';
+import { Sheet } from '../ui/Sheet';
 
 /** A altura anda de 4 em 4 px: ela só define a caixa-guia; o desenho pode ser mais baixo. */
 const HEIGHT_STEP = 4;
@@ -460,36 +461,6 @@ function Stepper(props: {
         >
           +
         </button>
-      </div>
-    </div>
-  );
-}
-
-function Sheet({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div
-        className="sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sheet-head">
-          <h2>{title}</h2>
-          <button type="button" className="ed-button" onClick={onClose}>
-            Fechar
-          </button>
-        </div>
-        {children}
       </div>
     </div>
   );

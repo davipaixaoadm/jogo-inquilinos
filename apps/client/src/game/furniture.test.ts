@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { furnitureArt } from '../furniture/art';
-import { furnitureRect } from './furniture';
+import { furnitureRect, hitFurniture } from './furniture';
 import { tileCorners } from './iso';
 
 describe('posição do móvel no mundo', () => {
@@ -26,5 +26,31 @@ describe('posição do móvel no mundo', () => {
     expect(rect.mirrored).toBe(true);
     expect(rect.x).toBe(left.x);
     expect(rect.x + rect.width).toBe(right.x);
+  });
+
+  it('o toque acerta o desenho, não o espaço vazio da imagem', () => {
+    const rect = furnitureRect({ id: 'a', type: 'cama', x: 4, y: 0, direction: 0 }, art);
+    const items = [{ id: 'a', art, rect }];
+    // Meio da coberta (o centro dos tiles do móvel, um pouco acima do piso).
+    const [, , bottom] = tileCorners({ x: 4, y: 1 });
+    expect(hitFurniture({ x: bottom.x, y: bottom.y - 30 }, items)).toBe('a');
+    // Canto de cima à esquerda da imagem é transparente.
+    expect(hitFurniture({ x: rect.x + 2, y: rect.y + 2 }, items)).toBeNull();
+    // Espelhada, o canto de cima à direita fica vazio e o meio continua acertando.
+    const flipped = furnitureRect({ id: 'b', type: 'cama', x: 4, y: 0, direction: 1 }, art);
+    const flippedItems = [{ id: 'b', art, rect: flipped }];
+    expect(
+      hitFurniture({ x: flipped.x + flipped.width - 2, y: flipped.y + 2 }, flippedItems),
+    ).toBeNull();
+  });
+
+  it('o da frente ganha', () => {
+    const rect = furnitureRect({ id: 'a', type: 'cama', x: 4, y: 0, direction: 0 }, art);
+    const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height - 20 };
+    const items = [
+      { id: 'frente', art, rect },
+      { id: 'tras', art, rect },
+    ];
+    expect(hitFurniture(point, items)).toBe('frente');
   });
 });

@@ -1,5 +1,5 @@
 import { placedFootprint, type PlacedFurniture } from '@inquilinos/shared';
-import { ART_TILE_HEIGHT, ART_TILE_WIDTH, backCorner, type Sprite } from '../art/sprite';
+import { ART_TILE_HEIGHT, ART_TILE_WIDTH, backCorner, getPixel, type Sprite } from '../art/sprite';
 import type { DepthBox } from './depth';
 import { TILE_HEIGHT, TILE_WIDTH, tileCorners, type Point } from './iso';
 
@@ -57,4 +57,34 @@ export function avatarBox(position: Point): DepthBox {
     minY: position.y - 0.5,
     maxY: position.y + 0.5,
   };
+}
+
+/** Folga do toque em volta do desenho, em px da arte: dedo não é mouse. */
+const HIT_SLOP = 2;
+
+/** O ponto (em px de mundo) cai num pixel pintado da arte, com uma folga? */
+export function hitsArt(world: Point, art: Sprite, rect: ImageRect): boolean {
+  const scale = rect.width / art.width;
+  const localX = (world.x - rect.x) / scale;
+  const localY = (world.y - rect.y) / scale;
+  const offsets = [
+    [0, 0],
+    [HIT_SLOP, 0],
+    [-HIT_SLOP, 0],
+    [0, HIT_SLOP],
+    [0, -HIT_SLOP],
+  ];
+  return offsets.some(([dx, dy]) => {
+    const x = Math.floor(localX + dx!);
+    const y = Math.floor(localY + dy!);
+    return getPixel(art, rect.mirrored ? art.width - 1 - x : x, y) !== 0;
+  });
+}
+
+/** Móvel desenhado no ponto: `items` vem da frente para trás, o primeiro que acertar ganha. */
+export function hitFurniture(
+  world: Point,
+  items: readonly { id: string; art: Sprite; rect: ImageRect }[],
+): string | null {
+  return items.find((item) => hitsArt(world, item.art, item.rect))?.id ?? null;
 }

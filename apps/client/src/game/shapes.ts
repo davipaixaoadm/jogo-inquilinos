@@ -73,6 +73,13 @@ export function roomPolygons(room: Room): Polygon[] {
   return polygons;
 }
 
+/** Destaque do piso ao mexer num móvel. */
+export const HIGHLIGHT = {
+  selected: { fill: 0x60d6ff, alpha: 0.35, stroke: 0x60d6ff },
+  valid: { fill: 0x5ee38f, alpha: 0.45, stroke: 0x3fbf6e },
+  invalid: { fill: 0xff6b6b, alpha: 0.5, stroke: 0xe04848 },
+} as const;
+
 /** Contorno do tile de destino. */
 export const MARKER = { fill: 0xfff3a3, fillAlpha: 0.35, stroke: 0xffe14d };
 
