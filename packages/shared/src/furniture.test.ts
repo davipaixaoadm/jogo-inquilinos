@@ -73,7 +73,7 @@ describe('móveis', () => {
       'Mesa',
       'Rack',
     ]);
-    expect(names((t) => t.fitsOnTop)).toEqual(['Abajur', 'Micro-ondas', 'Televisão']);
+    expect(names((t) => t.fitsOnTop)).toEqual(['Abajur', 'Planta', 'Micro-ondas', 'Televisão']);
     for (const t of types) {
       if (t.fitsOnTop) expect([t.hasTop, t.layer]).toEqual([false, 'object']);
       if (t.hasTop) expect(t.layer).toBe('object');
@@ -135,6 +135,11 @@ describe('móveis', () => {
     );
     const lamps = [1, 2, 3, 4, 5].map((s) => `abajur-f1-${s}`);
     expect(search('abajures')).toEqual(lamps);
+    // As estantes ★★★ e ★★★★ têm plantas nos nichos.
+    const plants = [1, 2, 3, 4, 5].map((s) => `planta-f1-${s}`);
+    expect(search('plantas')).toEqual([...plants, 'estante-f1-3', 'estante-f1-4']);
+    expect(search('orquídea')).toEqual(['planta-f1-5']);
+    expect(search('vaso de barro')).toEqual(['planta-f1-3']);
     expect(search('fita isolante')).toEqual(['abajur-f1-1']);
     expect(search('balcões')).toEqual([1, 2, 3, 4, 5].map((s) => `balcao-f1-${s}`));
     expect(search('torre quente')).toEqual(['micro-ondas-f1-5']);

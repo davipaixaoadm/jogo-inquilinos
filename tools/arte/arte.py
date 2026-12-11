@@ -160,6 +160,43 @@ class Art:
             self.fill([self.tr(p) for p in quad], c, i)
         return i
 
+    def poly_y(self, pts, y, c, outline=True):
+        """Polígono no plano y (de frente para a face +y), com pontos (x, h):
+        uma folha, uma placa. É uma peça como a caixa, com contorno."""
+        i = self.n
+        self.n += 1
+        if not outline:
+            self.no_outline.add(i)
+        self.fill([self.tr((x, y, h)) for x, h in pts], c, i)
+        return i
+
+    def poly_x(self, pts, x, c, outline=True):
+        """Polígono no plano x (de frente para a face +x), com pontos (y, h)."""
+        i = self.n
+        self.n += 1
+        if not outline:
+            self.no_outline.add(i)
+        self.fill([self.tr((x, y, h)) for y, h in pts], c, i)
+        return i
+
+    def stamp(self, p3, grid, ax, ay, outline=False):
+        """Desenho 2D (`grid`: linhas de índices da paleta, 0 é vazio) numa
+        placa em pé de frente para a câmera: o pixel (ax, ay) do desenho cai
+        no ponto 3D `p3`. Para o que é difícil de montar com caixas (folhagem).
+        Com `outline=False` o desenho já traz o próprio contorno."""
+        i = self.n
+        self.n += 1
+        if not outline:
+            self.no_outline.add(i)
+        px0, py0 = self.proj(*self.tr(p3))
+        px0, py0 = int(px0), int(py0)
+        for row, line in enumerate(grid):
+            for col, c in enumerate(line):
+                x, y = px0 + col - ax, py0 + row - ay
+                if c and 0 <= x < self.W and 0 <= y < self.R:
+                    self.put(x, y, p3[2] + (ay - row), c, i)
+        return i
+
     def in_front(self, o, n):
         a, b = (o, n) in self.covers, (n, o) in self.covers
         if a != b:

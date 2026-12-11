@@ -181,6 +181,15 @@ const ABAJUR: Kind = {
   directions: 2,
   fitsOnTop: true,
 };
+const PLANTA: Kind = {
+  slug: 'planta',
+  name: 'Planta',
+  category: 'moveis',
+  area: 'sala',
+  footprint: { width: 1, depth: 1 },
+  directions: 2,
+  fitsOnTop: true,
+};
 const AR_CONDICIONADO: Kind = {
   slug: 'ar-condicionado',
   name: 'Ar-condicionado',
@@ -420,6 +429,13 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       [3, 150, 'Abajur de madeira torneada com cúpula de linho cru'],
       [4, 350, 'Luminária de LED cilíndrica branca, de luz quente e toque para acender'],
       [5, 1200, 'Abajur de cristal com base dourada e cúpula de seda'],
+    ]),
+    ...line(1, PLANTA, [
+      [1, 10, 'Espada-de-são-jorge numa lata de leite em pó'],
+      [2, 40, 'Samambaia num vaso de plástico marrom com pratinho'],
+      [3, 120, 'Costela-de-adão num vaso de barro'],
+      [4, 250, 'Suculentas variadas num vaso quadrado de cimento'],
+      [5, 600, 'Orquídea branca num cachepô de cerâmica esmaltada'],
     ]),
     ...line(1, AR_CONDICIONADO, [
       [
