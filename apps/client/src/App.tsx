@@ -78,7 +78,7 @@ function GameControls({ game }: { game: Game }) {
       {selected ? (
         <footer className="bottombar" aria-label={`Mexendo: ${selected.name}`}>
           <p className="hint">
-            {selected.name} <StarRating stars={selected.stars} /> · arraste para mudar de lugar
+            <StarRating stars={selected.stars} /> {selected.name}
           </p>
           <div className="actions">
             <button type="button" onClick={game.rotateSelected}>

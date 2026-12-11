@@ -402,6 +402,7 @@ export async function startGame(
         if (next) {
           commit(next);
           select(id);
+          showMessage('Arraste o móvel para mudar de lugar.');
           return;
         }
       }

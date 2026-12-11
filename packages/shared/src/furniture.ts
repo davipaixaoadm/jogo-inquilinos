@@ -47,11 +47,11 @@ const SINGLE_BED: Footprint = { width: 1, depth: 2 };
 export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.fromEntries(
   (
     [
-      ['cama-1', 'Colchão velho', 1],
-      ['cama-2', 'Cama simples', 2],
+      ['cama-1', 'Colchão de solteiro velho', 1],
+      ['cama-2', 'Cama de solteiro simples', 2],
       ['cama-3', 'Cama de solteiro', 3],
-      ['cama-4', 'Cama box', 4],
-      ['cama-5', 'Cama box de couro', 5],
+      ['cama-4', 'Cama box de solteiro', 4],
+      ['cama-5', 'Cama box de solteiro de couro', 5],
     ] as const
   ).map(([id, name, stars]) => [id, { id, name, category: 'cama', stars, footprint: SINGLE_BED }]),
 );
