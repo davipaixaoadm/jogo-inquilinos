@@ -207,6 +207,15 @@ const VASO_FLORES: Kind = {
   directions: 2,
   fitsOnTop: true,
 };
+const FRUTEIRA: Kind = {
+  slug: 'fruteira',
+  name: 'Fruteira',
+  category: 'moveis',
+  area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+  directions: 2,
+  fitsOnTop: true,
+};
 const AR_CONDICIONADO: Kind = {
   slug: 'ar-condicionado',
   name: 'Ar-condicionado',
@@ -615,6 +624,13 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5500,
         'Pia de quartzo branco com cuba dupla de inox, torneira gourmet e gabinete de madeira maciça escura',
       ],
+    ]),
+    ...line(1, FRUTEIRA, [
+      [1, 10, 'Bacia de plástico azul com bananas passadas'],
+      [2, 40, 'Cesta de arame com laranjas e banana'],
+      [3, 110, 'Fruteira de madeira com maçãs, banana e uvas'],
+      [4, 260, 'Fruteira de metal de dois andares, com frutas nos dois'],
+      [5, 650, 'Fruteira de cristal com pé, com abacaxi, uvas e manga'],
     ]),
     ...line(1, MESA, [
       [1, 60, 'Mesa de plástico de bar, branca encardida, com marca de copo e um pé rachado'],
