@@ -49,6 +49,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Porta-retrato em 5 níveis, item pequeno (da moldura de plástico rachada à de prata com foto de casamento), na escala dos móveis (menor que o abajur).
 - [x] Vaso de flores em 5 níveis, item pequeno (da garrafa PET com flores de plástico ao de porcelana com rosas).
 - [x] Fruteira em 5 níveis, item pequeno (da bacia de plástico com bananas passadas à de cristal com abacaxi).
+- [x] Livros em 5 níveis, item pequeno (das revistas amarradas com barbante à enciclopédia de couro).
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 

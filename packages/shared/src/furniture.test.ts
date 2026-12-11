@@ -78,6 +78,7 @@ describe('móveis', () => {
       'Planta',
       'Porta-retrato',
       'Vaso de flores',
+      'Livros',
       'Micro-ondas',
       'Fruteira',
       'Televisão',
@@ -162,6 +163,18 @@ describe('móveis', () => {
     expect(search('copo-de-leite')).toEqual(['vaso-flores-f1-4']);
     expect(search('fruteiras')).toEqual([1, 2, 3, 4, 5].map((s) => `fruteira-f1-${s}`));
     expect(search('abacaxi')).toEqual(['fruteira-f1-5']);
+    const books = [1, 2, 3, 4, 5].map((s) => `livros-f1-${s}`);
+    // Cabeceiras e estantes com livros desenhados também aparecem.
+    expect(search('livros')).toEqual([
+      'mesa-cabeceira-f1-1',
+      'mesa-cabeceira-f1-2',
+      ...books,
+      'estante-f1-2',
+      'estante-f1-3',
+      'estante-f1-5',
+    ]);
+    expect(search('enciclopédia')).toEqual(['livros-f1-5']);
+    expect(search('gibi')).toEqual(['livros-f1-1']);
     expect(search('bananas')).toEqual(['fruteira-f1-1', 'fruteira-f1-2', 'fruteira-f1-3']);
     expect(search('rosas vermelhas')).toEqual(['vaso-flores-f1-5']);
     expect(search('fita isolante')).toEqual(['abajur-f1-1']);
