@@ -207,6 +207,14 @@ const VASO_FLORES: Kind = {
   directions: 2,
   fitsOnTop: true,
 };
+const LIVROS: Kind = {
+  slug: 'livros',
+  name: 'Livros',
+  category: 'moveis',
+  area: 'sala',
+  footprint: { width: 1, depth: 1 },
+  fitsOnTop: true,
+};
 const FRUTEIRA: Kind = {
   slug: 'fruteira',
   name: 'Fruteira',
@@ -476,6 +484,13 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       [3, 100, 'Jarra de barro com girassóis'],
       [4, 280, 'Vaso alto de cerâmica branca com copos-de-leite'],
       [5, 700, 'Vaso de porcelana pintada à mão com buquê de rosas vermelhas'],
+    ]),
+    ...line(1, LIVROS, [
+      [1, 5, 'Pilha de revistas velhas e gibis amarrados com barbante'],
+      [2, 25, 'Pilha de livros didáticos usados, um com a capa rasgada'],
+      [3, 80, 'Livros de pé de cores variadas, entre dois apoios de madeira'],
+      [4, 220, 'Coleção de capa dura azul e preta, entre apoios de metal'],
+      [5, 900, 'Enciclopédia de capa de couro com filetes dourados, entre apoios de mármore'],
     ]),
     ...line(1, AR_CONDICIONADO, [
       [
