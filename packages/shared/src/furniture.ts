@@ -76,6 +76,13 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       [4, 'Geladeira inverse inox'],
       [5, 'Geladeira side by side'],
     ]),
+    ...category('fogao', { width: 1, depth: 1 }, [
+      [1, 'Fogareiro de 2 bocas'],
+      [2, 'Fogão simples'],
+      [3, 'Fogão com tampa de vidro'],
+      [4, 'Fogão inox de 5 bocas'],
+      [5, 'Fogão de indução'],
+    ]),
   ].map((type) => [type.id, type]),
 );
 

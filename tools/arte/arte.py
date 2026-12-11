@@ -199,6 +199,20 @@ class Art:
                 seen.add((x, y))
                 self.pixel(x, y, c, only)
 
+    def rect_y(self, x0, x1, y, h0, h1, c, only=None):
+        """Retângulo pintado no plano y (frente ou costas), de x0 a x1 e h0 a h1."""
+        h = h0
+        while h <= h1:
+            self.line((x0, y, h), (x1, y, h), c, only)
+            h += 0.5
+
+    def rect_x(self, x, y0, y1, h0, h1, c, only=None):
+        """Retângulo pintado no plano x (lado), de y0 a y1 e h0 a h1."""
+        h = h0
+        while h <= h1:
+            self.line((x, y0, h), (x, y1, h), c, only)
+            h += 0.5
+
     def rows(self):
         return [''.join('.' if c == 0 else SYM[c - 1] for c in row) for row in self.color]
 

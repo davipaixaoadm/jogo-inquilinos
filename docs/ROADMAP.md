@@ -22,6 +22,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Geladeira em 5 níveis (do frigobar velho à side by side).
 - [x] Móveis de costas: Girar com 4 posições (camas e geladeiras).
 - [x] Editor de móveis: frente e costas.
+- [x] Fogão em 5 níveis (do fogareiro no caixote ao fogão de indução), com frente e costas.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 
 ## Fase 2: gestão local
@@ -46,4 +47,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: fogão, mesa e cadeira...).
+Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: mesa e cadeira, sofá, guarda-roupa...).

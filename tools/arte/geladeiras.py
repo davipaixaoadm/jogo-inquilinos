@@ -18,14 +18,6 @@ OUT = os.path.join(HERE, '..', '..', 'apps', 'client', 'src', 'furniture')
 # 12-15 vermelhos; 16-18 verdes; 19-21 azuis; 22 dourado; 23 creme; 24 pele.
 
 
-def fill_front(a, x0, x1, y, h0, h1, c, only):
-    """Retângulo pintado na face da frente (plano y), de x0 a x1 e h0 a h1."""
-    h = h0
-    while h <= h1:
-        a.line((x0, y, h), (x1, y, h), c, only)
-        h += 0.5
-
-
 def coil(a, owner, x0, x1, y, h0, h1):
     """Serpentina preta nas costas (plano y): só aparece na vista de costas."""
     a.line((x0, y, h0), (x0, y, h1), 2, owner)
@@ -38,7 +30,7 @@ def coil(a, owner, x0, x1, y, h0, h1):
 
 def vent(a, owner, x0, x1, y, h0, h1):
     """Grade de ventilação escura nas costas, embaixo."""
-    fill_front(a, x0, x1, y, h0, h1, 2, owner)
+    a.rect_y(x0, x1, y, h0, h1, 2, owner)
     h = h0 + 1
     while h < h1:
         a.line((x0, y, h), (x1, y, h), 1, owner)
@@ -112,7 +104,7 @@ def estrela4(back=False):
     a.line((0.30, 0.08, 16), (0.38, 0.08, 29), 5, body)
     a.box(0.18, 0.22, 0.83, 0.86, 15, 27, 6, 5, 4)  # puxador da porta
     a.box(0.24, 0.76, 0.83, 0.86, 9, 10, 6, 5, 4)  # puxador da gaveta
-    fill_front(a, 0.50, 0.66, 0.83, 26, 27.5, 2, top)  # painel
+    a.rect_y(0.50, 0.66, 0.83, 26, 27.5, 2, top)  # painel
     a.dot((0.55, 0.83, 27), 21, top)
     return a
 
@@ -130,7 +122,7 @@ def estrela5(back=False):
     a.line((0.96, 0.20, 18), (0.96, 0.40, 32), 3, body)
     vent(a, body, 0.18, 0.82, 0.06, 3, 10)  # costas
     a.line((0.26, 0.06, 16), (0.36, 0.06, 31), 3, body)
-    fill_front(a, 0.14, 0.34, 0.83, 16, 23, 1, left)  # nicho do dispenser
+    a.rect_y(0.14, 0.34, 0.83, 16, 23, 1, left)  # nicho do dispenser
     a.line((0.17, 0.83, 22), (0.31, 0.83, 22), 21, left)  # luz
     a.dot((0.24, 0.83, 19), 20, left)  # bica
     a.box(0.43, 0.46, 0.83, 0.86, 11, 29, 6, 5, 4)  # puxadores
