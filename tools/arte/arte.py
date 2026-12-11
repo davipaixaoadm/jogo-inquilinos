@@ -4,14 +4,23 @@ Gerador de arte dos móveis por código: caixas isométricas no padrão do jogo
 arquivo JSON do editor de móveis. Só biblioteca padrão do Python.
 
 Luz: topo mais claro, face +y (esquerda na tela) média, face +x (direita) escura.
-Ordem importa: desenhe de trás para frente (o que vem depois cobre o de antes e
-ganha contorno onde encosta no que está atrás).
+
+Cada móvel é um modelo 3D (caixas e detalhes) e sai em duas vistas: de frente
+(como foi modelado) e de costas (`back=True`, o mesmo modelo girado 180°).
+Não importa a ordem das caixas: cada pixel fica com a superfície mais perto da
+câmera (a mais alta na linha de visão), e o contorno sai onde uma peça fica na
+frente de outra. Detalhes (`dot`, `line`, `spot`) só aparecem se o ponto estiver
+visível, então um detalhe das costas some na vista de frente e vice-versa.
 """
 import json
 
 PAL = ['#1a1c2c','#3b3f52','#5d6378','#8b93a8','#c2c8d6','#f4f4f4','#4a2f23','#6e4532','#94623f','#b98552','#dcae73','#6d1f2a','#a8323a','#d95b4f','#f29e86','#2f5e3a','#4f8a4a','#8cc46a','#24406e','#3d6fb6','#7fb0e8','#e8b84a','#f7e09a','#f2c5a0']
 SYM = '0123456789abcdefghijklmnopqrstuvwxyz'
 OUTLINE = 1
+FAR = float('-inf')
+TIE = 1e-6
+# Folga (em px de altura) para um detalhe contar como visível na superfície.
+SEEN = 1.0
 
 
 def inside(poly, px, py):
@@ -29,44 +38,106 @@ def inside(poly, px, py):
     return sign != 0
 
 
+def sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
 class Art:
-    def __init__(self, name, w, d, height):
+    def __init__(self, name, w, d, height, back=False):
         self.name, self.w, self.d, self.h = name, w, d, height
+        self.back = back
         self.W = (w + d) * 16
         self.R = (w + d) * 8 + height
         self.color = [[0] * self.W for _ in range(self.R)]
         self.owner = [[-1] * self.W for _ in range(self.R)]
+        # Altura da superfície visível em cada pixel: na linha de visão de um
+        # pixel, quanto mais alto o ponto, mais perto da câmera.
+        self.depth = [[FAR] * self.W for _ in range(self.R)]
         self.outlined = [[False] * self.W for _ in range(self.R)]
         self.n = 0
         self.no_outline = set()
+        self.covers = set()  # (a, b): a caixa a fica na frente da b em algum pixel
+
+    def tr(self, p3):
+        """Ponto do modelo na vista pedida: de costas é o modelo girado 180°."""
+        x, y, h = p3
+        return (self.w - x, self.d - y, h) if self.back else (x, y, h)
 
     def proj(self, tx, ty, h):
         return (self.d * 16 + (tx - ty) * 16, self.h + (tx + ty) * 8 - h)
 
-    def fill(self, poly3, c, idx):
+    def fill(self, poly3, c, idx, over=0.0):
+        a = poly3[0]
+        n = None
+        for i in range(1, len(poly3) - 1):
+            n = cross(sub(poly3[i], a), sub(poly3[i + 1], a))
+            if any(abs(v) > 1e-9 for v in n):
+                break
+        if n is None:
+            return
+        k = n[0] / 16 + n[1] / 16 + n[2]
+        if abs(k) < 1e-9:
+            return  # face de lado para a câmera: vira uma linha, não pinta
+        cst = n[0] * a[0] + n[1] * a[1] + n[2] * a[2]
         poly = [self.proj(*p) for p in poly3]
         xs = [p[0] for p in poly]
         ys = [p[1] for p in poly]
         for py in range(max(0, int(min(ys)) - 1), min(self.R, int(max(ys)) + 2)):
             for px in range(max(0, int(min(xs)) - 1), min(self.W, int(max(xs)) + 2)):
-                if inside(poly, px + 0.5, py + 0.5):
-                    self.color[py][px] = c
-                    self.owner[py][px] = idx
+                if not inside(poly, px + 0.5, py + 0.5):
+                    continue
+                u = (px + 0.5 - self.d * 16) / 16  # x - y
+                v = (py + 0.5 - self.h) / 8  # x + y - h/8
+                h = (cst - n[0] * (u + v) / 2 - n[1] * (v - u) / 2) / k
+                self.put(px, py, h, c, idx, over)
 
-    def box(self, x0, x1, y0, y1, h0, h1, top, left, right, inset=0.0, outline=True):
-        """Caixa (ou tronco, com `inset` no topo). left = face +y, right = face +x."""
+    def put(self, px, py, h, c, idx, over=0.0):
+        cur, o = self.depth[py][px], self.owner[py][px]
+        if o == idx:
+            if h < cur:
+                return
+        elif h > cur + TIE or (over and h >= cur - over):
+            if o >= 0:
+                self.covers.add((idx, o))
+        elif h < cur - TIE:
+            self.covers.add((o, idx))
+            return
+        # empate (mesmo plano): fica a peça feita depois
+        self.color[py][px] = c
+        self.owner[py][px] = idx
+        self.depth[py][px] = max(h, cur) if o == idx else h
+
+    def box(self, x0, x1, y0, y1, h0, h1, top, left, right, inset=0.0, outline=True, over=0.0):
+        """Caixa (ou tronco, com `inset` no topo). left = face +y, right = face +x.
+
+        `over` é para tecidos (coberta, manta, almofada): a peça cobre o que
+        está até `over` px atrás dela, como se caísse por cima da borda.
+        """
         i = self.n
         self.n += 1
         if not outline:
             self.no_outline.add(i)
+        (x0, y0, _), (x1, y1, _) = self.tr((x0, y0, 0)), self.tr((x1, y1, 0))
+        x0, x1 = min(x0, x1), max(x0, x1)
+        y0, y1 = min(y0, y1), max(y0, y1)
         a, b, c_, e = x0 + inset, x1 - inset, y0 + inset, y1 - inset
-        # fundos (normalmente escondidos), depois frente e topo
+        # fundos (escondidos atrás da própria caixa): não cobrem nada por `over`
         self.fill([(x0, y0, h0), (x0, y1, h0), (a, e, h1), (a, c_, h1)], left, i)
         self.fill([(x0, y0, h0), (x1, y0, h0), (b, c_, h1), (a, c_, h1)], right, i)
-        self.fill([(x1, y0, h0), (x1, y1, h0), (b, e, h1), (b, c_, h1)], right, i)
-        self.fill([(x0, y1, h0), (x1, y1, h0), (b, e, h1), (a, e, h1)], left, i)
-        self.fill([(a, c_, h1), (b, c_, h1), (b, e, h1), (a, e, h1)], top, i)
+        self.fill([(x1, y0, h0), (x1, y1, h0), (b, e, h1), (b, c_, h1)], right, i, over)
+        self.fill([(x0, y1, h0), (x1, y1, h0), (b, e, h1), (a, e, h1)], left, i, over)
+        self.fill([(a, c_, h1), (b, c_, h1), (b, e, h1), (a, e, h1)], top, i, over)
         return i
+
+    def in_front(self, o, n):
+        a, b = (o, n) in self.covers, (n, o) in self.covers
+        if a != b:
+            return a
+        return o > n  # sem sobreposição (ou dos dois jeitos): a feita depois
 
     def outline(self):
         out = [row[:] for row in self.color]
@@ -77,15 +148,21 @@ class Art:
                     continue
                 for nx, ny in ((px + 1, py), (px - 1, py), (px, py + 1), (px, py - 1)):
                     n = self.owner[ny][nx] if 0 <= nx < self.W and 0 <= ny < self.R else -1
-                    if n < o:
+                    if n != o and (n < 0 or self.in_front(o, n)):
                         out[py][px] = OUTLINE
                         self.outlined[py][px] = True
                         break
         self.color = out
 
+    def seen(self, p3, x, y):
+        return 0 <= x < self.W and 0 <= y < self.R and p3[2] >= self.depth[y][x] - SEEN
+
     def dot(self, p3, c, only=None):
-        x, y = self.proj(*p3)
-        self.pixel(int(x), int(y), c, only)
+        p = self.tr(p3)
+        x, y = self.proj(*p)
+        x, y = int(x), int(y)
+        if self.seen(p, x, y):
+            self.pixel(x, y, c, only)
 
     def pixel(self, x, y, c, only=None):
         if not (0 <= x < self.W and 0 <= y < self.R):
@@ -97,30 +174,37 @@ class Art:
         self.color[y][x] = c
 
     def spot(self, p3, rx, ry, c, only=None):
-        """Mancha (elipse em px da tela) em volta de um ponto 3D."""
-        cx, cy = self.proj(*p3)
+        """Mancha (elipse em px da tela) em volta de um ponto 3D visível."""
+        p = self.tr(p3)
+        cx, cy = self.proj(*p)
+        if not self.seen(p, int(cx), int(cy)):
+            return
         for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
             for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
                 if ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1:
                     self.pixel(x, y, c, only)
 
     def line(self, a3, b3, c, only=None):
-        (x0, y0), (x1, y1) = self.proj(*a3), self.proj(*b3)
+        a, b = self.tr(a3), self.tr(b3)
+        (x0, y0), (x1, y1) = self.proj(*a), self.proj(*b)
         n = int(max(abs(x1 - x0), abs(y1 - y0))) * 2 + 1
         seen = set()
         for k in range(n + 1):
             t = k / n
             x = int(x0 + (x1 - x0) * t)
             y = int(y0 + (y1 - y0) * t)
-            if (x, y) not in seen:
+            p = tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+            if (x, y) not in seen and self.seen(p, x, y):
                 seen.add((x, y))
                 self.pixel(x, y, c, only)
 
+    def rows(self):
+        return [''.join('.' if c == 0 else SYM[c - 1] for c in row) for row in self.color]
+
     def file(self):
-        rows = [''.join('.' if c == 0 else SYM[c - 1] for c in row) for row in self.color]
         return {'format': 'inquilinos-movel', 'version': 1, 'name': self.name,
                 'footprint': {'width': self.w, 'depth': self.d}, 'height': self.h,
-                'palette': 'provisoria', 'rows': rows}
+                'palette': 'provisoria', 'rows': self.rows()}
 
     def save(self, path):
         open(path, 'w').write(json.dumps(self.file(), indent=2, ensure_ascii=False) + '\n')
