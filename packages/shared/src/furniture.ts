@@ -6,11 +6,20 @@ export interface Footprint {
   depth: number;
 }
 
-/** Tipo de móvel do catálogo. A arte fica no cliente, com o mesmo id. */
+/** Qualidade do móvel, de 1 (pior) a 5 estrelas (ver docs/GDD.md). */
+export type Stars = 1 | 2 | 3 | 4 | 5;
+
+/**
+ * Item do catálogo. Cada nível de qualidade é um item próprio, com a própria
+ * arte (no cliente, com o mesmo id), e mais tarde preço e bônus de aluguel.
+ */
 export interface FurnitureType {
   id: string;
   name: string;
-  /** Tiles ocupados na direção 0 (como foi desenhado no editor). */
+  /** Que móvel é (cama, geladeira...): os níveis da mesma categoria têm o mesmo uso. */
+  category: string;
+  stars: Stars;
+  /** Tiles ocupados na direção 0 (como foi desenhado). */
   footprint: Footprint;
 }
 
@@ -32,10 +41,20 @@ export interface PlacedFurniture {
   direction: Direction;
 }
 
+const SINGLE_BED: Footprint = { width: 1, depth: 2 };
+
 /** Catálogo de móveis. Cada um tem a arte em `apps/client/src/furniture/<id>.json`. */
-export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = {
-  cama: { id: 'cama', name: 'Cama de solteiro', footprint: { width: 1, depth: 2 } },
-};
+export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.fromEntries(
+  (
+    [
+      ['cama-1', 'Colchão de solteiro velho', 1],
+      ['cama-2', 'Cama de solteiro simples', 2],
+      ['cama-3', 'Cama de solteiro', 3],
+      ['cama-4', 'Cama box de solteiro', 4],
+      ['cama-5', 'Cama box de solteiro de couro', 5],
+    ] as const
+  ).map(([id, name, stars]) => [id, { id, name, category: 'cama', stars, footprint: SINGLE_BED }]),
+);
 
 export function furnitureType(id: string): FurnitureType {
   const type = FURNITURE_TYPES[id];

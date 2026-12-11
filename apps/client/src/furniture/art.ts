@@ -2,8 +2,9 @@ import { furnitureType } from '@inquilinos/shared';
 import { spriteFromFile, type Sprite } from '../art/sprite';
 
 /**
- * Arte dos móveis: um arquivo do editor por tipo do catálogo, com o mesmo id
- * (`cama.json` é a arte do tipo `cama`). Entra no build do jogo.
+ * Arte dos móveis: um arquivo (formato do editor) por item do catálogo, com o
+ * mesmo id (`cama-3.json` é a arte de `cama-3`). Entra no build do jogo.
+ * As camas são geradas por código em `tools/arte`.
  */
 const files = import.meta.glob<unknown>('./*.json', { eager: true, import: 'default' });
 

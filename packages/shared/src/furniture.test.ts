@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { furnitureType, occupiedTiles, rotatedFootprint, type PlacedFurniture } from './furniture';
+import {
+  FURNITURE_TYPES,
+  furnitureType,
+  occupiedTiles,
+  rotatedFootprint,
+  type PlacedFurniture,
+} from './furniture';
 
 describe('móveis', () => {
   it('acha o tipo no catálogo e recusa id desconhecido', () => {
-    expect(furnitureType('cama').footprint).toEqual({ width: 1, depth: 2 });
+    expect(furnitureType('cama-3').footprint).toEqual({ width: 1, depth: 2 });
     expect(() => furnitureType('nave-espacial')).toThrow();
+  });
+
+  it('cada categoria tem os níveis de 1 a 5 estrelas, um item por nível', () => {
+    const beds = Object.values(FURNITURE_TYPES).filter((t) => t.category === 'cama');
+    expect(beds.map((t) => t.stars).sort()).toEqual([1, 2, 3, 4, 5]);
+    for (const [id, type] of Object.entries(FURNITURE_TYPES)) expect(type.id).toBe(id);
   });
 
   it('girar troca os eixos', () => {
@@ -13,7 +25,7 @@ describe('móveis', () => {
   });
 
   it('lista os tiles ocupados a partir do tile de trás', () => {
-    const bed: PlacedFurniture = { id: 'a', type: 'cama', x: 4, y: 0, direction: 0 };
+    const bed: PlacedFurniture = { id: 'a', type: 'cama-3', x: 4, y: 0, direction: 0 };
     expect(occupiedTiles(bed)).toEqual([
       { x: 4, y: 0 },
       { x: 4, y: 1 },

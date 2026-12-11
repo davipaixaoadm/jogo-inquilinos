@@ -3,6 +3,7 @@ import {
   createRoom,
   findFreeSpot,
   findPath,
+  FURNITURE_TYPES,
   furnitureType,
   isInsideRoom,
   occupiedTiles,
@@ -12,6 +13,7 @@ import {
   type PlacedFurniture,
   type Room,
   type RoomLayout,
+  type Stars,
   type Tile,
 } from '@inquilinos/shared';
 import { furnitureArt } from '../furniture/art';
@@ -36,12 +38,19 @@ export interface GameStats {
   fps: number;
 }
 
+/** Móvel como a interface mostra. */
+export interface FurnitureLabel {
+  id: string;
+  name: string;
+  stars: Stars;
+}
+
 /** O que a interface (React) mostra. */
 export interface GameUiState {
-  /** Móveis guardados, para colocar na sala. */
-  stored: { id: string; name: string }[];
+  /** Móveis guardados, para colocar na sala, na ordem do catálogo. */
+  stored: FurnitureLabel[];
   /** Móvel selecionado para mexer. */
-  selected: { id: string; name: string } | null;
+  selected: FurnitureLabel | null;
   /** Aviso curto; some sozinho. */
   message: string | null;
 }
@@ -123,11 +132,16 @@ export async function startGame(
   let message: string | null = null;
   let messageTimer: ReturnType<typeof setTimeout> | null = null;
   const listeners = new Set<() => void>();
+  const catalogOrder = Object.keys(FURNITURE_TYPES);
+  const label = (id: string, typeId: string): FurnitureLabel => {
+    const { name, stars } = furnitureType(typeId);
+    return { id, name, stars };
+  };
   const buildUiState = (): GameUiState => ({
-    stored: layout.stored.map((s) => ({ id: s.id, name: furnitureType(s.type).name })),
-    selected: selection
-      ? { id: selection.id, name: furnitureType(selection.preview.type).name }
-      : null,
+    stored: [...layout.stored]
+      .sort((a, b) => catalogOrder.indexOf(a.type) - catalogOrder.indexOf(b.type))
+      .map((s) => label(s.id, s.type)),
+    selected: selection ? label(selection.id, selection.preview.type) : null,
     message,
   });
   let uiState = buildUiState();
@@ -388,6 +402,7 @@ export async function startGame(
         if (next) {
           commit(next);
           select(id);
+          showMessage('Arraste o móvel para mudar de lugar.');
           return;
         }
       }

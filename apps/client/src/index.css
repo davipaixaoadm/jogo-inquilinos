@@ -81,6 +81,10 @@ body,
   text-align: center;
   font-size: 14px;
   opacity: 0.7;
+  /* Uma linha só: a barra não muda de altura (e a câmera não pula). */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .actions {
@@ -149,6 +153,22 @@ body,
 .stored-list button {
   flex: 0 0 auto;
   min-width: 110px;
+}
+
+.stored-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stars {
+  color: #e8b84a;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.stars-off {
+  color: rgba(255, 255, 255, 0.2);
 }
 
 .note {

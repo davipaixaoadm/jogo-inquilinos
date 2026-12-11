@@ -1,3 +1,4 @@
+import type { Stars } from '@inquilinos/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { startGame, type Game } from './game/controller';
 import { createPixiView } from './game/engines/pixi';
@@ -76,7 +77,9 @@ function GameControls({ game }: { game: Game }) {
 
       {selected ? (
         <footer className="bottombar" aria-label={`Mexendo: ${selected.name}`}>
-          <p className="hint">{selected.name}: arraste para mudar de lugar</p>
+          <p className="hint">
+            <StarRating stars={selected.stars} /> {selected.name}
+          </p>
           <div className="actions">
             <button type="button" onClick={game.rotateSelected}>
               Girar
@@ -112,7 +115,10 @@ function GameControls({ game }: { game: Game }) {
             <ul className="stored-list">
               {stored.map((item) => (
                 <li key={item.id}>
-                  <span>{item.name}</span>
+                  <span className="stored-name">
+                    {item.name}
+                    <StarRating stars={item.stars} />
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
@@ -129,5 +135,15 @@ function GameControls({ game }: { game: Game }) {
         </Sheet>
       )}
     </>
+  );
+}
+
+/** Estrelas de qualidade: as que tem acesas, as que faltam apagadas. */
+function StarRating({ stars }: { stars: Stars }) {
+  return (
+    <span className="stars" role="img" aria-label={`${stars} de 5 estrelas`}>
+      {'★'.repeat(stars)}
+      <span className="stars-off">{'★'.repeat(5 - stars)}</span>
+    </span>
   );
 }
