@@ -190,6 +190,14 @@ const PLANTA: Kind = {
   directions: 2,
   fitsOnTop: true,
 };
+const PORTA_RETRATO: Kind = {
+  slug: 'porta-retrato',
+  name: 'Porta-retrato',
+  category: 'moveis',
+  area: 'quarto',
+  footprint: { width: 1, depth: 1 },
+  fitsOnTop: true,
+};
 const AR_CONDICIONADO: Kind = {
   slug: 'ar-condicionado',
   name: 'Ar-condicionado',
@@ -436,6 +444,13 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       [3, 120, 'Costela-de-adão num vaso de barro'],
       [4, 250, 'Suculentas variadas num vaso quadrado de cimento'],
       [5, 600, 'Orquídea branca num cachepô de cerâmica esmaltada'],
+    ]),
+    ...line(1, PORTA_RETRATO, [
+      [1, 5, 'Foto 10×15 numa moldura de plástico azul com o vidro rachado'],
+      [2, 30, 'Porta-retrato de madeira clara com foto da família na praia'],
+      [3, 90, 'Porta-retrato duplo de madeira escura, com a criança e o cachorro'],
+      [4, 300, 'Porta-retrato digital de 7 polegadas, que troca as fotos sozinho'],
+      [5, 800, 'Porta-retrato de prata trabalhada com foto de casamento em preto e branco'],
     ]),
     ...line(1, AR_CONDICIONADO, [
       [

@@ -46,6 +46,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Cômoda sem os objetos de cima (porta-retrato, abajur, livros, perfume), com tampo; a toalhinha e o espelho ficam.
 - [x] Mesa sem os objetos de cima (vaso e fruteira), com tampo.
 - [x] Planta em 5 níveis, item pequeno para os tampos (da espada-de-são-jorge na lata à orquídea no cachepô).
+- [x] Porta-retrato em 5 níveis, item pequeno (da moldura de plástico rachada à de prata com foto de casamento).
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 

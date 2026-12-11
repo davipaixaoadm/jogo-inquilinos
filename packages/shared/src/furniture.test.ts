@@ -73,7 +73,13 @@ describe('móveis', () => {
       'Mesa',
       'Rack',
     ]);
-    expect(names((t) => t.fitsOnTop)).toEqual(['Abajur', 'Planta', 'Micro-ondas', 'Televisão']);
+    expect(names((t) => t.fitsOnTop)).toEqual([
+      'Abajur',
+      'Planta',
+      'Porta-retrato',
+      'Micro-ondas',
+      'Televisão',
+    ]);
     for (const t of types) {
       if (t.fitsOnTop) expect([t.hasTop, t.layer]).toEqual([false, 'object']);
       if (t.hasTop) expect(t.layer).toBe('object');
@@ -140,6 +146,11 @@ describe('móveis', () => {
     expect(search('plantas')).toEqual([...plants, 'estante-f1-3', 'estante-f1-4']);
     expect(search('orquídea')).toEqual(['planta-f1-5']);
     expect(search('vaso de barro')).toEqual(['planta-f1-3']);
+    // A estante ★★ tem um porta-retrato na prateleira.
+    const frames = [1, 2, 3, 4, 5].map((s) => `porta-retrato-f1-${s}`);
+    expect(search('porta-retratos')).toEqual([...frames, 'estante-f1-2']);
+    expect(search('casamento')).toEqual(['porta-retrato-f1-5']);
+    expect(search('foto digital')).toEqual(['porta-retrato-f1-4']);
     expect(search('fita isolante')).toEqual(['abajur-f1-1']);
     expect(search('balcões')).toEqual([1, 2, 3, 4, 5].map((s) => `balcao-f1-${s}`));
     expect(search('torre quente')).toEqual(['micro-ondas-f1-5']);
