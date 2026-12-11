@@ -233,6 +233,11 @@ describe('móveis', () => {
       Array(5).fill(['wall', 2, false, false]),
     );
     expect(pictures.map((t) => t.footprint.width)).toEqual([1, 1, 2, 2, 2]);
+    // O relógio também, sempre de 1 tile.
+    const clocks = [1, 2, 3, 4, 5].map((s) => furnitureType(`relogio-f1-${s}`));
+    expect(clocks.map((t) => [t.layer, t.directions, t.footprint.width, t.fitsOnTop])).toEqual(
+      Array(5).fill(['wall', 2, 1, false]),
+    );
     expect(bed.layer).toBe('object');
     const flat: FurnitureType = { ...bed, directions: 2 };
     expect(nextDirections(flat, 1)).toEqual([0]);

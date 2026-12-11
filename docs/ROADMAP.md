@@ -51,6 +51,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Fruteira em 5 níveis, item pequeno (da bacia de plástico com bananas passadas à de cristal com abacaxi).
 - [x] Livros em 5 níveis, item pequeno (das revistas amarradas com barbante à enciclopédia de couro).
 - [x] Camada da parede e quadro em 5 níveis (do pôster com fita crepe à pintura a óleo com luz de galeria).
+- [x] Relógio de parede em 5 níveis (do de plástico de brinde ao de pêndulo antigo).
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
@@ -76,4 +77,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: relógio de parede em 5 níveis, na camada da parede. Depois, mais decoração (a escolher).
+Fase 1: mais decoração, um item por vez em 5 níveis (a escolher: espelho, prateleira de parede, cortina...).
