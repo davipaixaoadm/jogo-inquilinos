@@ -44,16 +44,17 @@ def ellipse_px(cx, cy, rx):
                 yield x, y
 
 
-def vase(flowers, profile, colors, inner, paint=None):
+def vase(flowers, profile, colors, inner, paint=None, base=BASE):
     """Junta o vaso torneado e as flores (um `Leaves` do mesmo tamanho).
     `colors` = (luz, meio, sombra); `paint(u, t)` pode trocar a cor do vaso
-    (u de -1, à esquerda, a 1; t é a altura em px). Devolve a grade pronta."""
+    (u de -1, à esquerda, a 1; t é a altura em px). `base` é a linha do fundo
+    do vaso no desenho. Devolve a grade pronta."""
     body = {}
     top = profile[-1][0]
     t = 0.0
     while t <= top:
         r = radius(profile, t)
-        for x, y in ellipse_px(CX, BASE - t, r):
+        for x, y in ellipse_px(CX, base - t, r):
             u = (x + 0.5 - CX) / r
             c = colors[0] if -0.6 < u < -0.25 else colors[2] if u > 0.35 else colors[1]
             if paint:
@@ -61,7 +62,7 @@ def vase(flowers, profile, colors, inner, paint=None):
             body[(x, y)] = c
         t += 0.5
     rt = radius(profile, top)
-    mouth_y = BASE - top
+    mouth_y = base - top
     mouth = set(ellipse_px(CX, mouth_y, rt - 1))
     for p in mouth:
         body[p] = inner

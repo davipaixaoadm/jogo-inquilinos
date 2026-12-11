@@ -79,6 +79,7 @@ describe('móveis', () => {
       'Porta-retrato',
       'Vaso de flores',
       'Micro-ondas',
+      'Fruteira',
       'Televisão',
     ]);
     for (const t of types) {
@@ -106,7 +107,7 @@ describe('móveis', () => {
     ]);
     expect(search('cama box')).toEqual(['cama-f1-4', 'cama-f1-5']);
     expect(search('frigobar')).toEqual(['geladeira-f1-1']);
-    expect(search('cozinha')).toHaveLength(35);
+    expect(search('cozinha')).toHaveLength(40);
     expect(search('estrutura')).toHaveLength(25);
     expect(search('banheiro')).toHaveLength(15);
     // "tv" e "televisão" acham as 5 TVs.
@@ -159,6 +160,9 @@ describe('móveis', () => {
     // O plural do catálogo também conta: "girassóis" e "copos-de-leite".
     expect(search('girassol')).toEqual(['vaso-flores-f1-3']);
     expect(search('copo-de-leite')).toEqual(['vaso-flores-f1-4']);
+    expect(search('fruteiras')).toEqual([1, 2, 3, 4, 5].map((s) => `fruteira-f1-${s}`));
+    expect(search('abacaxi')).toEqual(['fruteira-f1-5']);
+    expect(search('bananas')).toEqual(['fruteira-f1-1', 'fruteira-f1-2', 'fruteira-f1-3']);
     expect(search('rosas vermelhas')).toEqual(['vaso-flores-f1-5']);
     expect(search('fita isolante')).toEqual(['abajur-f1-1']);
     expect(search('balcões')).toEqual([1, 2, 3, 4, 5].map((s) => `balcao-f1-${s}`));
