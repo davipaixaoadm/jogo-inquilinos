@@ -140,6 +140,13 @@ const COMODA: Kind = {
   area: 'quarto',
   footprint: { width: 1, depth: 1 },
 };
+const MESA_CABECEIRA: Kind = {
+  slug: 'mesa-cabeceira',
+  name: 'Mesa de cabeceira',
+  category: 'moveis',
+  area: 'quarto',
+  footprint: { width: 1, depth: 1 },
+};
 const MESA: Kind = {
   slug: 'mesa',
   name: 'Mesa',
@@ -267,6 +274,29 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5,
         3200,
         'Cômoda de madeira maciça escura entalhada, tampo de mármore, puxadores dourados e espelho',
+      ],
+    ]),
+    ...line(1, MESA_CABECEIRA, [
+      [
+        1,
+        30,
+        'Caixote de feira virado de lado, com um livro dentro, copo de requeijão e o celular carregando',
+      ],
+      [2, 150, 'Mesa de cabeceira de MDP branca com gaveta, nicho com livros e despertador'],
+      [
+        3,
+        400,
+        'Mesa de cabeceira de pinus com 2 gavetas, pés torneados, toalhinha de crochê e abajur',
+      ],
+      [
+        4,
+        900,
+        'Mesa de cabeceira laqueada cinza com pés palito, nicho, luminária de LED e carregador sem fio',
+      ],
+      [
+        5,
+        2000,
+        'Mesa de cabeceira de madeira maciça entalhada, tampo de mármore, abajur de cristal e flores',
       ],
     ]),
     ...line(1, GELADEIRA, [

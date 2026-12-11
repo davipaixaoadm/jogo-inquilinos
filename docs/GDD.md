@@ -53,6 +53,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Camas (Móveis e utensílios, Quarto; todas de solteiro): colchão velho no chão (★), cama simples de estrado baixo (★★), cama de madeira com cabeceira (★★★), cama box (★★★★), cama box de couro (★★★★★).
   - Guarda-roupas (Móveis e utensílios, Quarto; 2 tiles de largura e 1 de fundo, portas viradas para a frente; de costas aparece o fundo do móvel): de TNT com armação de cano (★), de MDP branco de 2 portas (★★), de madeira com 3 portas e 2 gavetas (★★★), de portas de correr com espelho (★★★★), de madeira maciça escura com 4 portas, gaveteiro e maleiro (★★★★★).
   - Cômodas (Móveis e utensílios, Quarto; 1 tile, gavetas viradas para a frente; de costas aparece o fundo do móvel): gaveteiro de plástico colorido com uma gaveta emperrada (★), de MDP branca com 3 gavetas (★★), de pinus com toalhinha de crochê e porta-retrato (★★★), laqueada cinza com pés palito e abajur (★★★★), de madeira maciça entalhada com tampo de mármore e espelho (★★★★★).
+  - Mesas de cabeceira (Móveis e utensílios, Quarto; 1 tile, menor que a cômoda; de costas aparece o fundo do móvel): caixote de feira virado de lado com o celular carregando (★), de MDP branca com despertador (★★), de pinus com abajur (★★★), laqueada cinza com luminária de LED e carregador sem fio (★★★★), de madeira maciça com tampo de mármore e abajur de cristal (★★★★★). Da ★★ à ★★★★★, cada uma combina com a cômoda do mesmo nível.
   - Geladeiras (Máquinas e equipamentos, Cozinha; 1 tile, portas viradas para a frente): frigobar velho (★), geladeira simples de 1 porta (★★), duplex (★★★), inverse inox (★★★★), side by side (★★★★★).
   - Fogões (Máquinas e equipamentos, Cozinha; 1 tile, forno e botões virados para a frente): fogareiro de 2 bocas num caixote, com o botijão do lado (★), fogão simples (★★), com tampa de vidro (★★★), inox de 5 bocas (★★★★), de indução (★★★★★).
   - Mesas (Móveis e utensílios, Cozinha; 1 tile, simétricas: giram em 2 posições, sem desenho de costas): de plástico de bar (★), de fórmica (★★), de madeira de pinus (★★★), de vidro com base de aço (★★★★), de madeira maciça escura (★★★★★).
@@ -87,6 +88,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Fogão: $ 70, $ 400, $ 900, $ 1.800, $ 3.900.
   - Guarda-roupa: $ 120, $ 450, $ 1.100, $ 2.400, $ 4.800.
   - Cômoda: $ 50, $ 250, $ 600, $ 1.400, $ 3.200.
+  - Mesa de cabeceira: $ 30, $ 150, $ 400, $ 900, $ 2.000.
   - Sofá: $ 150, $ 700, $ 1.500, $ 3.200, $ 6.500.
   - Televisão: $ 60, $ 400, $ 1.100, $ 3.000, $ 7.500.
   - Pia da cozinha: $ 100, $ 600, $ 1.300, $ 2.800, $ 5.500.

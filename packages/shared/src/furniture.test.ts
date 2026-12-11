@@ -77,6 +77,9 @@ describe('móveis', () => {
     expect(search('televisões')).toEqual(tvs);
     expect(search('gaveteiro de plástico')).toEqual(['comoda-f1-1']);
     expect(search('cômodas')).toEqual([1, 2, 3, 4, 5].map((s) => `comoda-f1-${s}`));
+    expect(search('mesa de cabeceira')).toEqual(
+      [1, 2, 3, 4, 5].map((s) => `mesa-cabeceira-f1-${s}`),
+    );
     // "pia" acha as duas; "pia do banheiro", só a do banheiro.
     expect(search('pia')).toHaveLength(10);
     expect(search('pia do banheiro')).toEqual([1, 2, 3, 4, 5].map((s) => `lavatorio-f1-${s}`));

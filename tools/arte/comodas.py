@@ -33,7 +33,12 @@ def seam(a, owner, x, h0, h1, c, y=FRONT):
 
 
 def back_panel(a, owner, h0, h1, c):
-    """Fundo do móvel (plano y = BACK): só aparece de costas."""
+    """Fundo do móvel (plano y = BACK): só aparece de costas.
+
+    Só desenha de costas: de frente, a borda do fundo vazaria pelas quinas
+    de cima e da direita (fica a menos de 1 px da superfície)."""
+    if not a.back:
+        return
     a.rect_y(X0 + 0.04, X1 - 0.04, BACK, h0, h1, c, owner)
 
 
