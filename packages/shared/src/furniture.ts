@@ -194,12 +194,22 @@ const VENTILADOR: Kind = {
   area: 'quarto',
   footprint: { width: 1, depth: 1 },
 };
+/** Do 1 ao 4 vai em cima de um tampo; o 5 é a torre quente, no chão (ver os níveis). */
 const MICRO_ONDAS: Kind = {
   slug: 'micro-ondas',
   name: 'Micro-ondas',
   category: 'maquinas',
   area: 'cozinha',
   footprint: { width: 1, depth: 1 },
+  fitsOnTop: true,
+};
+const BALCAO: Kind = {
+  slug: 'balcao',
+  name: 'Balcão',
+  category: 'moveis',
+  area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+  hasTop: true,
 };
 const MAQUINA_LAVAR: Kind = {
   slug: 'maquina-lavar',
@@ -285,10 +295,13 @@ const CHUVEIRO: Kind = {
   footprint: { width: 1, depth: 1 },
 };
 
-const ONE_TILE: Footprint = { width: 1, depth: 1 };
+const ONE_TILE: LevelOptions = { footprint: { width: 1, depth: 1 } };
 
-/** Um nível: estrelas, preço, descrição e, se for diferente do tipo, os tiles. */
-type Level = readonly [stars: Stars, price: number, description: string, footprint?: Footprint];
+/** O que um nível pode ter diferente do tipo. */
+type LevelOptions = Partial<Pick<FurnitureType, 'footprint' | 'fitsOnTop'>>;
+
+/** Um nível: estrelas, preço, descrição e o que ele tem diferente do tipo. */
+type Level = readonly [stars: Stars, price: number, description: string, options?: LevelOptions];
 
 /** Os níveis de um tipo de item feitos por um fabricante, do pior para o melhor. */
 function line(manufacturer: number, kind: Kind, levels: readonly Level[]): FurnitureType[] {
@@ -300,10 +313,9 @@ function line(manufacturer: number, kind: Kind, levels: readonly Level[]): Furni
     fitsOnTop = false,
     ...common
   } = kind;
-  return levels.map(([stars, price, description, footprint = common.footprint]) => ({
+  return levels.map(([stars, price, description, options]) => ({
     ...common,
     id: `${slug}-f${manufacturer}-${stars}`,
-    footprint,
     description,
     stars,
     manufacturer,
@@ -312,6 +324,7 @@ function line(manufacturer: number, kind: Kind, levels: readonly Level[]): Furni
     layer,
     hasTop,
     fitsOnTop,
+    ...options,
   }));
 }
 
@@ -471,23 +484,23 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       ],
     ]),
     ...line(1, MICRO_ONDAS, [
-      [
-        1,
-        40,
-        'Micro-ondas velho e amarelado, de botão de girar, porta presa com fita, num banquinho de plástico',
-      ],
-      [
-        2,
-        350,
-        'Micro-ondas branco de 20 litros com painel de botões, numa mesinha com toalha xadrez',
-      ],
-      [3, 800, 'Micro-ondas de inox espelhado de 30 litros, painel digital, num balcão de madeira'],
-      [4, 1500, 'Micro-ondas preto com grill e painel touch, num balcão cinza com nichos'],
+      [1, 30, 'Micro-ondas velho e amarelado, de botão de girar, com a porta presa com fita'],
+      [2, 250, 'Micro-ondas branco de 20 litros com painel de botões'],
+      [3, 550, 'Micro-ondas de inox espelhado de 30 litros, com painel digital'],
+      [4, 1100, 'Micro-ondas preto com grill e painel touch'],
       [
         5,
         4500,
         'Torre quente de madeira escura com micro-ondas e forno elétrico de embutir em inox',
+        { fitsOnTop: false },
       ],
+    ]),
+    ...line(1, BALCAO, [
+      [1, 10, 'Banquinho de plástico vermelho fazendo as vezes de balcão'],
+      [2, 100, 'Mesinha de apoio de madeira com toalha xadrez'],
+      [3, 250, 'Balcão de madeira com gaveta e 2 portas'],
+      [4, 400, 'Balcão cinza com nichos e pratos guardados'],
+      [5, 1200, 'Balcão de madeira escura com tampo de quartzo branco e 3 gavetas'],
     ]),
     ...line(1, MAQUINA_LAVAR, [
       [

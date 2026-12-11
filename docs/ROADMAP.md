@@ -42,7 +42,8 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Ventilador em 5 níveis (do ventilador de mesa no banquinho ao sem pás, de anel).
 - [x] Itens em cima de um tampo: abajur em 5 níveis em cima da mesa de cabeceira (que perdeu os objetos desenhados juntos).
 - [x] TV separada do rack: rack novo em 5 níveis, com tampo, e a TV vira item pequeno (as de tubo e a de 32" ocupam 1 tile).
-- [ ] Separar micro-ondas e balcão, cômoda e mesa dos objetos de cima.
+- [x] Micro-ondas separado do balcão: balcão novo em 5 níveis, com tampo, e o micro-ondas ★ a ★★★★ vira item pequeno (a torre quente ★★★★★ continua um móvel só).
+- [ ] Separar cômoda e mesa dos objetos de cima.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
@@ -68,4 +69,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: separar o micro-ondas do balcão (★1 a ★4; a torre quente ★5 continua um item só).
+Fase 1: tirar os objetos de cima da cômoda (porta-retrato e abajur) e da mesa (vaso e fruteira), e dar tampo às duas.

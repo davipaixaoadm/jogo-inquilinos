@@ -49,12 +49,16 @@ describe('móveis', () => {
     expect(new Set(types.map((t) => t.description)).size).toBe(types.length);
   });
 
-  it('um nível pode ocupar outros tiles: as TVs pequenas ocupam 1, as grandes 2', () => {
+  it('um nível pode ser diferente do tipo: tiles e se sobe num tampo', () => {
     const tiles = [1, 2, 3, 4, 5].map((s) => furnitureType(`tv-f1-${s}`).footprint.width);
     expect(tiles).toEqual([1, 1, 1, 2, 2]);
     expect(furnitureType('tv-f1-1').footprint).toEqual({ width: 1, depth: 1 });
     expect(furnitureType('rack-f1-1')).toMatchObject({ hasTop: true, fitsOnTop: false });
     expect(furnitureType('tv-f1-5')).toMatchObject({ hasTop: false, fitsOnTop: true });
+    // O micro-ondas sobe no balcão; a torre quente (5) é um móvel só, no chão.
+    const microwaves = [1, 2, 3, 4, 5].map((s) => furnitureType(`micro-ondas-f1-${s}`).fitsOnTop);
+    expect(microwaves).toEqual([true, true, true, true, false]);
+    expect(furnitureType('balcao-f1-1').hasTop).toBe(true);
   });
 
   it('item pequeno não tem tampo (só um andar) e nunca é do piso', () => {
@@ -86,7 +90,7 @@ describe('móveis', () => {
     ]);
     expect(search('cama box')).toEqual(['cama-f1-4', 'cama-f1-5']);
     expect(search('frigobar')).toEqual(['geladeira-f1-1']);
-    expect(search('cozinha')).toHaveLength(30);
+    expect(search('cozinha')).toHaveLength(35);
     expect(search('estrutura')).toHaveLength(25);
     expect(search('banheiro')).toHaveLength(15);
     // "tv" e "televisão" acham as 5 TVs.
@@ -124,6 +128,8 @@ describe('móveis', () => {
     const lamps = [1, 2, 3, 4, 5].map((s) => `abajur-f1-${s}`);
     expect(search('abajures')).toEqual(['comoda-f1-4', ...lamps]);
     expect(search('fita isolante')).toEqual(['abajur-f1-1']);
+    expect(search('balcões')).toEqual([1, 2, 3, 4, 5].map((s) => `balcao-f1-${s}`));
+    expect(search('torre quente')).toEqual(['micro-ondas-f1-5']);
     const racks = [1, 2, 3, 4, 5].map((s) => `rack-f1-${s}`);
     expect(search('racks')).toEqual(racks);
     expect(search('videogame')).toEqual(['rack-f1-4']);
