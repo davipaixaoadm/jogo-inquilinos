@@ -20,11 +20,18 @@ export function tileToWorld(tile: Point): Point {
   };
 }
 
+/** Inverso de `tileToWorld`: coordenadas de tile com frações (o centro do tile é inteiro). */
+export function worldToTilePosition(point: Point): Point {
+  return {
+    x: point.y / TILE_HEIGHT + point.x / TILE_WIDTH,
+    y: point.y / TILE_HEIGHT - point.x / TILE_WIDTH,
+  };
+}
+
 /** Tile cujo losango contém o ponto. Pode cair fora da sala. */
 export function worldToTile(point: Point): Tile {
-  const fx = point.y / TILE_HEIGHT + point.x / TILE_WIDTH;
-  const fy = point.y / TILE_HEIGHT - point.x / TILE_WIDTH;
-  return { x: Math.floor(fx + 0.5), y: Math.floor(fy + 0.5) };
+  const p = worldToTilePosition(point);
+  return { x: Math.floor(p.x + 0.5), y: Math.floor(p.y + 0.5) };
 }
 
 /** Cantos do losango do tile, em ordem: topo, direita, baixo, esquerda. */

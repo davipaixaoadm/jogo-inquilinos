@@ -1,7 +1,15 @@
 import { createRoom, isInsideRoom, sameTile, type Tile } from '@inquilinos/shared';
-import { fitCamera, screenToWorld } from './camera';
+import {
+  clampCamera,
+  fitCamera,
+  panCamera,
+  screenToWorld,
+  zoomCameraAt,
+  zoomLimits,
+  type Camera,
+} from './camera';
+import { listenGestures } from './gestures';
 import { tileToWorld, worldToTile } from './iso';
-import { listenTaps } from './tap';
 import { Walker } from './walker';
 import type { CreateView, SceneView } from './engines/types';
 
@@ -10,7 +18,7 @@ export interface GameStats {
 }
 
 /**
- * Protótipo da fase 0: sala 4×4, tocar no piso para andar.
+ * Sala 4×4: tocar no piso para andar, arrastar para mover a câmera, pinça para zoom.
  * Devolve a função que desmonta o jogo.
  */
 export async function startGame(
@@ -20,9 +28,21 @@ export async function startGame(
 ): Promise<() => void> {
   const room = createRoom(4, 4);
   const walker = new Walker({ x: 1, y: 1 });
-  let camera = fitCamera(room, host.clientWidth, host.clientHeight);
   let marker: Tile | null = null;
   let view: SceneView | null = null;
+
+  let width = host.clientWidth;
+  let height = host.clientHeight;
+  let camera = fitCamera(room, width, height);
+  let limits = zoomLimits(camera.zoom);
+  /** Enquanto o jogador não mexer na câmera, ela sempre enquadra a sala inteira. */
+  let userMovedCamera = false;
+
+  const moveCamera = (next: Camera) => {
+    userMovedCamera = true;
+    camera = clampCamera(next, room, width, height);
+    view?.setCamera(camera);
+  };
 
   let frames = 0;
   let elapsed = 0;
@@ -42,29 +62,44 @@ export async function startGame(
     }
   };
 
-  view = await createView({
-    host,
-    room,
-    width: host.clientWidth,
-    height: host.clientHeight,
-    camera,
-    onFrame,
-  });
+  view = await createView({ host, room, width, height, camera, onFrame });
   view.setAvatar(tileToWorld(walker.position));
 
-  const stopTaps = listenTaps(host, (point) => {
-    const tile = worldToTile(screenToWorld(camera, point));
-    if (!isInsideRoom(room, tile)) return;
-    if (sameTile(tile, walker.destination) && !walker.isWalking) return;
-    walker.walkTo(tile);
-    marker = tile;
+  const stopGestures = listenGestures(host, {
+    onTap: (point) => {
+      const tile = worldToTile(screenToWorld(camera, point));
+      if (!isInsideRoom(room, tile)) return;
+      if (sameTile(tile, walker.destination) && !walker.isWalking) return;
+      walker.walkTo(tile);
+      marker = tile;
+    },
+    onPan: (dx, dy) => moveCamera(panCamera(camera, dx, dy)),
+    onZoom: (center, factor) => moveCamera(zoomCameraAt(camera, center, factor, limits)),
   });
 
   const resizeObserver = new ResizeObserver(() => {
-    const width = host.clientWidth;
-    const height = host.clientHeight;
-    if (width === 0 || height === 0) return;
-    camera = fitCamera(room, width, height);
+    const newWidth = host.clientWidth;
+    const newHeight = host.clientHeight;
+    if (newWidth === 0 || newHeight === 0) return;
+    if (newWidth === width && newHeight === height) return;
+
+    const fit = fitCamera(room, newWidth, newHeight);
+    limits = zoomLimits(fit.zoom);
+    if (userMovedCamera) {
+      // Mantém no centro da tela o mesmo ponto da sala e o mesmo zoom.
+      const center = screenToWorld(camera, { x: width / 2, y: height / 2 });
+      const zoom = Math.min(Math.max(camera.zoom, limits.min), limits.max);
+      camera = clampCamera(
+        { zoom, x: newWidth / 2 - center.x * zoom, y: newHeight / 2 - center.y * zoom },
+        room,
+        newWidth,
+        newHeight,
+      );
+    } else {
+      camera = fit;
+    }
+    width = newWidth;
+    height = newHeight;
     view?.resize(width, height);
     view?.setCamera(camera);
   });
@@ -72,7 +107,7 @@ export async function startGame(
 
   return () => {
     resizeObserver.disconnect();
-    stopTaps();
+    stopGestures();
     view?.destroy();
     view = null;
   };

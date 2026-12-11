@@ -2,20 +2,20 @@
 
 Princípio: cada fase termina com algo jogável no celular.
 
-## Fase 0: fundação
+## Fase 0: fundação (concluída)
 
 - [x] Monorepo com npm workspaces e TypeScript; lint e formatação.
 - [x] Protótipo: sala isométrica 4×4, tocar para andar.
 - [x] Escolher o motor: PixiJS (ver `docs/ARQUITETURA.md`, "Motor da cena").
-- [ ] Deploy na Cloudflare com preview por branch (Worker com arquivos estáticos, ligado ao GitHub).
+- [x] Deploy na Cloudflare com preview por branch (Worker com arquivos estáticos, ligado ao GitHub).
 - [x] Preencher a seção "Comandos" do `CLAUDE.md`.
 
 ## Fase 1: uma kitnet, single-player, sem servidor
 
-- Sala isométrica com câmera (arrastar e pinça).
-- Avatar anda por toque (pathfinding em grade).
-- Primeiro móvel: cama (colocar, girar, mover, guardar). Depois os outros, um por vez.
-- Arte: pacote pronto (itch.io) só para o protótipo.
+- [x] Câmera: arrastar para mover, pinça para zoom, sala sempre na tela.
+- [ ] Kitnet (sala maior) e avatar andando por pathfinding em grade, desviando de tiles bloqueados.
+- [ ] Arte: pacote pronto (itch.io) só para o protótipo.
+- [ ] Primeiro móvel: cama (colocar, girar, mover, guardar). Depois os outros, um por vez.
 
 ## Fase 2: gestão local
 
@@ -39,4 +39,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 0: confirmar o preview da Cloudflare e testar o protótipo no celular. Depois, fase 1.
+Fase 1: kitnet e pathfinding (o tamanho da kitnet se decide nesse passo).

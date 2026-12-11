@@ -31,7 +31,7 @@ export function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <span className="title">Protótipo · fase 0</span>
+        <span className="title">Protótipo · fase 1</span>
         <span className="fps">{fps === null ? '…' : `${fps} fps`}</span>
       </header>
 
@@ -40,7 +40,7 @@ export function App() {
       {error && <p className="error">Erro ao iniciar: {error}</p>}
 
       <footer className="bottombar">
-        <p className="hint">Toque no piso para andar</p>
+        <p className="hint">Toque para andar · arraste ou use a pinça</p>
       </footer>
     </div>
   );

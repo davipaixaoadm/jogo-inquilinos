@@ -39,6 +39,13 @@ Regras, toque e câmera ficam **fora do motor** (`apps/client/src/game`). O moto
 
 Por que não o Phaser 4: no protótipo (sala 4×4, tocar para andar), os dois rodaram a 60 fps, mas o Phaser baixava 414 KB gzip contra ~130 KB do PixiJS, e precisava de ajuste para ficar nítido em tela retina. Como a interface é React, cenas, input e física do Phaser ficariam quase sem uso. Tweens e som entram depois com bibliotecas pequenas à parte.
 
+## Toque e câmera
+
+- Os gestos ficam em `apps/client/src/game/gestures.ts`, fora do motor: toque curto (até 10 px e 600 ms) anda, um dedo arrasta a câmera, dois dedos fazem pinça. No computador, mouse arrasta e a roda dá zoom.
+- Zoom entre 0,75× e 3× do zoom que enquadra a sala inteira.
+- O centro da tela nunca sai de cima do piso, então a sala não some.
+- Enquanto o jogador não mexe na câmera, ela sempre enquadra a sala inteira. Depois que ele mexe, mudar o tamanho da tela (girar o celular, barra do navegador) mantém o ponto do centro e o zoom.
+
 ## Convenções de código
 
 - Nomes no código em inglês. Comentários, textos da interface e documentos em português.
