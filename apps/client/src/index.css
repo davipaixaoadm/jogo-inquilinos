@@ -1,0 +1,107 @@
+:root {
+  color-scheme: dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  background: #1d2433;
+  color: #e8edf5;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
+  font-size: 15px;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.fps {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  /* O jogo cuida dos gestos: sem rolar nem dar zoom na página. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage canvas {
+  display: block;
+}
+
+.error {
+  margin: 0;
+  padding: 8px 16px;
+  color: #ffb4a8;
+}
+
+.bottombar {
+  padding: 8px 16px calc(env(safe-area-inset-bottom) + 12px);
+}
+
+.hint {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #2a3347;
+}
+
+.switch button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.switch button.active {
+  background: #4f7cff;
+  color: #fff;
+}
