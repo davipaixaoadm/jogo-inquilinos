@@ -96,6 +96,9 @@ describe('móveis', () => {
     expect(search('ar-condicionados')).toEqual(acs);
     expect(search('ar de janela')).toEqual(['ar-condicionado-f1-1', 'ar-condicionado-f1-2']);
     expect(search('pote de sorvete')).toEqual(['ar-condicionado-f1-1']);
+    expect(search('ventiladores')).toEqual([1, 2, 3, 4, 5].map((s) => `ventilador-f1-${s}`));
+    expect(search('ventilador de coluna')).toHaveLength(3);
+    expect(search('purificador')).toEqual(['ar-condicionado-f1-5', 'ventilador-f1-5']);
     expect(search('mesa de cabeceira')).toEqual(
       [1, 2, 3, 4, 5].map((s) => `mesa-cabeceira-f1-${s}`),
     );

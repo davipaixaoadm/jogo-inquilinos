@@ -166,6 +166,13 @@ const AR_CONDICIONADO: Kind = {
   area: 'quarto',
   footprint: { width: 1, depth: 1 },
 };
+const VENTILADOR: Kind = {
+  slug: 'ventilador',
+  name: 'Ventilador',
+  category: 'maquinas',
+  area: 'quarto',
+  footprint: { width: 1, depth: 1 },
+};
 const MICRO_ONDAS: Kind = {
   slug: 'micro-ondas',
   name: 'Micro-ondas',
@@ -374,6 +381,25 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       ],
       [4, 3500, 'Ar-condicionado de torre branco e inverter, com aletas e painel digital'],
       [5, 8000, 'Ar-condicionado de torre preto, com luz de LED azul, purificador de ar e Wi-Fi'],
+    ]),
+    ...line(1, VENTILADOR, [
+      [
+        1,
+        30,
+        'Ventilador de mesa velho num banquinho de plástico, com a grade amarrada com arame e uma pá quebrada',
+      ],
+      [2, 150, 'Ventilador de coluna branco de 6 pás, com 3 velocidades'],
+      [
+        3,
+        300,
+        'Ventilador de coluna preto de 40 cm, oscilante, com grade cromada, pás transparentes e timer',
+      ],
+      [
+        4,
+        700,
+        'Ventilador de coluna retrô de metal verde-menta, com grade cromada e botões de tecla',
+      ],
+      [5, 2800, 'Ventilador sem pás, de anel, com purificador de ar, controle remoto e Wi-Fi'],
     ]),
     ...line(1, GELADEIRA, [
       [1, 200, 'Frigobar velho, encardido e com ferrugem, gela pouco e faz barulho a noite toda'],
@@ -684,9 +710,13 @@ function plain(text: string): string {
     .toLowerCase();
 }
 
-/** Plural simples para singular: "fogoes" → "fogao", "camas" → "cama". */
+/**
+ * Plural simples para singular: "fogoes" → "fogao", "ventiladores" →
+ * "ventilador", "camas" → "cama".
+ */
 function singular(word: string): string {
   if (/[ao]es$/.test(word)) return `${word.slice(0, -3)}ao`;
+  if (/[rz]es$/.test(word)) return word.slice(0, -2);
   if (word.length > 3 && word.endsWith('s')) return word.slice(0, -1);
   return word;
 }

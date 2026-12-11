@@ -13,6 +13,7 @@ frente de outra. Detalhes (`dot`, `line`, `spot`) só aparecem se o ponto estive
 visível, então um detalhe das costas some na vista de frente e vice-versa.
 """
 import json
+import math
 import os
 
 PAL = ['#1a1c2c','#3b3f52','#5d6378','#8b93a8','#c2c8d6','#f4f4f4','#4a2f23','#6e4532','#94623f','#b98552','#dcae73','#6d1f2a','#a8323a','#d95b4f','#f29e86','#2f5e3a','#4f8a4a','#8cc46a','#24406e','#3d6fb6','#7fb0e8','#e8b84a','#f7e09a','#f2c5a0']
@@ -132,6 +133,29 @@ class Art:
         self.fill([(x1, y0, h0), (x1, y1, h0), (b, e, h1), (b, c_, h1)], right, i, over)
         self.fill([(x0, y1, h0), (x1, y1, h0), (b, e, h1), (a, e, h1)], left, i, over)
         self.fill([(a, c_, h1), (b, c_, h1), (b, e, h1), (a, e, h1)], top, i, over)
+        return i
+
+    def disc_y(self, cx, y, ch, rx, rh, c, n=40, outline=True):
+        """Disco no plano y (de frente para a face +y): centro (cx, ch), raio
+        rx em tiles e rh em px. É uma peça como a caixa, com contorno."""
+        i = self.n
+        self.n += 1
+        if not outline:
+            self.no_outline.add(i)
+        poly = [self.tr((cx + rx * math.cos(2 * math.pi * k / n), y,
+                         ch + rh * math.sin(2 * math.pi * k / n))) for k in range(n)]
+        self.fill(poly, c, i)
+        return i
+
+    def ring_y(self, cx, y, ch, rx, rh, inner, c, n=40):
+        """Anel no plano y: como o disco, com um furo de `inner` (0 a 1) do raio."""
+        i = self.n
+        self.n += 1
+        for k in range(n):
+            t0, t1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+            quad = [(cx + f * rx * math.cos(t), y, ch + f * rh * math.sin(t))
+                    for f, t in ((1, t0), (1, t1), (inner, t1), (inner, t0))]
+            self.fill([self.tr(p) for p in quad], c, i)
         return i
 
     def in_front(self, o, n):

@@ -39,6 +39,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Tanque em 5 níveis, na Área de serviço com a máquina de lavar (do cimento rachado com balde à bancada de quartzo).
 - [x] Ar-condicionado em 5 níveis, sempre no chão (do ar de janela no caixote à torre preta com LED).
 - [x] Tapete em 5 níveis, 2×3 tiles, na nova camada do piso: o avatar anda por cima e os móveis ficam em cima (do retalho desbotado ao persa de seda).
+- [x] Ventilador em 5 níveis (do ventilador de mesa no banquinho ao sem pás, de anel).
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
@@ -64,4 +65,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: ventilador, abajur, cortina...).
+Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: abajur, cortina, quadro...).
