@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { furnitureArt } from '../furniture/art';
-import type { PlacedFurniture } from '@inquilinos/shared';
-import { dropTarget, furnitureLift, furnitureRect, hitFurniture } from './furniture';
+import { createRoom, type PlacedFurniture } from '@inquilinos/shared';
+import {
+  dropTarget,
+  furnitureLift,
+  furnitureRect,
+  hitFurniture,
+  wallSpot,
+  wallTarget,
+} from './furniture';
 import { tileCorners, tileToWorld } from './iso';
 
 describe('posição do móvel no mundo', () => {
@@ -105,5 +112,45 @@ describe('item em cima de um tampo', () => {
       x: 2,
       y: 2,
     });
+  });
+});
+
+describe('quadro arrastado', () => {
+  const room = createRoom(6, 8);
+  const picture: PlacedFurniture = { id: 'q', type: 'quadro-f1-2', x: 2, y: 0, direction: 0 };
+  const wide: PlacedFurniture = { id: 'w', type: 'quadro-f1-4', x: 2, y: 0, direction: 0 };
+  const left = (y: number) => wallSpot({ ...picture, x: 0, y, direction: 1 });
+
+  it('o ponto na parede fica à direita do canto na parede da direita e à esquerda na outra', () => {
+    expect(wallSpot({ ...picture, x: 0 }).x).toBeGreaterThan(0);
+    expect(left(0).x).toBeLessThan(0);
+  });
+
+  it('à direita do canto do fundo vai para a parede da direita, no tile embaixo do ponto', () => {
+    expect(wallTarget(picture, wallSpot({ ...picture, x: 4 }), room)).toEqual({ ...picture, x: 4 });
+    // Longe da parede, só conta a posição na horizontal.
+    const far = wallSpot({ ...picture, x: 3 });
+    expect(wallTarget(picture, { x: far.x + 15, y: far.y + 200 }, room)).toEqual({
+      ...picture,
+      x: 3,
+    });
+  });
+
+  it('à esquerda vai para a parede da esquerda, espelhado', () => {
+    expect(wallTarget(picture, left(5), room)).toEqual({ ...picture, x: 0, y: 5, direction: 1 });
+  });
+
+  it('no canto, fica na parede em que está até o dedo passar para o outro lado', () => {
+    const corner: PlacedFurniture = { ...picture, x: 0, y: 0, direction: 1 };
+    expect(wallTarget(corner, { x: left(0).x + 15, y: 0 }, room)).toEqual(corner);
+    expect(wallTarget(corner, { x: left(0).x + 17, y: 0 }, room)).toEqual({
+      ...corner,
+      direction: 0,
+    });
+  });
+
+  it('não passa do fim da parede', () => {
+    expect(wallTarget(wide, wallSpot({ ...wide, x: 9 }), room)).toEqual({ ...wide, x: 4 });
+    expect(wallTarget(wide, left(12), room)).toEqual({ ...wide, x: 0, y: 6, direction: 1 });
   });
 });

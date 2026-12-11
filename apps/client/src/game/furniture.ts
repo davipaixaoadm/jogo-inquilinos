@@ -3,12 +3,13 @@ import {
   occupiedTiles,
   placedFootprint,
   type PlacedFurniture,
+  type Room,
   type Tile,
 } from '@inquilinos/shared';
 import { ART_TILE_HEIGHT, ART_TILE_WIDTH, backCorner, getPixel, type Sprite } from '../art/sprite';
 import { furnitureSurface } from '../furniture/art';
 import type { DepthBox } from './depth';
-import { TILE_HEIGHT, TILE_WIDTH, tileCorners, worldToTile, type Point } from './iso';
+import { TILE_HEIGHT, TILE_WIDTH, tileCorners, tileToWorld, worldToTile, type Point } from './iso';
 
 /** A arte (32×16 por tile) aparece ampliada no mundo do jogo (64×32 por tile). */
 export const ART_SCALE = TILE_WIDTH / ART_TILE_WIDTH;
@@ -99,6 +100,32 @@ export function dropTarget(
     if (inside(candidate, base)) return candidate;
   }
   return floor;
+}
+
+/**
+ * Ponto do quadro na parede (px de mundo): o meio da borda de trás do primeiro
+ * tile dele. Na parede da direita fica à direita do canto do fundo (x > 0); na
+ * da esquerda, à esquerda (x < 0). É o ponto que o dedo arrasta.
+ */
+export function wallSpot(item: PlacedFurniture): Point {
+  const center = tileToWorld(item);
+  const side = item.direction === 0 ? 1 : -1;
+  return { x: center.x + (side * TILE_WIDTH) / 4, y: center.y - TILE_HEIGHT / 4 };
+}
+
+/**
+ * Onde cai o quadro arrastado: na parede do lado do dedo (à direita do canto
+ * do fundo, a parede y = 0; à esquerda, a x = 0), no tile de parede embaixo
+ * do ponto e sem passar do fim da parede. `spot` é o ponto do quadro na parede
+ * (ver `wallSpot`); só conta a posição na horizontal.
+ */
+export function wallTarget(item: PlacedFurniture, spot: Point, room: Room): PlacedFurniture {
+  const { width } = furnitureType(item.type).footprint;
+  const slot = Math.floor(Math.abs(spot.x) / (TILE_WIDTH / 2));
+  const clamp = (n: number, length: number) => Math.min(Math.max(n, 0), length - width);
+  return spot.x >= 0
+    ? { ...item, x: clamp(slot, room.width), y: 0, direction: 0 }
+    : { ...item, x: 0, y: clamp(slot, room.depth), direction: 1 };
 }
 
 /** Caixa do móvel no piso, para a ordem de desenho. */

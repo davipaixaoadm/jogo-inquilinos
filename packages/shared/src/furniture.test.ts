@@ -227,6 +227,12 @@ describe('móveis', () => {
     // O tapete também: é plano e o desenho é simétrico. E fica no piso.
     expect(furnitureType('tapete-f1-5').directions).toBe(2);
     expect(furnitureType('tapete-f1-5').layer).toBe('floor');
+    // O quadro fica na parede: só de frente (a parede diz a direção), 1 ou 2 tiles de largura.
+    const pictures = [1, 2, 3, 4, 5].map((s) => furnitureType(`quadro-f1-${s}`));
+    expect(pictures.map((t) => [t.layer, t.directions, t.hasTop, t.fitsOnTop])).toEqual(
+      Array(5).fill(['wall', 2, false, false]),
+    );
+    expect(pictures.map((t) => t.footprint.width)).toEqual([1, 1, 2, 2, 2]);
     expect(bed.layer).toBe('object');
     const flat: FurnitureType = { ...bed, directions: 2 };
     expect(nextDirections(flat, 1)).toEqual([0]);

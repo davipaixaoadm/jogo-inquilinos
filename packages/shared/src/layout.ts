@@ -2,7 +2,6 @@ import {
   FURNITURE_TYPES,
   furnitureType,
   isDirection,
-  isFloorItem,
   occupiedTiles,
   type Direction,
   type Footprint,
@@ -50,7 +49,8 @@ export function itemsOn(placed: readonly PlacedFurniture[], id: string): PlacedF
  * Tapete fica embaixo de objeto, e objeto em cima de tapete; tapete em cima
  * de tapete, não. Em cima de um tampo (`on`): o item é pequeno, o de baixo
  * tem tampo e está no chão, e o item fica todo dentro dos tiles dele, sem
- * encostar em outro item do mesmo tampo.
+ * encostar em outro item do mesmo tampo. Na parede: os tiles ficam encostados
+ * na parede da direção (0: y = 0; 1: x = 0), sem outro item da mesma parede.
  */
 export function canPlace(
   room: Room,
@@ -67,24 +67,44 @@ export function canPlace(
     const taken = new Set(itemsOn(others, base.id).flatMap(occupiedTiles).map(tileKey));
     return occupiedTiles(candidate).every((t) => top.has(tileKey(t)) && !taken.has(tileKey(t)));
   }
-  const floor = isFloorItem(candidate);
+  const layer = furnitureType(candidate.type).layer;
+  const wall = layer === 'wall';
+  if (wall && candidate.direction > 1) return false;
+  const onWall = (tile: Tile) => (candidate.direction === 0 ? tile.y === 0 : tile.x === 0);
   const taken = new Set(
     others
-      .filter((o) => o.on === undefined && isFloorItem(o) === floor)
+      .filter(
+        (o) =>
+          o.on === undefined &&
+          furnitureType(o.type).layer === layer &&
+          (!wall || o.direction === candidate.direction),
+      )
       .flatMap(occupiedTiles)
       .map(tileKey),
   );
   return occupiedTiles(candidate).every(
-    (tile) => isInsideRoom(room, tile) && !taken.has(tileKey(tile)),
+    (tile) => isInsideRoom(room, tile) && (!wall || onWall(tile)) && !taken.has(tileKey(tile)),
   );
 }
 
 /**
- * Tiles onde o avatar não passa: os dos objetos no chão (o tapete não
- * bloqueia, e o que está em cima de um tampo já está nos tiles do móvel).
+ * Tiles onde o avatar não passa: os dos objetos no chão (o tapete e o quadro
+ * não bloqueiam, e o que está em cima de um tampo já está nos tiles do móvel).
  */
 export function blockedTiles(placed: readonly PlacedFurniture[]): Tile[] {
-  return placed.filter((p) => !isFloorItem(p) && p.on === undefined).flatMap(occupiedTiles);
+  return placed
+    .filter((p) => furnitureType(p.type).layer === 'object' && p.on === undefined)
+    .flatMap(occupiedTiles);
+}
+
+/**
+ * O mesmo item de parede na outra parede, na mesma distância do canto:
+ * o Girar do quadro troca de parede.
+ */
+export function otherWall(item: PlacedFurniture): PlacedFurniture {
+  return item.direction === 0
+    ? { ...item, x: 0, y: item.x, direction: 1 }
+    : { ...item, x: item.y, y: 0, direction: 0 };
 }
 
 /** Tile relativo ao canto do móvel, na direção dada, para o tile da direção 0. */

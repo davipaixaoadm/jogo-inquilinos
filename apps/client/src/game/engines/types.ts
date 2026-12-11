@@ -18,6 +18,8 @@ export interface FurnitureSprite {
   tint?: number;
   /** Item do piso (tapete): fica numa camada embaixo do destaque e dos objetos. */
   floor?: boolean;
+  /** Item da parede (quadro): fica numa camada logo acima das paredes, atrás de tudo. */
+  wall?: boolean;
 }
 
 /** Destaque no piso: móvel selecionado, lugar válido ou inválido ao arrastar. */
@@ -31,6 +33,11 @@ export interface HighlightOptions {
    * dos móveis, só com o contorno.
    */
   lift?: number;
+  /**
+   * Item de parede: o destaque vai na parede, em cima dos tiles encostados
+   * nela (0: a parede da direita, y = 0; 1: a da esquerda, x = 0).
+   */
+  wall?: 0 | 1;
 }
 
 /**
