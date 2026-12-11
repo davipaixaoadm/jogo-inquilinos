@@ -1,5 +1,5 @@
 import type { Room } from '@inquilinos/shared';
-import { tileCorners, type Point } from './iso';
+import { tileCorners, tileToWorld, worldToTilePosition, type Point } from './iso';
 import { FLOOR_THICKNESS, WALL_HEIGHT } from './shapes';
 
 /** Tela = mundo × zoom + (x, y). Tudo em px CSS. */
@@ -52,4 +52,53 @@ export function screenToWorld(camera: Camera, point: Point): Point {
 
 export function worldToScreen(camera: Camera, point: Point): Point {
   return { x: point.x * camera.zoom + camera.x, y: point.y * camera.zoom + camera.y };
+}
+
+/** Zoom mínimo e máximo, em relação ao zoom que mostra a sala inteira. */
+export const MIN_ZOOM_FACTOR = 0.75;
+export const MAX_ZOOM_FACTOR = 3;
+
+export interface ZoomLimits {
+  min: number;
+  max: number;
+}
+
+export function zoomLimits(fitZoom: number): ZoomLimits {
+  return { min: fitZoom * MIN_ZOOM_FACTOR, max: fitZoom * MAX_ZOOM_FACTOR };
+}
+
+export function panCamera(camera: Camera, dx: number, dy: number): Camera {
+  return { ...camera, x: camera.x + dx, y: camera.y + dy };
+}
+
+/**
+ * Multiplica o zoom por `factor` mantendo parado o ponto `center` da tela
+ * (o ponto entre os dedos na pinça).
+ */
+export function zoomCameraAt(
+  camera: Camera,
+  center: Point,
+  factor: number,
+  limits: ZoomLimits,
+): Camera {
+  const zoom = Math.min(Math.max(camera.zoom * factor, limits.min), limits.max);
+  const world = screenToWorld(camera, center);
+  return { zoom, x: center.x - world.x * zoom, y: center.y - world.y * zoom };
+}
+
+/**
+ * Impede que a sala suma da tela: o centro da tela tem que ficar sobre o piso
+ * (dentro do losango da sala, não só do retângulo, que tem cantos vazios).
+ */
+export function clampCamera(camera: Camera, room: Room, width: number, height: number): Camera {
+  const center = worldToTilePosition(screenToWorld(camera, { x: width / 2, y: height / 2 }));
+  const world = tileToWorld({
+    x: Math.min(Math.max(center.x, -0.5), room.width - 0.5),
+    y: Math.min(Math.max(center.y, -0.5), room.depth - 0.5),
+  });
+  return {
+    zoom: camera.zoom,
+    x: width / 2 - world.x * camera.zoom,
+    y: height / 2 - world.y * camera.zoom,
+  };
 }
