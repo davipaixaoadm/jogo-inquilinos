@@ -78,6 +78,10 @@ describe('móveis', () => {
     expect(search('gaveteiro de plástico')).toEqual(['comoda-f1-1']);
     expect(search('estantes')).toEqual([1, 2, 3, 4, 5].map((s) => `estante-f1-${s}`));
     expect(search('discos de vinil')).toEqual(['estante-f1-4']);
+    // O vaso ★★★ tem tapete na descrição.
+    const rugs = [1, 2, 3, 4, 5].map((s) => `tapete-f1-${s}`);
+    expect(search('tapetes')).toEqual([...rugs, 'vaso-f1-3']);
+    expect(search('tapete persa')).toEqual(['tapete-f1-5']);
     expect(search('cômodas')).toEqual([1, 2, 3, 4, 5].map((s) => `comoda-f1-${s}`));
     const washers = [1, 2, 3, 4, 5].map((s) => `maquina-lavar-f1-${s}`);
     const tanks = [1, 2, 3, 4, 5].map((s) => `tanque-f1-${s}`);
@@ -136,6 +140,10 @@ describe('móveis', () => {
     // A mesa é simétrica: sem desenho de costas, gira em 2 posições.
     expect(furnitureType('mesa-f1-3').directions).toBe(2);
     expect(furnitureType('cadeira-f1-3').directions).toBe(4);
+    // O tapete também: é plano e o desenho é simétrico. E fica no piso.
+    expect(furnitureType('tapete-f1-5').directions).toBe(2);
+    expect(furnitureType('tapete-f1-5').layer).toBe('floor');
+    expect(bed.layer).toBe('object');
     const flat: FurnitureType = { ...bed, directions: 2 };
     expect(nextDirections(flat, 1)).toEqual([0]);
     expect(isDirection(flat, 2)).toBe(false);

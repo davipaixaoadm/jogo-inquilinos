@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  blockedTiles,
   canPlace,
   findFreeSpot,
   putFurniture,
@@ -19,6 +20,15 @@ const bed = (id: string, x: number, y: number, direction: Direction = 0) => ({
   direction,
 });
 
+/** Tapete 2×3: de x a x+1 e de y a y+2 (girado, 3×2). */
+const rug = (id: string, x: number, y: number, direction: Direction = 0) => ({
+  id,
+  type: 'tapete-f1-3',
+  x,
+  y,
+  direction,
+});
+
 describe('layout dos móveis', () => {
   it('não deixa sair da sala nem encostar em outro móvel', () => {
     const placed = [bed('a', 4, 0)]; // (4,0) e (4,1)
@@ -30,6 +40,26 @@ describe('layout dos móveis', () => {
     // Ele mesmo não atrapalha: dá para girar no lugar.
     expect(canPlace(room, placed, bed('a', 4, 0, 1))).toBe(true); // (4,0) e (5,0)
     expect(canPlace(room, placed, bed('a', 5, 0, 1))).toBe(false); // (6,0) fora
+  });
+
+  it('tapete fica no piso: embaixo dos objetos, nunca em cima de outro tapete', () => {
+    const withRug = [rug('t', 0, 0)];
+    expect(canPlace(room, withRug, bed('a', 0, 0))).toBe(true); // cama em cima do tapete
+    expect(canPlace(room, [bed('a', 1, 1)], rug('t', 0, 0))).toBe(true); // tapete embaixo da cama
+    expect(canPlace(room, withRug, rug('u', 1, 2))).toBe(false); // encosta no outro tapete
+    expect(canPlace(room, withRug, rug('u', 2, 0, 1))).toBe(true); // (2..4, 0..1)
+    expect(canPlace(room, withRug, rug('u', 4, 0, 1))).toBe(false); // (6,0) fora
+    // O avatar passa por cima do tapete, não da cama.
+    expect(blockedTiles([rug('t', 0, 0), bed('a', 1, 1)])).toEqual([
+      { x: 1, y: 1 },
+      { x: 1, y: 2 },
+    ]);
+    // Layout salvo com cama em cima de tapete continua valendo.
+    const data = { placed: [bed('a', 1, 1), rug('t', 0, 0), rug('u', 0, 2)], stored: [] };
+    expect(sanitizeLayout(room, data)).toEqual({
+      placed: [bed('a', 1, 1), rug('t', 0, 0)],
+      stored: [{ id: 'u', type: 'tapete-f1-3' }],
+    });
   });
 
   it('coloca, move, gira e guarda', () => {

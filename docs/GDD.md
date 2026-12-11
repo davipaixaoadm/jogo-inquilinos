@@ -54,6 +54,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Guarda-roupas (Móveis e utensílios, Quarto; 2 tiles de largura e 1 de fundo, portas viradas para a frente; de costas aparece o fundo do móvel): de TNT com armação de cano (★), de MDP branco de 2 portas (★★), de madeira com 3 portas e 2 gavetas (★★★), de portas de correr com espelho (★★★★), de madeira maciça escura com 4 portas, gaveteiro e maleiro (★★★★★).
   - Cômodas (Móveis e utensílios, Quarto; 1 tile, gavetas viradas para a frente; de costas aparece o fundo do móvel): gaveteiro de plástico colorido com uma gaveta emperrada (★), de MDP branca com 3 gavetas (★★), de pinus com toalhinha de crochê e porta-retrato (★★★), laqueada cinza com pés palito e abajur (★★★★), de madeira maciça entalhada com tampo de mármore e espelho (★★★★★).
   - Mesas de cabeceira (Móveis e utensílios, Quarto; 1 tile, menor que a cômoda; de costas aparece o fundo do móvel): caixote de feira virado de lado com o celular carregando (★), de MDP branca com despertador (★★), de pinus com abajur (★★★), laqueada cinza com luminária de LED e carregador sem fio (★★★★), de madeira maciça com tampo de mármore e abajur de cristal (★★★★★). Da ★★ à ★★★★★, cada uma combina com a cômoda do mesmo nível.
+  - Tapetes (Móveis e utensílios, Sala de estar; 2 tiles de largura e 3 de fundo, na camada do piso; planos e simétricos, então só têm desenho de frente e giram em 2 posições): de retalhos desbotado com mancha de café (★), felpudo cinza (★★), geométrico de losangos bege e terracota (★★★), de sisal com borda de couro (★★★★), persa de seda com medalhão dourado e franjas (★★★★★).
   - Ares-condicionados (Máquinas e equipamentos, Quarto; 1 tile, sempre no chão: nada pendurado na parede, que ficaria flutuando no meio do quarto; de costas aparece a serpentina ou a grade de trás): ar de janela velho num caixote com pote de sorvete pegando a água (★), ar de janela branco num suporte de ferro (★★), portátil com rodinhas e mangueira de saída (★★★), de torre branco (★★★★), de torre preto com LED azul (★★★★★).
   - Geladeiras (Máquinas e equipamentos, Cozinha; 1 tile, portas viradas para a frente): frigobar velho (★), geladeira simples de 1 porta (★★), duplex (★★★), inverse inox (★★★★), side by side (★★★★★).
   - Fogões (Máquinas e equipamentos, Cozinha; 1 tile, forno e botões virados para a frente): fogareiro de 2 bocas num caixote, com o botijão do lado (★), fogão simples (★★), com tampa de vidro (★★★), inox de 5 bocas (★★★★), de indução (★★★★★).
@@ -75,6 +76,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - Visual dourado ou "de luxo" de verdade fica para móveis raros, no futuro. Os de 5 estrelas comuns são confortáveis, não ostensivos.
 - Layout livre numa grade isométrica, como no Habbo.
 - Cada móvel ocupa N×M tiles e bloqueia o caminho do avatar.
+- Camada do piso (decidido na fase 1, com o tapete): o tapete fica no piso. O avatar anda por cima, e outros móveis (sofá, mesa, cadeira) ficam em cima dele; um tapete não fica em cima de outro. Ele é desenhado embaixo de tudo, até do destaque de seleção. Tocar no tapete é tocar no piso (o avatar anda); o toque longo pega o tapete, e selecionado ele só ganha o contorno dos tiles, para continuar à vista.
 - Mexer (decidido na fase 1): tocar e segurar um móvel pega ele; arrastar mostra o piso verde (cabe) ou vermelho (não cabe); soltar num lugar que não cabe devolve o móvel. Com ele selecionado: Girar, Guardar e Pronto. Móveis guardados voltam pela lista "Móveis".
 - Um móvel não pode ficar em cima do avatar.
 - Girar (decidido na fase 1): 4 posições, 90° por vez: frente, frente girada, costas e costas girada. Cada móvel tem dois desenhos no mesmo arquivo, frente e costas (de costas, o lado de trás fica virado para a câmera: a cabeceira da cama, a serpentina da geladeira). As posições giradas são esses desenhos espelhados e trocam os eixos (uma cama 1×2 vira 2×1). Se a próxima posição não cabe, o Girar pula para a seguinte. Móvel sem desenho de costas (por exemplo, simétrico) fica só com 2 posições.
@@ -95,6 +97,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Guarda-roupa: $ 120, $ 450, $ 1.100, $ 2.400, $ 4.800.
   - Cômoda: $ 50, $ 250, $ 600, $ 1.400, $ 3.200.
   - Mesa de cabeceira: $ 30, $ 150, $ 400, $ 900, $ 2.000.
+  - Tapete: $ 40, $ 200, $ 450, $ 1.100, $ 4.000.
   - Ar-condicionado: $ 100, $ 700, $ 1.600, $ 3.500, $ 8.000.
   - Sofá: $ 150, $ 700, $ 1.500, $ 3.200, $ 6.500.
   - Televisão: $ 60, $ 400, $ 1.100, $ 3.000, $ 7.500.

@@ -60,8 +60,10 @@ export const createPixiView: CreateView = async (options) => {
   // Móveis e avatar na mesma camada, na ordem que o jogo mandar (zIndex).
   const objects = new Container({ sortableChildren: true });
   objects.addChild(avatar);
+  // Tapetes: em cima do piso e embaixo do destaque, do marcador e dos objetos.
+  const rugs = new Container({ sortableChildren: true });
   const highlight = new Graphics();
-  root.addChild(floor, highlight, marker, objects);
+  root.addChild(floor, rugs, highlight, marker, objects);
 
   const textures = new Map<Art, Texture>();
   const textureOf = (art: Art) => {
@@ -94,14 +96,13 @@ export const createPixiView: CreateView = async (options) => {
         marker.position.set(world.x, world.y);
       }
     },
-    setHighlight: (tiles, kind) => {
+    setHighlight: (tiles, kind, outlineOnly = false) => {
       highlight.clear();
       const style = HIGHLIGHT[kind];
       for (const tile of tiles) {
-        highlight
-          .poly(flatten(tileCorners(tile)))
-          .fill({ color: style.fill, alpha: style.alpha })
-          .stroke({ width: 2, color: style.stroke });
+        highlight.poly(flatten(tileCorners(tile)));
+        if (!outlineOnly) highlight.fill({ color: style.fill, alpha: style.alpha });
+        highlight.stroke({ width: 2, color: style.stroke });
       }
     },
     setFurniture: (items) => {
@@ -110,7 +111,7 @@ export const createPixiView: CreateView = async (options) => {
         child.destroy();
         byId.delete(id);
       }
-      for (const { id, art, rect, alpha = 1, tint = 0xffffff } of items) {
+      for (const { id, art, rect, alpha = 1, tint = 0xffffff, floor: onFloor } of items) {
         const sprite = new Sprite(textureOf(art));
         sprite.alpha = alpha;
         sprite.tint = tint;
@@ -118,7 +119,7 @@ export const createPixiView: CreateView = async (options) => {
         // Espelhada, a imagem cresce para a esquerda a partir da posição.
         sprite.scale.set(rect.mirrored ? -scale : scale, scale);
         sprite.position.set(rect.mirrored ? rect.x + rect.width : rect.x, rect.y);
-        objects.addChild(sprite);
+        (onFloor ? rugs : objects).addChild(sprite);
         byId.set(id, sprite);
       }
     },

@@ -1,4 +1,5 @@
 import {
+  blockedTiles,
   buyFurniture,
   canPlace,
   createRoom,
@@ -7,6 +8,7 @@ import {
   formatMoney,
   FURNITURE_TYPES,
   furnitureType,
+  isFloorItem,
   isInsideRoom,
   nextDirections,
   occupiedTiles,
@@ -137,7 +139,7 @@ export async function startGame(
   saveWallet(wallet);
   let blocked = new Set<string>();
   const updateBlocked = () => {
-    blocked = new Set(layout.placed.flatMap(occupiedTiles).map(tileKey));
+    blocked = new Set(blockedTiles(layout.placed).map(tileKey));
   };
   updateBlocked();
   const isWalkable = (tile: Tile) => isInsideRoom(room, tile) && !blocked.has(tileKey(tile));
@@ -192,10 +194,12 @@ export async function startGame(
   let depthIds: string[] = [];
   let furnitureBoxes: ReturnType<typeof furnitureBox>[] = [];
   let lastOrder: string[] = [];
+  /** Tapetes: sempre atrás de tudo (não entram na ordem com os objetos). */
+  let floorIds: string[] = [];
   /** Reordena móveis e avatar (só manda para o motor se mudar). */
   const updateDepth = (force = false) => {
     const boxes = [...furnitureBoxes, avatarBox(walker.position)];
-    const order = depthOrder(boxes).map((i) => depthIds[i]!);
+    const order = [...floorIds, ...depthOrder(boxes).map((i) => depthIds[i]!)];
     if (!force && order.join(',') === lastOrder.join(',')) return;
     lastOrder = order;
     view?.setDepthOrder(order);
@@ -213,17 +217,21 @@ export async function startGame(
         rect: furnitureRect(placed, art),
         alpha: dragging ? DRAG_ALPHA : 1,
         tint: dragging && !selection?.valid ? INVALID_TINT : undefined,
+        floor: isFloorItem(placed),
       };
     });
-    furnitureBoxes = shown.map(furnitureBox);
-    depthIds = [...shown.map((p) => p.id), AVATAR_ID];
+    const objects = shown.filter((p) => !isFloorItem(p));
+    floorIds = shown.filter(isFloorItem).map((p) => p.id);
+    furnitureBoxes = objects.map(furnitureBox);
+    depthIds = [...objects.map((p) => p.id), AVATAR_ID];
     view?.setFurniture(sprites);
     updateDepth(true);
     if (!selection) {
       view?.setHighlight([], 'selected');
     } else {
       const kind = selection.grab === null ? 'selected' : selection.valid ? 'valid' : 'invalid';
-      view?.setHighlight(occupiedTiles(selection.preview), kind);
+      const { preview } = selection;
+      view?.setHighlight(occupiedTiles(preview), kind, isFloorItem(preview));
     }
   };
 
@@ -242,8 +250,10 @@ export async function startGame(
     return [{ x: Math.round(x), y: Math.round(y) }, walker.pathStart];
   };
   const isFreeOfAvatar = (tile: Tile) => !avatarTiles().some((t) => sameTile(t, tile));
+  /** Tapete pode ficar embaixo do avatar. */
   const fits = (candidate: PlacedFurniture) =>
-    canPlace(room, layout.placed, candidate) && occupiedTiles(candidate).every(isFreeOfAvatar);
+    canPlace(room, layout.placed, candidate) &&
+    (isFloorItem(candidate) || occupiedTiles(candidate).every(isFreeOfAvatar));
 
   /** Grava a mudança e refaz o caminho do avatar se um móvel entrou na frente. */
   const commit = (next: RoomLayout) => {
@@ -322,7 +332,10 @@ export async function startGame(
 
   const stopGestures = listenGestures(host, {
     onTap: (point) => {
-      const id = hit(point);
+      // Tocar no tapete é tocar no piso (anda); só o toque longo pega o tapete.
+      const touched = hit(point);
+      const isRug = touched !== null && floorIds.includes(touched);
+      const id = isRug && touched !== selection?.id ? null : touched;
       if (selection) {
         // Com um móvel selecionado, tocar fora dele termina; em outro, troca.
         if (id && id !== selection.id) select(id);
@@ -422,12 +435,13 @@ export async function startGame(
       if (!item) return;
       const center = { x: Math.floor(room.width / 2), y: Math.floor(room.depth / 2) };
       for (const direction of [0, 1] as const) {
+        const floor = isFloorItem({ ...item, x: 0, y: 0, direction });
         const spot = findFreeSpot(
           room,
           layout.placed,
           { ...item, direction },
           center,
-          isFreeOfAvatar,
+          floor ? undefined : isFreeOfAvatar,
         );
         const next = spot && putFurniture(room, layout, { id, ...spot, direction });
         if (next) {

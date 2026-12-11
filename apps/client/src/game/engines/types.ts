@@ -16,6 +16,8 @@ export interface FurnitureSprite {
   alpha?: number;
   /** Cor multiplicada sobre a arte (avermelha quando o lugar não serve). */
   tint?: number;
+  /** Item do piso (tapete): fica numa camada embaixo do destaque e dos objetos. */
+  floor?: boolean;
 }
 
 /** Destaque no piso: móvel selecionado, lugar válido ou inválido ao arrastar. */
@@ -32,11 +34,15 @@ export interface SceneView {
   /** Pés do avatar em coordenadas de mundo. */
   setAvatar(world: Point): void;
   setMarker(tile: Tile | null): void;
-  /** Pinta tiles do piso (por baixo dos móveis). Lista vazia apaga. */
-  setHighlight(tiles: readonly Tile[], kind: HighlightKind): void;
+  /**
+   * Pinta tiles do piso (por baixo dos móveis e por cima dos tapetes). Lista
+   * vazia apaga. `outlineOnly` só contorna os tiles, sem pintar: para o
+   * tapete selecionado continuar à vista.
+   */
+  setHighlight(tiles: readonly Tile[], kind: HighlightKind, outlineOnly?: boolean): void;
   /** Troca os móveis da sala. */
   setFurniture(items: readonly FurnitureSprite[]): void;
-  /** Ordem de desenho dos móveis e do avatar (`AVATAR_ID`), de trás para frente. */
+  /** Ordem de desenho dos móveis e do avatar (`AVATAR_ID`), de trás para frente (os tapetes, na camada deles). */
   setDepthOrder(ids: readonly string[]): void;
   destroy(): void;
 }

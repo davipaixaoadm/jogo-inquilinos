@@ -23,6 +23,14 @@ export const CATEGORY_NAMES: Readonly<Record<FurnitureCategory, string>> = {
   estrutura: 'Estrutura predial',
 };
 
+/**
+ * Camada do item na sala. `object` é o normal: ocupa os tiles, o avatar não
+ * passa e nenhum outro objeto fica ali. `floor` é o que fica no piso, como o
+ * tapete: o avatar anda por cima e objetos ficam em cima dele, mas um item do
+ * piso não fica em cima de outro (ver docs/GDD.md).
+ */
+export type FurnitureLayer = 'object' | 'floor';
+
 /** Local onde o item costuma ficar. */
 export type FurnitureArea = 'sala' | 'cozinha' | 'quarto' | 'banheiro' | 'servico' | 'externo';
 
@@ -58,6 +66,7 @@ export interface FurnitureType {
   footprint: Footprint;
   /** Quantas posições o Girar tem: 4 se o móvel tem desenho de costas, senão 2. */
   directions: 2 | 4;
+  layer: FurnitureLayer;
 }
 
 /**
@@ -90,6 +99,8 @@ interface Kind {
   footprint: Footprint;
   /** 2 para móvel simétrico, sem desenho de costas (padrão: 4). */
   directions?: 2 | 4;
+  /** Padrão: `object`. */
+  layer?: FurnitureLayer;
 }
 
 const CAMA: Kind = {
@@ -205,6 +216,15 @@ const TV: Kind = {
   area: 'sala',
   footprint: { width: 2, depth: 1 },
 };
+const TAPETE: Kind = {
+  slug: 'tapete',
+  name: 'Tapete',
+  category: 'moveis',
+  area: 'sala',
+  footprint: { width: 2, depth: 3 },
+  directions: 2,
+  layer: 'floor',
+};
 const VASO: Kind = {
   slug: 'vaso',
   name: 'Vaso sanitário',
@@ -231,7 +251,7 @@ type Level = readonly [stars: Stars, price: number, description: string];
 
 /** Os níveis de um tipo de item feitos por um fabricante, do pior para o melhor. */
 function line(manufacturer: number, kind: Kind, levels: readonly Level[]): FurnitureType[] {
-  const { slug, directions = 4, ...common } = kind;
+  const { slug, directions = 4, layer = 'object', ...common } = kind;
   return levels.map(([stars, price, description]) => ({
     ...common,
     id: `${slug}-f${manufacturer}-${stars}`,
@@ -240,6 +260,7 @@ function line(manufacturer: number, kind: Kind, levels: readonly Level[]): Furni
     manufacturer,
     price,
     directions,
+    layer,
   }));
 }
 
@@ -543,6 +564,13 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         'Smart TV OLED de 65 polegadas num painel ripado, com rack suspenso, barra de som e fita de LED',
       ],
     ]),
+    ...line(1, TAPETE, [
+      [1, 40, 'Tapete de retalhos desbotado, com a ponta desfiada e uma mancha de café'],
+      [2, 200, 'Tapete felpudo cinza, macio, que solta pelo'],
+      [3, 450, 'Tapete geométrico de losangos em bege e terracota'],
+      [4, 1100, 'Tapete de sisal natural com borda de couro'],
+      [5, 4000, 'Tapete persa de seda feito à mão, com medalhão dourado e franjas'],
+    ]),
     ...line(1, VASO, [
       [
         1,
@@ -627,6 +655,11 @@ export function nextDirections(type: FurnitureType, direction: Direction): Direc
 /** Footprint do móvel colocado, já girado. */
 export function placedFootprint(placed: PlacedFurniture): Footprint {
   return rotatedFootprint(furnitureType(placed.type).footprint, placed.direction);
+}
+
+/** O móvel fica no piso (tapete): não bloqueia o avatar nem os objetos. */
+export function isFloorItem(placed: PlacedFurniture): boolean {
+  return furnitureType(placed.type).layer === 'floor';
 }
 
 /** Todos os tiles que o móvel colocado ocupa. */
