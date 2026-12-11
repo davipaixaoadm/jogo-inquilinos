@@ -22,19 +22,11 @@ FRONT = 0.80  # frente do gabinete
 TOP = 13.5  # altura da bancada
 
 
-def rect_top(a, x0, x1, y0, y1, h, c, only=None):
-    """Retângulo pintado no plano de cima (h), de x0 a x1 e y0 a y1."""
-    y = y0
-    while y <= y1 + 1e-9:
-        a.line((x0, y, h), (x1, y, h), c, only)
-        y += 0.02
-
-
 def basin(a, owner, x0, x1, y0=0.30, y1=0.68, rim=6, inside=2, wall=4):
     """Cuba vista de cima: borda, parede do fundo iluminada, fundo e ralo."""
-    rect_top(a, x0, x1, y0, y1, TOP, rim, owner)
-    rect_top(a, x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, TOP, inside, owner)
-    rect_top(a, x0 + 0.05, x1 - 0.05, y0 + 0.05, y0 + 0.09, TOP, wall, owner)
+    a.rect_top(x0, x1, y0, y1, TOP, rim, owner)
+    a.rect_top(x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, TOP, inside, owner)
+    a.rect_top(x0 + 0.05, x1 - 0.05, y0 + 0.05, y0 + 0.09, TOP, wall, owner)
     a.dot(((x0 + x1) / 2, (y0 + y1) / 2 + 0.04, TOP), 2, owner)
 
 

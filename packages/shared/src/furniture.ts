@@ -128,7 +128,7 @@ const SOFA: Kind = {
 };
 const PIA: Kind = {
   slug: 'pia',
-  name: 'Pia',
+  name: 'Pia da cozinha',
   category: 'estrutura',
   area: 'cozinha',
   footprint: { width: 2, depth: 1 },
@@ -146,6 +146,27 @@ const CADEIRA: Kind = {
   name: 'Cadeira',
   category: 'moveis',
   area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+};
+const VASO: Kind = {
+  slug: 'vaso',
+  name: 'Vaso sanitário',
+  category: 'estrutura',
+  area: 'banheiro',
+  footprint: { width: 1, depth: 1 },
+};
+const LAVATORIO: Kind = {
+  slug: 'lavatorio',
+  name: 'Pia do banheiro',
+  category: 'estrutura',
+  area: 'banheiro',
+  footprint: { width: 1, depth: 1 },
+};
+const CHUVEIRO: Kind = {
+  slug: 'chuveiro',
+  name: 'Chuveiro',
+  category: 'estrutura',
+  area: 'banheiro',
   footprint: { width: 1, depth: 1 },
 };
 
@@ -299,6 +320,59 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5,
         6500,
         'Sofá de couro caramelo com base de madeira maciça, capitonê no encosto e manta de lã',
+      ],
+    ]),
+    ...line(1, VASO, [
+      [
+        1,
+        80,
+        'Vaso sem tampa, encardido, com caixa de descarga de plástico alta na parede e cordinha',
+      ],
+      [2, 350, 'Vaso branco com caixa acoplada e assento de plástico simples'],
+      [3, 700, 'Vaso com caixa acoplada de duplo acionamento, capa felpuda azul na tampa e tapete'],
+      [
+        4,
+        1500,
+        'Vaso compacto de linhas retas, tampa com fechamento suave e ducha higiênica cromada',
+      ],
+      [
+        5,
+        3500,
+        'Vaso suspenso com caixa embutida numa parede de pedra e placa de acionamento cromada',
+      ],
+    ]),
+    ...line(1, LAVATORIO, [
+      [
+        1,
+        60,
+        'Lavatório lascado preso na parede, sem coluna, com sifão aparente e torneira de plástico',
+      ],
+      [2, 250, 'Lavatório de louça com coluna e torneira de metal simples'],
+      [3, 600, 'Gabinete de MDF branco com 2 portas, cuba de louça embutida e torneira cromada'],
+      [4, 1400, 'Gabinete suspenso cinza, bancada de granito preto, cuba de apoio e torneira alta'],
+      [
+        5,
+        3000,
+        'Bancada de madeira maciça escura com cuba de mármore esculpida, torneira alta e toalha',
+      ],
+    ]),
+    ...line(1, CHUVEIRO, [
+      [
+        1,
+        40,
+        'Chuveiro elétrico velho num cano aparente, fiação exposta, azulejo encardido e cimento',
+      ],
+      [2, 250, 'Chuveiro elétrico simples, azulejo branco e cortina de plástico estampada'],
+      [3, 900, 'Box de vidro temperado, chuveiro elétrico de 4 temperaturas e piso antiderrapante'],
+      [
+        4,
+        2200,
+        'Box de vidro, chuveiro a gás com ducha redonda cromada, misturador e nicho na parede',
+      ],
+      [
+        5,
+        5000,
+        'Box de vidro alto, ducha de teto tipo chuva, ducha de mão, parede de pedra e deck',
       ],
     ]),
   ].map((type) => [type.id, type]),

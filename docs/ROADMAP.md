@@ -29,6 +29,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Guarda-roupa em 5 níveis (do TNT ao de madeira maciça), 2 tiles de largura.
 - [x] Sofá de 2 lugares em 5 níveis (do courino descascando ao couro caramelo).
 - [x] Pia da cozinha em 5 níveis (da cortina de pano ao quartzo), primeira da categoria Estrutura predial.
+- [x] Banheiro em 5 níveis: vaso sanitário, pia do banheiro e chuveiro (do fio exposto ao box com ducha de teto).
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
@@ -54,4 +55,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: banheiro, TV...).
+Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: TV, cômoda, mesa de cabeceira...).

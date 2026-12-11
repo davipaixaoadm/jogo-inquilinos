@@ -213,6 +213,13 @@ class Art:
             self.line((x, y0, h), (x, y1, h), c, only)
             h += 0.5
 
+    def rect_top(self, x0, x1, y0, y1, h, c, only=None):
+        """Retângulo pintado no plano de cima (altura h), de x0 a x1 e y0 a y1."""
+        y = y0
+        while y <= y1 + 1e-9:
+            self.line((x0, y, h), (x1, y, h), c, only)
+            y += 0.02
+
     def rows(self):
         return [''.join('.' if c == 0 else SYM[c - 1] for c in row) for row in self.color]
 
