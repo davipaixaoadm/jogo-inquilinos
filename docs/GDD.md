@@ -52,6 +52,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - Fabricante 1 (região 1, Vila das Kitnets):
   - Camas (Móveis e utensílios, Quarto; todas de solteiro): colchão velho no chão (★), cama simples de estrado baixo (★★), cama de madeira com cabeceira (★★★), cama box (★★★★), cama box de couro (★★★★★).
   - Guarda-roupas (Móveis e utensílios, Quarto; 2 tiles de largura e 1 de fundo, portas viradas para a frente; de costas aparece o fundo do móvel): de TNT com armação de cano (★), de MDP branco de 2 portas (★★), de madeira com 3 portas e 2 gavetas (★★★), de portas de correr com espelho (★★★★), de madeira maciça escura com 4 portas, gaveteiro e maleiro (★★★★★).
+  - Cômodas (Móveis e utensílios, Quarto; 1 tile, gavetas viradas para a frente; de costas aparece o fundo do móvel): gaveteiro de plástico colorido com uma gaveta emperrada (★), de MDP branca com 3 gavetas (★★), de pinus com toalhinha de crochê e porta-retrato (★★★), laqueada cinza com pés palito e abajur (★★★★), de madeira maciça entalhada com tampo de mármore e espelho (★★★★★).
   - Geladeiras (Máquinas e equipamentos, Cozinha; 1 tile, portas viradas para a frente): frigobar velho (★), geladeira simples de 1 porta (★★), duplex (★★★), inverse inox (★★★★), side by side (★★★★★).
   - Fogões (Máquinas e equipamentos, Cozinha; 1 tile, forno e botões virados para a frente): fogareiro de 2 bocas num caixote, com o botijão do lado (★), fogão simples (★★), com tampa de vidro (★★★), inox de 5 bocas (★★★★), de indução (★★★★★).
   - Mesas (Móveis e utensílios, Cozinha; 1 tile, simétricas: giram em 2 posições, sem desenho de costas): de plástico de bar (★), de fórmica (★★), de madeira de pinus (★★★), de vidro com base de aço (★★★★), de madeira maciça escura (★★★★★).
@@ -85,6 +86,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Geladeira: $ 200, $ 900, $ 1.900, $ 3.800, $ 7.000.
   - Fogão: $ 70, $ 400, $ 900, $ 1.800, $ 3.900.
   - Guarda-roupa: $ 120, $ 450, $ 1.100, $ 2.400, $ 4.800.
+  - Cômoda: $ 50, $ 250, $ 600, $ 1.400, $ 3.200.
   - Sofá: $ 150, $ 700, $ 1.500, $ 3.200, $ 6.500.
   - Televisão: $ 60, $ 400, $ 1.100, $ 3.000, $ 7.500.
   - Pia da cozinha: $ 100, $ 600, $ 1.300, $ 2.800, $ 5.500.

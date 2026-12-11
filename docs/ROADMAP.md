@@ -31,6 +31,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Pia da cozinha em 5 níveis (da cortina de pano ao quartzo), primeira da categoria Estrutura predial.
 - [x] Banheiro em 5 níveis: vaso sanitário, pia do banheiro e chuveiro (do fio exposto ao box com ducha de teto).
 - [x] Televisão em 5 níveis, com o móvel embaixo (da TV de tubo na tábua com tijolos à OLED no painel ripado).
+- [x] Cômoda em 5 níveis (do gaveteiro de plástico à de madeira maciça com espelho).
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
@@ -56,4 +57,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: cômoda, mesa de cabeceira, máquina de lavar...).
+Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: mesa de cabeceira, máquina de lavar, micro-ondas...).

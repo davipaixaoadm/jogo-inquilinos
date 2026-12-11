@@ -133,6 +133,13 @@ const PIA: Kind = {
   area: 'cozinha',
   footprint: { width: 2, depth: 1 },
 };
+const COMODA: Kind = {
+  slug: 'comoda',
+  name: 'Cômoda',
+  category: 'moveis',
+  area: 'quarto',
+  footprint: { width: 1, depth: 1 },
+};
 const MESA: Kind = {
   slug: 'mesa',
   name: 'Mesa',
@@ -241,6 +248,25 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5,
         4800,
         'Guarda-roupa de madeira maciça escura, 4 portas almofadadas, gaveteiro, maleiro e puxadores de couro',
+      ],
+    ]),
+    ...line(1, COMODA, [
+      [
+        1,
+        50,
+        'Gaveteiro de plástico com 4 gavetas coloridas e rodinhas, uma delas emperrada meio aberta',
+      ],
+      [2, 250, 'Cômoda de MDP branca com 3 gavetas e puxadores de plástico'],
+      [
+        3,
+        600,
+        'Cômoda de madeira de pinus com 4 gavetas, puxadores de metal, toalhinha de crochê e porta-retrato',
+      ],
+      [4, 1400, 'Cômoda laqueada cinza com 6 gavetas, puxador cava, pés palito e abajur'],
+      [
+        5,
+        3200,
+        'Cômoda de madeira maciça escura entalhada, tampo de mármore, puxadores dourados e espelho',
       ],
     ]),
     ...line(1, GELADEIRA, [
