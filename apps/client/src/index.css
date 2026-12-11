@@ -509,32 +509,41 @@ body,
   cursor: pointer;
 }
 
-/* Reforma: tipo de piso e orçamento numa linha, amostras embaixo. */
+/* Reforma: piso ou parede e comum ou banheiro numa linha, amostras embaixo. */
 .renovation-head {
   display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
+.renovation-head .chips button {
+  padding: 0 12px;
+}
+
 .budget {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+.budget-changes {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.8;
+}
+
 .budget-cost {
+  font-size: 15px;
   font-weight: 700;
   color: #e8b84a;
 }
 
 .budget-cost.over {
   color: #ff8a7a;
-}
-
-.budget-removed {
-  opacity: 0.7;
 }
 
 .finish-list {
@@ -568,6 +577,13 @@ body,
 }
 
 .finish-photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 66px;
+}
+
+.finish-photo img {
   image-rendering: pixelated;
 }
 

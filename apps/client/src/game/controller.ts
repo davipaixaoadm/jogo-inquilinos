@@ -22,9 +22,13 @@ import {
   sameTile,
   sellFurniture,
   setFloor,
+  setWall,
+  wallAt,
   storeFurniture,
   withMoved,
   type PlacedFurniture,
+  type Estimate,
+  type FinishKind,
   type Room,
   type RoomFinishes,
   type RoomLayout,
@@ -56,7 +60,7 @@ import {
   type TopSurface,
 } from './furniture';
 import { distance, listenGestures } from './gestures';
-import { floorSurface, roomSurfaces } from './surfaces';
+import { roomSurfaces, wallSegmentAt, type SurfaceChoice } from './surfaces';
 import { DEFAULT_FLOOR, DEFAULT_WALL, surfaceArt } from '../surfaces/art';
 import { tileToWorld, worldToTile, type Point } from './iso';
 import { loadFinishes, saveFinishes } from './finishStorage';
@@ -81,21 +85,19 @@ export interface InventoryItem extends FurnitureLabel {
   paid: number;
 }
 
-/** Ferramenta da reforma que volta o tile ao cimento. */
-export const REMOVE_FINISH = 'remover';
+/**
+ * O que a reforma pinta: o piso ou a parede `id`, ou, com `id` null, tirar
+ * (volta ao cimento ou ao reboco).
+ */
+export interface RenovationTool {
+  kind: FinishKind;
+  id: string | null;
+}
 
-/** Reforma aberta, como a interface mostra. */
-export interface RenovationUi {
-  /**
-   * Piso escolhido para pintar, `REMOVE_FINISH`, ou null: nada escolhido
-   * (um dedo move a câmera).
-   */
-  tool: string | null;
-  /** m² que ganham um piso novo e quanto custam. */
-  area: number;
-  cost: number;
-  /** m² que voltam ao cimento (grátis, sem devolver). */
-  removed: number;
+/** Reforma aberta, como a interface mostra: a ferramenta e o orçamento até agora. */
+export interface RenovationUi extends Estimate {
+  /** Null: nada escolhido (um dedo move a câmera). */
+  tool: RenovationTool | null;
 }
 
 /** O que a interface (React) mostra. */
@@ -124,13 +126,13 @@ export interface Game {
   rotateSelected(): void;
   storeSelected(): void;
   deselect(): void;
-  /** Abre a reforma: a casa sem móveis, para pôr e tirar pisos. */
+  /** Abre a reforma: a casa sem móveis, para pôr e tirar pisos e paredes. */
   startRenovation(): void;
-  /** Escolhe o piso para pintar (ou `REMOVE_FINISH`; null: nenhum). */
-  chooseFinish(tool: string | null): void;
+  /** Escolhe o que pintar (null: nada). */
+  chooseFinish(tool: RenovationTool | null): void;
   /** Desfaz o rascunho e fecha a reforma, sem custo. */
   cancelRenovation(): void;
-  /** Paga o orçamento de uma vez, grava os pisos e fecha a reforma. */
+  /** Paga o orçamento de uma vez, grava os pisos e as paredes e fecha a reforma. */
   finishRenovation(): void;
   destroy(): void;
 }
@@ -181,7 +183,7 @@ interface Selection {
 /** Reforma aberta: o rascunho dos pisos, que só vale ao concluir. */
 interface RenovationDraft {
   draft: RoomFinishes;
-  tool: string | null;
+  tool: RenovationTool | null;
   /** O rascunho antes da pincelada: se encostar um segundo dedo, volta para ele. */
   strokeStart: RoomFinishes | null;
   /** Último ponto da pincelada, em px de mundo. */
@@ -335,17 +337,27 @@ export async function startGame(
     }
   };
 
-  // Piso: o da reforma (o rascunho, enquanto ela está aberta) ou o cimento.
-  const floorArt = (tile: Tile) =>
-    surfaceArt(floorAt(renovation?.draft ?? finishes, tile) ?? DEFAULT_FLOOR);
-  const drawFloor = () => view?.setSurfaces([floorSurface(room, floorArt)]);
+  // Piso e paredes: os da reforma (o rascunho, enquanto ela está aberta), ou o cimento e o reboco.
+  const surfaceChoice: SurfaceChoice = {
+    floor: (tile) => surfaceArt(floorAt(renovation?.draft ?? finishes, tile) ?? DEFAULT_FLOOR),
+    wall: (side, index) =>
+      surfaceArt(wallAt(renovation?.draft ?? finishes, { side, index }) ?? DEFAULT_WALL),
+  };
+  const drawSurfaces = () => view?.setSurfaces(roomSurfaces(room, surfaceChoice));
 
-  /** Põe (ou tira) no rascunho o piso escolhido, no tile do ponto de mundo. */
-  const paintTile = (world: Point): boolean => {
+  /** Põe (ou tira) no rascunho o escolhido, no tile ou trecho de parede do ponto de mundo. */
+  const paintAt = (world: Point): boolean => {
     if (!renovation?.tool) return false;
-    const id = renovation.tool === REMOVE_FINISH ? null : renovation.tool;
-    const next = setFloor(room, renovation.draft, worldToTile(world), id);
-    if (!next || next === renovation.draft) return false;
+    const { kind, id } = renovation.tool;
+    const { draft } = renovation;
+    let next: RoomFinishes | null;
+    if (kind === 'piso') {
+      next = setFloor(room, draft, worldToTile(world), id);
+    } else {
+      const segment = wallSegmentAt(room, world);
+      next = segment && setWall(room, draft, segment, id);
+    }
+    if (!next || next === draft) return false;
     renovation.draft = next;
     return true;
   };
@@ -359,18 +371,18 @@ export async function startGame(
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
       const step = { x: from.x + (world.x - from.x) * t, y: from.y + (world.y - from.y) * t };
-      changed = paintTile(step) || changed;
+      changed = paintAt(step) || changed;
     }
     renovation.last = world;
     if (changed) {
-      drawFloor();
+      drawSurfaces();
       emit();
     }
   };
-  /** Fecha a reforma: o piso volta a ser o gravado, e os móveis e o avatar voltam. */
+  /** Fecha a reforma: piso e paredes voltam a ser os gravados, e os móveis e o avatar voltam. */
   const closeRenovation = () => {
     renovation = null;
-    drawFloor();
+    drawSurfaces();
     view?.setAvatarVisible(true);
     render();
     emit();
@@ -484,7 +496,7 @@ export async function startGame(
   };
 
   view = await createView({ host, room, width, height, camera, onFrame });
-  view.setSurfaces(roomSurfaces(room, { floor: floorArt, wall: () => surfaceArt(DEFAULT_WALL) }));
+  drawSurfaces();
   view.setAvatar(tileToWorld(walker.position));
   render();
 
@@ -492,7 +504,7 @@ export async function startGame(
     onTap: (point) => {
       if (renovation) {
         // Com um piso escolhido, o toque vira pincelada (onPress).
-        if (!renovation.tool) showMessage('Escolha um piso embaixo.');
+        if (!renovation.tool) showMessage('Escolha um piso ou uma parede embaixo.');
         return;
       }
       // Tocar no tapete é tocar no piso (anda); só o toque longo pega o tapete.
@@ -568,7 +580,7 @@ export async function startGame(
         renovation.last = null;
         if (!point && start && start !== renovation.draft) {
           renovation.draft = start;
-          drawFloor();
+          drawSurfaces();
           emit();
         }
         return;
@@ -731,7 +743,7 @@ export async function startGame(
       view?.setAvatarVisible(false);
       render();
       emit();
-      showMessage('Pinte o chão com um dedo. Dois dedos movem a câmera.');
+      showMessage('Pinte com um dedo. Dois dedos movem a câmera.');
     },
     chooseFinish: (tool) => {
       if (!renovation) return;
@@ -743,8 +755,8 @@ export async function startGame(
     },
     finishRenovation: () => {
       if (!renovation) return;
-      const { area, cost, removed } = renovationEstimate(finishes, renovation.draft);
-      if (area + removed === 0) {
+      const { area, walls, cost, removed } = renovationEstimate(finishes, renovation.draft);
+      if (area + walls + removed === 0) {
         closeRenovation();
         return;
       }

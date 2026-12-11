@@ -339,9 +339,177 @@ def marmore():
     floor('piso-banheiro-f1-5', paint, period=P, seed=35)
 
 
+# ---------------------------------------------------------------- paredes da reforma
+# Comuns: parede-f1-1 a parede-f1-5; de banheiro: parede-banheiro-f1-1 a 5.
+# `paint(col, h, rng)`: col é a coluna na faixa, h a altura (0 no chão, 35 no topo).
+
+
+def wall(name, paint, length=64, seed=1):
+    """Parede a partir de `paint(col, h, rng)`, numa faixa de `length` colunas."""
+    rng = random.Random(seed)
+    grid = [[paint(col, WALL_H - 1 - row, rng) for col in range(length)] for row in range(WALL_H)]
+    save(name, 'wall', length, WALL_H, [grid])
+
+
+def streaks(rng, length, count, h0, h1):
+    """Riscos em pé, soltos: lista de (coluna, de, até)."""
+    out = []
+    for _ in range(count):
+        a = rng.randrange(h0, h1)
+        out.append((rng.randrange(length), a, a + rng.randrange(2, 6)))
+    return out
+
+
+def pintura_branca():
+    """★ Pintura branca lisa por cima do reboco, com rodapé de cimento."""
+    def paint(col, h, r):
+        if h < 2:
+            return CEMENT if h == 0 else CEMENT_LIGHT
+        roll = r.random()
+        return 5 if h < 4 and roll < 0.3 else PLASTER_LIGHT if roll < 0.02 else 6
+    wall('parede-f1-1', paint, seed=41)
+
+
+def grafiato():
+    """★★ Textura grafiato cor de pêssego, riscada em pé, com rodapé branco."""
+    rng = random.Random(42)
+    lines = streaks(rng, 64, 160, 3, 34)
+    marks = {(c, h) for c, a, b in lines for h in range(a, b)}
+
+    def paint(col, h, r):
+        if h < 2:
+            return 6 if h == 1 else 5
+        if (col, h) in marks:
+            return 15
+        return 15 if r.random() < 0.04 else 24
+    wall('parede-f1-2', paint, seed=42)
+
+
+def papel_listrado():
+    """★★★ Papel de parede creme com listras finas azuis, com rodapé de madeira."""
+    def paint(col, h, r):
+        if h < 3:
+            return 8 if h == 2 else 9
+        k = col % 8
+        if k == 0:
+            return 20
+        if k in (1, 7):
+            return 21
+        return PLASTER_LIGHT
+    wall('parede-f1-3', paint, seed=43)
+
+
+def tijolinho():
+    """★★★★ Tijolinho aparente: a parede toda de tijolos, com rejunte claro."""
+    colors = {}
+
+    def paint(col, h, r):
+        course = h // 4
+        if h % 4 == 3:
+            return PLASTER_LIGHT
+        shifted = col + (course % 2) * 4
+        if shifted % 8 == 7:
+            return PLASTER_LIGHT
+        key = (course, (shifted // 8) % 8)
+        if key not in colors:
+            roll = r.random()
+            colors[key] = BRICK_DARK if roll < 0.25 else BRICK_LIGHT if roll < 0.45 else BRICK
+        c = colors[key]
+        if h % 4 == 2 and c != BRICK_DARK and r.random() < 0.5:
+            return BRICK_LIGHT
+        return c
+    wall('parede-f1-4', paint, seed=44)
+
+
+def lambri():
+    """★★★★★ Lambri de madeira até a meia altura e parede verde-escura em cima."""
+    def paint(col, h, r):
+        if h < 2:
+            return 7  # rodapé
+        if h < 13:
+            if col % 4 == 0:
+                return 8  # junta entre as tábuas
+            return 11 if col % 4 == 1 and r.random() < 0.5 else 10
+        if h == 13:
+            return 8  # sombra embaixo do friso
+        if h in (14, 15):
+            return 11 if h == 15 else 10  # friso
+        if h >= 34:
+            return 11 if h == 35 else 10  # moldura no alto
+        # Losangos discretos no verde.
+        x, y = col % 8, (h - 16) % 8
+        return 17 if abs(x - 4) + abs(y - 4) == 4 else 16
+    wall('parede-f1-5', paint, seed=45)
+
+
+def barrado_branco():
+    """★ Banheiro: azulejo branco até a meia altura e pintura em cima."""
+    def paint(col, h, r):
+        if h < 16:
+            if col % 4 == 0 or h % 4 == 3:
+                return 5
+            return 5 if r.random() < 0.03 else 6
+        if h == 16:
+            return 4  # friso
+        return PLASTER if r.random() < 0.05 else PLASTER_LIGHT
+    wall('parede-banheiro-f1-1', paint, seed=51)
+
+
+def azulejo_branco():
+    """★★ Banheiro: azulejo branco até o teto."""
+    def paint(col, h, r):
+        if col % 4 == 0 or h % 4 == 3:
+            return 5
+        return 5 if r.random() < 0.03 else 6
+    wall('parede-banheiro-f1-2', paint, seed=52)
+
+
+def metro():
+    """★★★ Banheiro: azulejo metrô azul-claro, deitado e desencontrado, com rejunte branco."""
+    def paint(col, h, r):
+        course = h // 4
+        if h % 4 == 3 or (col + (course % 2) * 4) % 8 == 0:
+            return 6
+        if h % 4 == 2 and r.random() < 0.4:
+            return 6 if r.random() < 0.3 else 21  # brilho na beirada de cima
+        return 21
+    wall('parede-banheiro-f1-3', paint, seed=53)
+
+
+def pastilhas_verdes():
+    """★★★★ Banheiro: pastilhas de vidro verdes."""
+    pick = per_cell(54)
+
+    def paint(col, h, r):
+        if col % 3 == 0 or h % 3 == 2:
+            return 5
+        return pick((col // 3 % 22, h // 3), (17, 17, 17, 17, 18, 16))
+    wall('parede-banheiro-f1-4', paint, length=64, seed=54)
+
+
+def marmore_parede():
+    """★★★★★ Banheiro: placas de mármore branco com veios cinza."""
+    L = 128
+    tau = 2 * math.pi
+
+    def paint(col, h, r):
+        if col % 32 == 0 or h == 17:
+            return 5
+        wobble = 0.6 * math.sin(tau * col / L * 2 + h / 9) + 0.3 * math.sin(tau * col / L * 5)
+        vein = math.sin(tau * col / L * 3 + h / 6 + wobble * 2)
+        if abs(vein) < 0.05:
+            return 4
+        if abs(vein) < 0.14 and r.random() < 0.6:
+            return 5
+        return 5 if r.random() < 0.03 else 6
+    wall('parede-banheiro-f1-5', paint, length=L, seed=55)
+
+
 if __name__ == '__main__':
     cement_floor()
     plaster_wall()
     for make in (caquinho, ceramica_bege, laminado, porcelanato, taco,
-                 ceramica_branca, antiderrapante, pastilhas, ladrilho, marmore):
+                 ceramica_branca, antiderrapante, pastilhas, ladrilho, marmore,
+                 pintura_branca, grafiato, papel_listrado, tijolinho, lambri,
+                 barrado_branco, azulejo_branco, metro, pastilhas_verdes, marmore_parede):
         make()
