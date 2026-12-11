@@ -28,7 +28,7 @@ describe('móveis', () => {
     }
     for (const [id, type] of Object.entries(FURNITURE_TYPES)) {
       expect(type.id).toBe(id);
-      expect(id).toMatch(new RegExp(`^[a-z]+-f${type.manufacturer}-${type.stars}$`));
+      expect(id).toMatch(new RegExp(`^[a-z-]+-f${type.manufacturer}-${type.stars}$`));
     }
     const fridge = furnitureType('geladeira-f1-1');
     expect([fridge.name, fridge.category, fridge.area, fridge.manufacturer]).toEqual([

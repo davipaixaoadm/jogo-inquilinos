@@ -112,6 +112,13 @@ const FOGAO: Kind = {
   area: 'cozinha',
   footprint: { width: 1, depth: 1 },
 };
+const GUARDA_ROUPA: Kind = {
+  slug: 'guarda-roupa',
+  name: 'Guarda-roupa',
+  category: 'moveis',
+  area: 'quarto',
+  footprint: { width: 2, depth: 1 },
+};
 const MESA: Kind = {
   slug: 'mesa',
   name: 'Mesa',
@@ -173,6 +180,25 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5,
         2800,
         'Cama box de solteiro de couro, colchão de molas ensacadas, cabeceira alta estofada, edredom e almofadas',
+      ],
+    ]),
+    ...line(1, GUARDA_ROUPA, [
+      [1, 120, 'Guarda-roupa de TNT com armação de cano, tecido desbotado e zíper que emperra'],
+      [
+        2,
+        450,
+        'Guarda-roupa de MDP branco de 2 portas, puxadores de plástico e uma porta que não fecha direito',
+      ],
+      [3, 1100, 'Guarda-roupa de madeira com 3 portas, 2 gavetas e puxadores de metal'],
+      [
+        4,
+        2400,
+        'Guarda-roupa de portas de correr, uma delas de espelho, com trilho e perfis de alumínio',
+      ],
+      [
+        5,
+        4800,
+        'Guarda-roupa de madeira maciça escura, 4 portas almofadadas, gaveteiro, maleiro e puxadores de couro',
       ],
     ]),
     ...line(1, GELADEIRA, [
