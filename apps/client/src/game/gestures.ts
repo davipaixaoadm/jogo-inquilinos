@@ -13,9 +13,11 @@ export interface GestureHandlers {
   onZoom(center: Point, factor: number): void;
   /**
    * Um dedo encostou. Devolve true para arrastar um objeto (o móvel selecionado)
-   * em vez da câmera: o movimento vai para `onDrag`.
+   * em vez da câmera: o movimento vai para `onDrag`, e os outros dedos são ignorados.
+   * Devolve 'paint' para pintar (a reforma): também vai para `onDrag`, mas um segundo
+   * dedo desfaz o traço (`onDragEnd(null)`) e vira pinça.
    */
-  onPress?(point: Point): boolean;
+  onPress?(point: Point): boolean | 'paint';
   /** Um dedo ficou parado por `LONG_PRESS_MS`. Devolve true para passar a arrastar um objeto. */
   onLongPress?(point: Point): boolean;
   onDrag?(point: Point): void;
@@ -40,17 +42,27 @@ export class GestureTracker implements PointerTarget {
   private pinch: { distance: number; center: Point } | null = null;
   /** Dedo que está arrastando um objeto. Os outros dedos são ignorados até soltar. */
   private dragId: number | null = null;
+  /** O arrastar é uma pincelada: um segundo dedo cancela e vira pinça. */
+  private paintDrag = false;
   private longPressTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly handlers: GestureHandlers) {}
 
   down(id: number, point: Point, time: number): void {
     this.pointers.set(id, { start: point, last: point, startTime: time });
-    if (this.dragId !== null) return;
+    if (this.dragId !== null) {
+      if (!this.paintDrag) return;
+      // Segundo dedo na pincelada: desfaz o traço e passa a mover a câmera.
+      this.dragId = null;
+      this.paintDrag = false;
+      this.handlers.onDragEnd?.(null);
+    }
     if (this.pointers.size === 1) {
       this.gestureStarted = false;
-      if (this.handlers.onPress?.(point)) {
+      const press = this.handlers.onPress?.(point) ?? false;
+      if (press) {
         this.startDrag(id);
+        this.paintDrag = press === 'paint';
         return;
       }
       if (this.handlers.onLongPress) {
@@ -105,6 +117,7 @@ export class GestureTracker implements PointerTarget {
     this.clearLongPress();
     if (id === this.dragId) {
       this.dragId = null;
+      this.paintDrag = false;
       this.handlers.onDragEnd?.(point);
       this.afterRelease();
       return;
@@ -123,6 +136,7 @@ export class GestureTracker implements PointerTarget {
     this.clearLongPress();
     if (id === this.dragId) {
       this.dragId = null;
+      this.paintDrag = false;
       this.handlers.onDragEnd?.(null);
     }
     this.afterRelease();

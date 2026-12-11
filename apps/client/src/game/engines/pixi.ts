@@ -121,6 +121,9 @@ export const createPixiView: CreateView = async (options) => {
       root.scale.set(camera.zoom);
     },
     setAvatar: (world) => avatar.position.set(world.x, world.y),
+    setAvatarVisible: (visible) => {
+      avatar.visible = visible;
+    },
     setMarker: (tile) => {
       if (tile?.x === markerTile?.x && tile?.y === markerTile?.y) return;
       markerTile = tile;

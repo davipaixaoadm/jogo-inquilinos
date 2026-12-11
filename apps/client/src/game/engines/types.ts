@@ -51,6 +51,8 @@ export interface SceneView {
   setCamera(camera: Camera): void;
   /** Pés do avatar em coordenadas de mundo. */
   setAvatar(world: Point): void;
+  /** Esconde o avatar (na reforma, a casa aparece vazia). */
+  setAvatarVisible(visible: boolean): void;
   setMarker(tile: Tile | null): void;
   /**
    * Pinta tiles do piso (por baixo dos móveis e por cima dos tapetes). Lista

@@ -90,7 +90,7 @@ describe('GestureTracker', () => {
 });
 
 /** Gestos com objeto: `grab` diz se o ponto pega um objeto. */
-function setupDrag(grab: { press?: boolean; long?: boolean }) {
+function setupDrag(grab: { press?: boolean | 'paint'; long?: boolean }) {
   const events: string[] = [];
   let panX = 0;
   const handlers: GestureHandlers = {
@@ -178,5 +178,26 @@ describe('GestureTracker com objetos', () => {
     tracker.down(1, { x: 50, y: 50 }, 0);
     tracker.cancel(1);
     expect(events).toEqual(['press 50,50', 'end cancelado']);
+  });
+
+  it('pincelada: um dedo pinta, e um segundo dedo desfaz o traço e vira pinça', () => {
+    const { tracker, events, pan } = setupDrag({ press: 'paint' });
+    tracker.down(1, { x: 50, y: 50 }, 0);
+    tracker.move(1, { x: 60, y: 50 });
+    tracker.down(2, { x: 150, y: 50 }, 50);
+    tracker.move(2, { x: 170, y: 50 });
+    tracker.up(2, { x: 170, y: 50 }, 80);
+    tracker.move(1, { x: 70, y: 50 });
+    tracker.up(1, { x: 70, y: 50 }, 100);
+    expect(events).toEqual(['press 50,50', 'drag 60,50', 'end cancelado', 'zoom']);
+    // O meio dos dedos andou 10 px na pinça, e o dedo que ficou mais 10 px.
+    expect(pan()).toBe(20);
+  });
+
+  it('pincelada curta (só tocar) termina normalmente, sem virar toque', () => {
+    const { tracker, events } = setupDrag({ press: 'paint' });
+    tracker.down(1, { x: 50, y: 50 }, 0);
+    tracker.up(1, { x: 50, y: 50 }, 40);
+    expect(events).toEqual(['press 50,50', 'end 50,50']);
   });
 });
