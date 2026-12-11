@@ -1,5 +1,5 @@
 """
-Fogões de 1 a 5 estrelas (itens fogao-1 a fogao-5 do catálogo).
+Fogões de 1 a 5 estrelas (itens fogao-f1-1 a fogao-f1-5 do catálogo, fabricante 1).
 Rode da raiz do repositório: python3 tools/arte/fogoes.py
 
 Ocupam 1 tile, encostados no fundo (y baixo). A frente (forno, botões) é a
@@ -44,7 +44,7 @@ def gas_pipe(a, owner, x, y, h):
 def estrela1(back=False):
     """Fogareiro de 2 bocas: em cima de um caixote de feira, com o botijão do
     lado e a mangueira solta. Ferrugem no fogareiro."""
-    a = Art('fogao-1', 1, 1, 10, back=back)
+    a = Art('fogao-f1-1', 1, 1, 10, back=back)
     crate = a.box(0.12, 0.66, 0.20, 0.80, 0, 7, 10, 9, 8)
     for h in (2.3, 4.7):  # vãos entre as ripas
         a.line((0.12, 0.80, h), (0.66, 0.80, h), 7, crate)
@@ -86,7 +86,7 @@ def oven(a, owner, seam, window, handle, x0=0.30, x1=0.70, h0=4, h1=7.5):
 
 def estrela2(back=False):
     """Fogão simples: 4 bocas, branco, forno sem visor, botões pretos."""
-    a = Art('fogao-2', 1, 1, 14, back=back)
+    a = Art('fogao-f1-2', 1, 1, 14, back=back)
     for x in (0.18, 0.76):
         for y in (0.22, 0.72):
             a.box(x, x + 0.06, y, y + 0.06, 0, 1.5, 2, 2, 2)
@@ -103,7 +103,7 @@ def estrela2(back=False):
 def estrela3(back=False):
     """Fogão de 4 bocas com tampa de vidro levantada, bocas com grade preta
     e forno com visor."""
-    a = Art('fogao-3', 1, 1, 24, back=back)
+    a = Art('fogao-f1-3', 1, 1, 24, back=back)
     a.box(0.16, 0.84, 0.20, 0.80, 0, 1.5, 2, 2, 2)  # rodapé
     body = a.box(0.15, 0.85, 0.18, 0.82, 1.5, 13, 6, 5, 4)
     for x, y in FOUR:
@@ -122,7 +122,7 @@ def estrela3(back=False):
 def estrela4(back=False):
     """Fogão inox de 5 bocas: grade de ferro preta, boca tripla no meio,
     tampa de vidro preta, forno com visor grande e puxador de barra."""
-    a = Art('fogao-4', 1, 1, 25, back=back)
+    a = Art('fogao-f1-4', 1, 1, 25, back=back)
     a.box(0.13, 0.87, 0.18, 0.80, 0, 1.5, 2, 2, 2)  # rodapé
     body = a.box(0.12, 0.88, 0.16, 0.82, 1.5, 13.5, 5, 4, 3)
     # grade de ferro: um campo escuro no topo, com as bocas
@@ -150,7 +150,7 @@ def estrela4(back=False):
 def estrela5(back=False):
     """Fogão de indução: topo de vidro preto com as zonas marcadas, laterais
     de inox escuro, painel de toque com luz azul, forno de vidro preto."""
-    a = Art('fogao-5', 1, 1, 15, back=back)
+    a = Art('fogao-f1-5', 1, 1, 15, back=back)
     a.box(0.11, 0.89, 0.16, 0.80, 0, 1.5, 1, 1, 1)  # rodapé
     body = a.box(0.10, 0.90, 0.14, 0.82, 1.5, 14, 2, 4, 3)
     for x, y in FOUR:

@@ -1,5 +1,5 @@
 """
-Geladeiras de 1 a 5 estrelas (itens geladeira-1 a geladeira-5 do catálogo).
+Geladeiras de 1 a 5 estrelas (itens geladeira-f1-1 a geladeira-f1-5 do catálogo, fabricante 1).
 Rode da raiz do repositório: python3 tools/arte/geladeiras.py
 
 Ocupam 1 tile, encostadas no fundo (y baixo). A frente (portas) é a face +y,
@@ -40,7 +40,7 @@ def vent(a, owner, x0, x1, y, h0, h1):
 def estrela1(back=False):
     """Frigobar velho: baixinho, branco encardido e amarelado, ferrugem
     embaixo, adesivo desbotado e puxador gasto."""
-    a = Art('geladeira-1', 1, 1, 17, back=back)
+    a = Art('geladeira-f1-1', 1, 1, 17, back=back)
     body = a.box(0.16, 0.84, 0.16, 0.80, 0, 16, 6, 5, 4, inset=0.02)
     door = a.box(0.18, 0.82, 0.80, 0.83, 1, 15, 6, 5, 4)
     a.spot((0.62, 0.40, 16), 1.6, 0.8, 23, body)  # amarelado
@@ -61,7 +61,7 @@ def estrela1(back=False):
 
 def estrela2(back=False):
     """Geladeira simples: uma porta só, branca, pezinhos, puxador curto."""
-    a = Art('geladeira-2', 1, 1, 27, back=back)
+    a = Art('geladeira-f1-2', 1, 1, 27, back=back)
     for x in (0.18, 0.76):
         for y in (0.18, 0.72):
             a.box(x, x + 0.06, y, y + 0.06, 0, 1.5, 2, 2, 2)
@@ -76,7 +76,7 @@ def estrela2(back=False):
 
 def estrela3(back=False):
     """Geladeira duplex: congelador em cima, duas portas, branca, um ímã."""
-    a = Art('geladeira-3', 1, 1, 31, back=back)
+    a = Art('geladeira-f1-3', 1, 1, 31, back=back)
     a.box(0.13, 0.87, 0.12, 0.80, 0, 1.5, 2, 2, 2)  # rodapé
     body = a.box(0.12, 0.88, 0.10, 0.80, 1.5, 30, 6, 5, 4, inset=0.02)
     top = a.box(0.14, 0.86, 0.80, 0.83, 21.5, 29, 6, 5, 4)
@@ -92,7 +92,7 @@ def estrela3(back=False):
 def estrela4(back=False):
     """Geladeira inverse inox: freezer em gaveta embaixo, puxadores longos,
     painel digital e brilho do inox."""
-    a = Art('geladeira-4', 1, 1, 33, back=back)
+    a = Art('geladeira-f1-4', 1, 1, 33, back=back)
     a.box(0.11, 0.89, 0.10, 0.80, 0, 1.5, 2, 2, 2)  # rodapé
     body = a.box(0.10, 0.90, 0.08, 0.80, 1.5, 32, 5, 4, 3, inset=0.02)
     top = a.box(0.12, 0.88, 0.80, 0.83, 12.5, 31, 5, 4, 3)
@@ -112,7 +112,7 @@ def estrela4(back=False):
 def estrela5(back=False):
     """Geladeira side by side em inox escuro: mais larga, duas portas lado a
     lado, puxadores longos claros e dispenser de água com luz azul."""
-    a = Art('geladeira-5', 1, 1, 35, back=back)
+    a = Art('geladeira-f1-5', 1, 1, 35, back=back)
     a.box(0.05, 0.95, 0.08, 0.80, 0, 1.5, 1, 1, 1)  # rodapé
     body = a.box(0.04, 0.96, 0.06, 0.80, 1.5, 34, 4, 3, 2, inset=0.02)
     left = a.box(0.06, 0.49, 0.80, 0.83, 2.5, 33, 4, 3, 2)

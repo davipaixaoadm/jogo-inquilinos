@@ -5,10 +5,20 @@ import { FURNITURE_TYPES, sanitizeLayout, type Room, type RoomLayout } from '@in
  * para o servidor (só o layout e os eventos de economia vão para o banco).
  */
 const STORAGE_KEY = 'inquilinos:kitnet:moveis';
-const VERSION = 2;
+const VERSION = 3;
 
-/** Ids de tipo que mudaram: a cama única virou a cama de 3 estrelas (versão 2). */
-const RENAMED_TYPES: Readonly<Record<string, string>> = { cama: 'cama-3' };
+/**
+ * Ids de tipo que mudaram: a cama única virou a cama de 3 estrelas (versão 2)
+ * e os ids ganharam o fabricante, `cama-3` virou `cama-f1-3` (versão 3).
+ */
+const RENAMED_TYPES: Readonly<Record<string, string>> = {
+  cama: 'cama-f1-3',
+  ...Object.fromEntries(
+    ['cama', 'geladeira', 'fogao'].flatMap((kind) =>
+      [1, 2, 3, 4, 5].map((stars) => [`${kind}-${stars}`, `${kind}-f1-${stars}`]),
+    ),
+  ),
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -48,7 +58,7 @@ export function withAllCatalogItems(layout: RoomLayout): RoomLayout {
 /** Primeira vez: a cama de 3 estrelas na sala e o resto guardado. */
 export function defaultLayout(): RoomLayout {
   return withAllCatalogItems({
-    placed: [{ id: 'movel-1', type: 'cama-3', x: 4, y: 0, direction: 0 }],
+    placed: [{ id: 'movel-1', type: 'cama-f1-3', x: 4, y: 0, direction: 0 }],
     stored: [],
   });
 }

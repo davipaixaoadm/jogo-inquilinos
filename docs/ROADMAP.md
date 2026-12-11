@@ -23,7 +23,9 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Móveis de costas: Girar com 4 posições (camas e geladeiras).
 - [x] Editor de móveis: frente e costas.
 - [x] Fogão em 5 níveis (do fogareiro no caixote ao fogão de indução), com frente e costas.
+- [x] Catálogo organizado: nome, descrição, categoria, status, local e fabricante; busca e filtro por local na lista de móveis.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
+- [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
 ## Fase 2: gestão local
 

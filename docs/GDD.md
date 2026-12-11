@@ -38,7 +38,21 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 ## Móveis
 
 - Cada móvel tem um tipo (cama, fogão, geladeira...) e um nível de qualidade. Quanto melhor, mais valoriza o aluguel.
-- Qualidade (decidido na fase 1): de 1 a 5 estrelas. Cada nível é um item próprio do catálogo, com arte própria (por exemplo `cama-1` a `cama-5`). Quanto mais estrelas, mais camadas e conforto. As camas (todas de solteiro): Colchão de solteiro velho (★), Cama de solteiro simples (★★), Cama de solteiro (★★★), Cama box de solteiro (★★★★), Cama box de solteiro de couro (★★★★★). O nome sempre diz o tamanho. As geladeiras (1 tile, portas viradas para a frente): Frigobar velho (★), Geladeira simples (★★), Geladeira duplex (★★★), Geladeira inverse inox (★★★★), Geladeira side by side (★★★★★). Os fogões (1 tile, forno e botões virados para a frente): Fogareiro de 2 bocas, em cima de um caixote com o botijão do lado (★), Fogão simples (★★), Fogão com tampa de vidro (★★★), Fogão inox de 5 bocas (★★★★), Fogão de indução (★★★★★).
+- Qualidade (decidido na fase 1): de 1 a 5 estrelas. Cada nível é um item próprio do catálogo, com arte própria. Quanto mais estrelas, mais camadas e conforto.
+- Catálogo (decidido na fase 1): cada item tem
+  - **nome**: genérico, para a busca. "Fogão" acha todos os fogões, do fogareiro ao de indução;
+  - **descrição**: o nome detalhado, que diz o que o item tem e justifica o status. Por exemplo "Fogão inox de 5 bocas, grade de ferro, boca tripla chama, tampa de vidro e forno grande";
+  - **categoria**: Móveis e utensílios, Máquinas e equipamentos, Equipamentos de informática, Veículos ou Estrutura predial;
+  - **status**: de 1 a 5 estrelas;
+  - **local**: Sala de estar, Cozinha, Quarto, Banheiro ou Área externa;
+  - **fabricante**.
+- A busca da lista de móveis olha nome, descrição, categoria e local, sem ligar para acento, maiúscula ou plural. A lista também filtra por local.
+- Fabricantes e regiões (decidido na fase 1): o fabricante N faz os itens da região N, cada um em 5 níveis. As estrelas valem dentro da região do fabricante: um fogão 5 estrelas do fabricante 1 é 0 estrela na região 2. Cada fabricante tem arte própria, mas é a descrição que mostra por que um item é melhor que outro.
+- Fabricante 1 (região 1, Vila das Kitnets):
+  - Camas (Móveis e utensílios, Quarto; todas de solteiro): colchão velho no chão (★), cama simples de estrado baixo (★★), cama de madeira com cabeceira (★★★), cama box (★★★★), cama box de couro (★★★★★).
+  - Geladeiras (Máquinas e equipamentos, Cozinha; 1 tile, portas viradas para a frente): frigobar velho (★), geladeira simples de 1 porta (★★), duplex (★★★), inverse inox (★★★★), side by side (★★★★★).
+  - Fogões (Máquinas e equipamentos, Cozinha; 1 tile, forno e botões virados para a frente): fogareiro de 2 bocas num caixote, com o botijão do lado (★), fogão simples (★★), com tampa de vidro (★★★), inox de 5 bocas (★★★★), de indução (★★★★★).
+  - As descrições completas ficam no catálogo (`packages/shared/src/furniture.ts`).
 - Visual dourado ou "de luxo" de verdade fica para móveis raros, no futuro. Os de 5 estrelas comuns são confortáveis, não ostensivos.
 - Layout livre numa grade isométrica, como no Habbo.
 - Cada móvel ocupa N×M tiles e bloqueia o caminho do avatar.
@@ -63,6 +77,8 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - **[ABERTO]** Rankings: evitar ranking de "maior império" para o pay-to-win não pesar.
 - **[ABERTO]** Orientação no celular: retrato (provisório) ou paisagem.
 - **[ABERTO]** Nome do jogo e das moedas.
+- **[ABERTO]** Nomes dos fabricantes (por enquanto "Fabricante 1").
+- **[ABERTO]** Como aparece um item de um fabricante de região mais alta numa região mais baixa (o fabricante 2 na região 1): 5 estrelas, "5+" ou outra marca.
 - Moderação do chat (filtro, denúncia, bloqueio) desde a primeira versão online.
 
 ## Arte

@@ -1,8 +1,8 @@
-import type { Stars } from '@inquilinos/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { startGame, type Game } from './game/controller';
 import { createPixiView } from './game/engines/pixi';
-import { Sheet } from './ui/Sheet';
+import { StarRating } from './ui/StarRating';
+import { StoredSheet } from './ui/StoredSheet';
 
 export function App() {
   const [fps, setFps] = useState<number | null>(null);
@@ -76,9 +76,10 @@ function GameControls({ game }: { game: Game }) {
       )}
 
       {selected ? (
-        <footer className="bottombar" aria-label={`Mexendo: ${selected.name}`}>
+        <footer className="bottombar" aria-label={`Mexendo: ${selected.type.name}`}>
           <p className="hint">
-            <StarRating stars={selected.stars} /> {selected.name}
+            <StarRating stars={selected.type.stars} /> {selected.type.name} ·{' '}
+            {selected.type.description}
           </p>
           <div className="actions">
             <button type="button" onClick={game.rotateSelected}>
@@ -105,45 +106,15 @@ function GameControls({ game }: { game: Game }) {
       )}
 
       {storeOpen && (
-        <Sheet title="Móveis guardados" onClose={() => setStoreOpen(false)}>
-          {stored.length === 0 ? (
-            <p className="note">
-              Nenhum móvel guardado. Para guardar, toque e segure um móvel da sala e use
-              &quot;Guardar&quot;.
-            </p>
-          ) : (
-            <ul className="stored-list">
-              {stored.map((item) => (
-                <li key={item.id}>
-                  <span className="stored-name">
-                    {item.name}
-                    <StarRating stars={item.stars} />
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStoreOpen(false);
-                      game.placeStored(item.id);
-                    }}
-                  >
-                    Colocar
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Sheet>
+        <StoredSheet
+          stored={stored}
+          onClose={() => setStoreOpen(false)}
+          onPlace={(id) => {
+            setStoreOpen(false);
+            game.placeStored(id);
+          }}
+        />
       )}
     </>
-  );
-}
-
-/** Estrelas de qualidade: as que tem acesas, as que faltam apagadas. */
-function StarRating({ stars }: { stars: Stars }) {
-  return (
-    <span className="stars" role="img" aria-label={`${stars} de 5 estrelas`}>
-      {'★'.repeat(stars)}
-      <span className="stars-off">{'★'.repeat(5 - stars)}</span>
-    </span>
   );
 }

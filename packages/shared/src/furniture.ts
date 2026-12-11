@@ -6,19 +6,51 @@ export interface Footprint {
   depth: number;
 }
 
-/** Qualidade do móvel, de 1 (pior) a 5 estrelas (ver docs/GDD.md). */
+/**
+ * Status do item: de 1 (pior) a 5 estrelas, contadas na região do fabricante
+ * (ver docs/GDD.md).
+ */
 export type Stars = 1 | 2 | 3 | 4 | 5;
 
+/** Categoria do item, como num inventário de bens. */
+export type FurnitureCategory = 'moveis' | 'maquinas' | 'informatica' | 'veiculos' | 'estrutura';
+
+export const CATEGORY_NAMES: Readonly<Record<FurnitureCategory, string>> = {
+  moveis: 'Móveis e utensílios',
+  maquinas: 'Máquinas e equipamentos',
+  informatica: 'Equipamentos de informática',
+  veiculos: 'Veículos',
+  estrutura: 'Estrutura predial',
+};
+
+/** Local onde o item costuma ficar. */
+export type FurnitureArea = 'sala' | 'cozinha' | 'quarto' | 'banheiro' | 'externo';
+
+export const AREA_NAMES: Readonly<Record<FurnitureArea, string>> = {
+  sala: 'Sala de estar',
+  cozinha: 'Cozinha',
+  quarto: 'Quarto',
+  banheiro: 'Banheiro',
+  externo: 'Área externa',
+};
+
 /**
- * Item do catálogo. Cada nível de qualidade é um item próprio, com a própria
- * arte (no cliente, com o mesmo id), e mais tarde preço e bônus de aluguel.
+ * Item do catálogo. Cada fabricante e cada nível de status é um item próprio,
+ * com a própria arte (no cliente, com o mesmo id), e mais tarde preço e bônus
+ * de aluguel.
  */
 export interface FurnitureType {
+  /** `<tipo>-f<fabricante>-<estrelas>`, por exemplo `fogao-f1-5`. */
   id: string;
+  /** Nome genérico, para a busca: "Fogão" acha todos os fogões. */
   name: string;
-  /** Que móvel é (cama, geladeira...): os níveis da mesma categoria têm o mesmo uso. */
-  category: string;
+  /** Nome detalhado: diz o que o item tem e justifica o status. */
+  description: string;
+  category: FurnitureCategory;
   stars: Stars;
+  area: FurnitureArea;
+  /** O fabricante N faz os itens da região N. */
+  manufacturer: number;
   /** Tiles ocupados na direção 0 (como foi desenhado). */
   footprint: Footprint;
   /** Quantas posições o Girar tem: 4 se o móvel tem desenho de costas, senão 2. */
@@ -45,43 +77,89 @@ export interface PlacedFurniture {
   direction: Direction;
 }
 
-type Level = readonly [stars: Stars, name: string];
+/** O que todos os níveis de um tipo de item têm em comum. */
+interface Kind {
+  /** Começo do id, sem acento: `fogao`. */
+  slug: string;
+  name: string;
+  category: FurnitureCategory;
+  area: FurnitureArea;
+  footprint: Footprint;
+}
 
-/** Os 5 níveis de uma categoria, do pior para o melhor. O id é `<categoria>-<estrelas>`. */
-function category(id: string, footprint: Footprint, levels: readonly Level[]): FurnitureType[] {
-  return levels.map(([stars, name]) => ({
-    id: `${id}-${stars}`,
-    name,
-    category: id,
+const CAMA: Kind = {
+  slug: 'cama',
+  name: 'Cama',
+  category: 'moveis',
+  area: 'quarto',
+  footprint: { width: 1, depth: 2 },
+};
+const GELADEIRA: Kind = {
+  slug: 'geladeira',
+  name: 'Geladeira',
+  category: 'maquinas',
+  area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+};
+const FOGAO: Kind = {
+  slug: 'fogao',
+  name: 'Fogão',
+  category: 'maquinas',
+  area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+};
+
+type Level = readonly [stars: Stars, description: string];
+
+/** Os níveis de um tipo de item feitos por um fabricante, do pior para o melhor. */
+function line(manufacturer: number, kind: Kind, levels: readonly Level[]): FurnitureType[] {
+  const { slug, ...common } = kind;
+  return levels.map(([stars, description]) => ({
+    ...common,
+    id: `${slug}-f${manufacturer}-${stars}`,
+    description,
     stars,
-    footprint,
+    manufacturer,
     directions: 4,
   }));
 }
 
-/** Catálogo de móveis. Cada um tem a arte em `apps/client/src/furniture/<id>.json`. */
+/** Catálogo. Cada item tem a arte em `apps/client/src/furniture/<id>.json`. */
 export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.fromEntries(
   [
-    ...category('cama', { width: 1, depth: 2 }, [
-      [1, 'Colchão de solteiro velho'],
-      [2, 'Cama de solteiro simples'],
-      [3, 'Cama de solteiro'],
-      [4, 'Cama box de solteiro'],
-      [5, 'Cama box de solteiro de couro'],
+    // Fabricante 1: região 1 (Vila das Kitnets).
+    ...line(1, CAMA, [
+      [1, 'Colchão de solteiro velho, fino e remendado, direto no chão, com travesseiro murcho'],
+      [2, 'Cama de solteiro simples, estrado baixo de madeira, colchão fino de espuma e coberta'],
+      [3, 'Cama de solteiro de madeira com cabeceira, colchão de espuma firme, lençol e coberta'],
+      [4, 'Cama box de solteiro, colchão de molas, cabeceira estofada com botões, edredom e manta'],
+      [
+        5,
+        'Cama box de solteiro de couro, colchão de molas ensacadas, cabeceira alta estofada, edredom e almofadas',
+      ],
     ]),
-    ...category('geladeira', { width: 1, depth: 1 }, [
-      [1, 'Frigobar velho'],
-      [2, 'Geladeira simples'],
-      [3, 'Geladeira duplex'],
-      [4, 'Geladeira inverse inox'],
-      [5, 'Geladeira side by side'],
+    ...line(1, GELADEIRA, [
+      [1, 'Frigobar velho, encardido e com ferrugem, gela pouco e faz barulho a noite toda'],
+      [2, 'Geladeira simples de 1 porta, branca, com congelador pequeno e degelo manual'],
+      [3, 'Geladeira duplex branca, frost free, com freezer em cima e porta separada'],
+      [4, 'Geladeira inverse inox frost free, freezer em gaveta embaixo e painel digital'],
+      [
+        5,
+        'Geladeira side by side em inox escuro, frost free, 2 portas lado a lado e água gelada na porta',
+      ],
     ]),
-    ...category('fogao', { width: 1, depth: 1 }, [
-      [1, 'Fogareiro de 2 bocas'],
-      [2, 'Fogão simples'],
-      [3, 'Fogão com tampa de vidro'],
-      [4, 'Fogão inox de 5 bocas'],
-      [5, 'Fogão de indução'],
+    ...line(1, FOGAO, [
+      [1, 'Fogareiro de 2 bocas em cima de um caixote, ligado no botijão por mangueira solta'],
+      [2, 'Fogão simples de 4 bocas, branco, acendimento no fósforo e forno sem visor'],
+      [3, 'Fogão com tampa de vidro, 4 bocas, acendimento automático e forno com visor'],
+      [
+        4,
+        'Fogão inox de 5 bocas, grade de ferro, boca tripla chama, tampa de vidro e forno grande',
+      ],
+      [
+        5,
+        'Fogão de indução, mesa de vidro, painel de toque e forno elétrico: aquece rápido e sem gás',
+      ],
     ]),
   ].map((type) => [type.id, type]),
 );
@@ -124,4 +202,33 @@ export function occupiedTiles(placed: PlacedFurniture): Tile[] {
     for (let dx = 0; dx < width; dx++) tiles.push({ x: placed.x + dx, y: placed.y + dy });
   }
   return tiles;
+}
+
+/** Texto sem acento e em minúsculas, para comparar na busca. */
+function plain(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
+
+/** Plural simples para singular: "fogoes" → "fogao", "camas" → "cama". */
+function singular(word: string): string {
+  if (/[ao]es$/.test(word)) return `${word.slice(0, -3)}ao`;
+  if (word.length > 3 && word.endsWith('s')) return word.slice(0, -1);
+  return word;
+}
+
+/**
+ * O item aparece na busca? Cada palavra tem que estar no nome, na descrição,
+ * na categoria ou no local, sem ligar para acento, maiúscula ou plural.
+ */
+export function matchesSearch(type: FurnitureType, query: string): boolean {
+  const text = plain(
+    [type.name, type.description, CATEGORY_NAMES[type.category], AREA_NAMES[type.area]].join(' '),
+  );
+  return plain(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => text.includes(word) || text.includes(singular(word)));
 }

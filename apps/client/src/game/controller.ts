@@ -14,7 +14,7 @@ import {
   type PlacedFurniture,
   type Room,
   type RoomLayout,
-  type Stars,
+  type FurnitureType,
   type Tile,
 } from '@inquilinos/shared';
 import { furnitureArt } from '../furniture/art';
@@ -39,11 +39,10 @@ export interface GameStats {
   fps: number;
 }
 
-/** Móvel como a interface mostra. */
+/** Móvel como a interface mostra: o id dele na sala e o item do catálogo. */
 export interface FurnitureLabel {
   id: string;
-  name: string;
-  stars: Stars;
+  type: FurnitureType;
 }
 
 /** O que a interface (React) mostra. */
@@ -134,10 +133,10 @@ export async function startGame(
   let messageTimer: ReturnType<typeof setTimeout> | null = null;
   const listeners = new Set<() => void>();
   const catalogOrder = Object.keys(FURNITURE_TYPES);
-  const label = (id: string, typeId: string): FurnitureLabel => {
-    const { name, stars } = furnitureType(typeId);
-    return { id, name, stars };
-  };
+  const label = (id: string, typeId: string): FurnitureLabel => ({
+    id,
+    type: furnitureType(typeId),
+  });
   const buildUiState = (): GameUiState => ({
     stored: [...layout.stored]
       .sort((a, b) => catalogOrder.indexOf(a.type) - catalogOrder.indexOf(b.type))

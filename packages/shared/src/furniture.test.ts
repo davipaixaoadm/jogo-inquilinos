@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AREA_NAMES,
+  CATEGORY_NAMES,
   FURNITURE_TYPES,
   furnitureType,
+  matchesSearch,
   occupiedTiles,
   isDirection,
   nextDirections,
@@ -12,18 +15,63 @@ import {
 
 describe('móveis', () => {
   it('acha o tipo no catálogo e recusa id desconhecido', () => {
-    expect(furnitureType('cama-3').footprint).toEqual({ width: 1, depth: 2 });
+    expect(furnitureType('cama-f1-3').footprint).toEqual({ width: 1, depth: 2 });
     expect(() => furnitureType('nave-espacial')).toThrow();
   });
 
-  it('cada categoria tem os níveis de 1 a 5 estrelas, um item por nível', () => {
+  it('cada tipo tem os níveis de 1 a 5 estrelas por fabricante, um item por nível', () => {
     const types = Object.values(FURNITURE_TYPES);
-    for (const category of new Set(types.map((t) => t.category))) {
-      const levels = types.filter((t) => t.category === category);
+    const lines = new Set(types.map((t) => `${t.name}/${t.manufacturer}`));
+    for (const key of lines) {
+      const levels = types.filter((t) => `${t.name}/${t.manufacturer}` === key);
       expect(levels.map((t) => t.stars).sort()).toEqual([1, 2, 3, 4, 5]);
     }
-    expect(furnitureType('geladeira-1').category).toBe('geladeira');
-    for (const [id, type] of Object.entries(FURNITURE_TYPES)) expect(type.id).toBe(id);
+    for (const [id, type] of Object.entries(FURNITURE_TYPES)) {
+      expect(type.id).toBe(id);
+      expect(id).toMatch(new RegExp(`^[a-z]+-f${type.manufacturer}-${type.stars}$`));
+    }
+    const fridge = furnitureType('geladeira-f1-1');
+    expect([fridge.name, fridge.category, fridge.area, fridge.manufacturer]).toEqual([
+      'Geladeira',
+      'maquinas',
+      'cozinha',
+      1,
+    ]);
+  });
+
+  it('todo item tem descrição própria, categoria e local conhecidos', () => {
+    const types = Object.values(FURNITURE_TYPES);
+    for (const type of types) {
+      expect(type.description.length).toBeGreaterThan(type.name.length);
+      expect(CATEGORY_NAMES[type.category]).toBeDefined();
+      expect(AREA_NAMES[type.area]).toBeDefined();
+    }
+    expect(new Set(types.map((t) => t.description)).size).toBe(types.length);
+  });
+
+  it('busca pelo nome genérico, descrição, categoria ou local', () => {
+    const search = (query: string) =>
+      Object.values(FURNITURE_TYPES)
+        .filter((type) => matchesSearch(type, query))
+        .map((type) => type.id);
+    const stoves = ['fogao-f1-1', 'fogao-f1-2', 'fogao-f1-3', 'fogao-f1-4', 'fogao-f1-5'];
+    // Sem ligar para acento, maiúscula ou plural.
+    expect(search('fogão')).toEqual(stoves);
+    expect(search('FOGAO')).toEqual(stoves);
+    expect(search('fogões')).toEqual(stoves);
+    expect(search('colchão')).toEqual([
+      'cama-f1-1',
+      'cama-f1-2',
+      'cama-f1-3',
+      'cama-f1-4',
+      'cama-f1-5',
+    ]);
+    expect(search('cama box')).toEqual(['cama-f1-4', 'cama-f1-5']);
+    expect(search('frigobar')).toEqual(['geladeira-f1-1']);
+    expect(search('cozinha')).toHaveLength(10);
+    expect(search('máquinas inox')).toEqual(['geladeira-f1-4', 'geladeira-f1-5', 'fogao-f1-4']);
+    expect(search('  ')).toHaveLength(Object.keys(FURNITURE_TYPES).length);
+    expect(search('nave espacial')).toEqual([]);
   });
 
   it('girar troca os eixos', () => {
@@ -34,7 +82,7 @@ describe('móveis', () => {
   });
 
   it('girar passa pelas 4 direções, ou só 2 se o móvel não tem costas', () => {
-    const bed = furnitureType('cama-3');
+    const bed = furnitureType('cama-f1-3');
     expect(bed.directions).toBe(4);
     expect(nextDirections(bed, 0)).toEqual([1, 2, 3]);
     expect(nextDirections(bed, 3)).toEqual([0, 1, 2]);
@@ -47,7 +95,7 @@ describe('móveis', () => {
   });
 
   it('lista os tiles ocupados a partir do tile de trás', () => {
-    const bed: PlacedFurniture = { id: 'a', type: 'cama-3', x: 4, y: 0, direction: 0 };
+    const bed: PlacedFurniture = { id: 'a', type: 'cama-f1-3', x: 4, y: 0, direction: 0 };
     expect(occupiedTiles(bed)).toEqual([
       { x: 4, y: 0 },
       { x: 4, y: 1 },

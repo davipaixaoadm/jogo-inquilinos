@@ -13,7 +13,7 @@ import { createRoom } from './room';
 const room = createRoom(6, 8);
 const bed = (id: string, x: number, y: number, direction: Direction = 0) => ({
   id,
-  type: 'cama-3',
+  type: 'cama-f1-3',
   x,
   y,
   direction,
@@ -33,13 +33,13 @@ describe('layout dos móveis', () => {
   });
 
   it('coloca, move, gira e guarda', () => {
-    let layout: RoomLayout | null = { placed: [], stored: [{ id: 'a', type: 'cama-3' }] };
+    let layout: RoomLayout | null = { placed: [], stored: [{ id: 'a', type: 'cama-f1-3' }] };
     layout = putFurniture(room, layout, { id: 'a', x: 0, y: 0, direction: 0 });
     expect(layout).toEqual({ placed: [bed('a', 0, 0)], stored: [] });
     layout = putFurniture(room, layout!, { id: 'a', x: 2, y: 3, direction: 1 });
     expect(layout!.placed).toEqual([bed('a', 2, 3, 1)]);
     layout = storeFurniture(layout!, 'a');
-    expect(layout).toEqual({ placed: [], stored: [{ id: 'a', type: 'cama-3' }] });
+    expect(layout).toEqual({ placed: [], stored: [{ id: 'a', type: 'cama-f1-3' }] });
   });
 
   it('recusa mudança inválida', () => {
@@ -55,7 +55,7 @@ describe('layout dos móveis', () => {
 
   it('acha o lugar livre mais perto', () => {
     const placed = [bed('a', 2, 3)]; // (2,3) e (2,4)
-    const item = { id: 'b', type: 'cama-3', direction: 0 as const };
+    const item = { id: 'b', type: 'cama-f1-3', direction: 0 as const };
     expect(findFreeSpot(room, placed, item, { x: 2, y: 3 })).toEqual({ x: 1, y: 3 });
     // Com o avatar em (1,4), o lado esquerdo não serve.
     const free = (t: { x: number; y: number }) => !(t.x === 1 && t.y === 4);
@@ -71,19 +71,19 @@ describe('layout dos móveis', () => {
         bed('b', 4, 1), // encosta na 'a': vai para guardados
         bed('a', 0, 0), // id repetido
         { id: 'c', type: 'nave', x: 0, y: 0, direction: 0 }, // tipo desconhecido
-        { id: 'd', type: 'cama-3', x: 1.5, y: 0, direction: 0 }, // posição inválida
+        { id: 'd', type: 'cama-f1-3', x: 1.5, y: 0, direction: 0 }, // posição inválida
         bed('f', 0, 0, 3), // de costas girada: vale
-        { id: 'g', type: 'cama-3', x: 0, y: 3, direction: 4 }, // direção inválida
+        { id: 'g', type: 'cama-f1-3', x: 0, y: 3, direction: 4 }, // direção inválida
       ],
-      stored: [{ id: 'e', type: 'cama-3' }, { id: 'e', type: 'cama-3' }, 'lixo'],
+      stored: [{ id: 'e', type: 'cama-f1-3' }, { id: 'e', type: 'cama-f1-3' }, 'lixo'],
     };
     expect(sanitizeLayout(room, data)).toEqual({
       placed: [bed('a', 4, 0), bed('f', 0, 0, 3)],
       stored: [
-        { id: 'b', type: 'cama-3' },
-        { id: 'd', type: 'cama-3' },
-        { id: 'g', type: 'cama-3' },
-        { id: 'e', type: 'cama-3' },
+        { id: 'b', type: 'cama-f1-3' },
+        { id: 'd', type: 'cama-f1-3' },
+        { id: 'g', type: 'cama-f1-3' },
+        { id: 'e', type: 'cama-f1-3' },
       ],
     });
     expect(sanitizeLayout(room, 'lixo')).toEqual({ placed: [], stored: [] });
