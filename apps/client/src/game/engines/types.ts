@@ -1,5 +1,6 @@
 import type { Room, Tile } from '@inquilinos/shared';
 import type { Sprite } from '../../art/sprite';
+import type { RoomSurface } from '../surfaces';
 import type { Camera } from '../camera';
 import type { ImageRect } from '../furniture';
 import type { Point } from '../iso';
@@ -56,6 +57,8 @@ export interface SceneView {
    * vazia apaga.
    */
   setHighlight(tiles: readonly Tile[], kind: HighlightKind, options?: HighlightOptions): void;
+  /** Troca o piso e as paredes (imagens montadas em `game/surfaces.ts`). */
+  setSurfaces(surfaces: readonly RoomSurface[]): void;
   /** Troca os móveis da sala. */
   setFurniture(items: readonly FurnitureSprite[]): void;
   /** Ordem de desenho dos móveis e do avatar (`AVATAR_ID`), de trás para frente (os tapetes, na camada deles). */

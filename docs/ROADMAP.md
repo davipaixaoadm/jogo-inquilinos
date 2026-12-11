@@ -52,6 +52,9 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Livros em 5 níveis, item pequeno (das revistas amarradas com barbante à enciclopédia de couro).
 - [x] Camada da parede e quadro em 5 níveis (do pôster com fita crepe à pintura a óleo com luz de galeria).
 - [x] Relógio de parede em 5 níveis (do de plástico de brinde ao de pêndulo antigo).
+- [x] Piso de cimento queimado e parede de reboco com tijolos à mostra como padrão, desenhados de texturas (sem o piso quadriculado).
+- [ ] Reforma: modo sem os móveis, pisos comum e de banheiro em 5 níveis, preço por m², paga ao concluir.
+- [ ] Reforma: paredes comum e de banheiro em 5 níveis.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
@@ -77,4 +80,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: mais decoração, um item por vez em 5 níveis (a escolher: espelho, prateleira de parede, cortina...).
+Fase 1: a reforma, com os pisos comum e de banheiro (depois as paredes).
