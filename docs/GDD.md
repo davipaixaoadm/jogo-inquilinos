@@ -47,7 +47,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - **local**: Sala de estar, Cozinha, Quarto, Banheiro, Área de serviço ou Área externa (Área de serviço entrou com a máquina de lavar);
   - **fabricante**.
 - Loja e inventário (decidido na fase 1): a **loja** é o catálogo, com foto, preço e botão de comprar. O **inventário** são os móveis do jogador, na sala ou guardados; dali ele coloca na sala ou vende.
-- Busca e filtros (loja e inventário): a busca olha nome, descrição, categoria e local, sem ligar para acento, maiúscula ou plural. Os filtros são de tocar: nome, categoria, status e local (no inventário também "na sala" ou "guardados"). Dentro de um grupo vale qualquer opção marcada; entre grupos, todas. A foto de cada item é o desenho de frente, na mesma escala para todos.
+- Busca e filtros (loja e inventário): a busca olha nome, descrição, categoria e local, sem ligar para acento, maiúscula, hífen ou plural ("microondas" acha "micro-ondas"). Os filtros são de tocar: nome, categoria, status e local (no inventário também "na sala" ou "guardados"). Dentro de um grupo vale qualquer opção marcada; entre grupos, todas. A foto de cada item é o desenho de frente, na mesma escala para todos.
 - Fabricantes e regiões (decidido na fase 1): o fabricante N faz os itens da região N, cada um em 5 níveis. As estrelas valem dentro da região do fabricante: um fogão 5 estrelas do fabricante 1 é 0 estrela na região 2. Cada fabricante tem arte própria, mas é a descrição que mostra por que um item é melhor que outro.
 - Fabricante 1 (região 1, Vila das Kitnets):
   - Camas (Móveis e utensílios, Quarto; todas de solteiro): colchão velho no chão (★), cama simples de estrado baixo (★★), cama de madeira com cabeceira (★★★), cama box (★★★★), cama box de couro (★★★★★).
@@ -56,6 +56,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Mesas de cabeceira (Móveis e utensílios, Quarto; 1 tile, menor que a cômoda; de costas aparece o fundo do móvel): caixote de feira virado de lado com o celular carregando (★), de MDP branca com despertador (★★), de pinus com abajur (★★★), laqueada cinza com luminária de LED e carregador sem fio (★★★★), de madeira maciça com tampo de mármore e abajur de cristal (★★★★★). Da ★★ à ★★★★★, cada uma combina com a cômoda do mesmo nível.
   - Geladeiras (Máquinas e equipamentos, Cozinha; 1 tile, portas viradas para a frente): frigobar velho (★), geladeira simples de 1 porta (★★), duplex (★★★), inverse inox (★★★★), side by side (★★★★★).
   - Fogões (Máquinas e equipamentos, Cozinha; 1 tile, forno e botões virados para a frente): fogareiro de 2 bocas num caixote, com o botijão do lado (★), fogão simples (★★), com tampa de vidro (★★★), inox de 5 bocas (★★★★), de indução (★★★★★).
+  - Micro-ondas (Máquinas e equipamentos, Cozinha; vêm com o móvel embaixo, 1 tile, porta virada para a frente; de costas aparece o fundo): velho e amarelado num banquinho de plástico (★), branco de 20 litros numa mesinha com toalha xadrez (★★), de inox espelhado num balcão de madeira (★★★), preto com grill num balcão cinza, esquentando um prato (★★★★), torre quente com micro-ondas e forno elétrico de embutir (★★★★★).
   - Mesas (Móveis e utensílios, Cozinha; 1 tile, simétricas: giram em 2 posições, sem desenho de costas): de plástico de bar (★), de fórmica (★★), de madeira de pinus (★★★), de vidro com base de aço (★★★★), de madeira maciça escura (★★★★★).
   - Cadeiras (Móveis e utensílios, Cozinha; 1 tile, assento virado para a frente): conjunto com a mesa do mesmo nível. De plástico de bar (★), de ferro com vinil vermelho (★★), de madeira com encosto de ripas (★★★), estofada cinza (★★★★), de madeira escura com couro caramelo (★★★★★).
   - Sofás (Móveis e utensílios, Sala de estar; 2 lugares, 2 tiles de largura e 1 de fundo, assento virado para a frente; de costas aparece o encosto): de courino velho descascando (★), de tecido verde com encosto fixo (★★), de tecido azul com almofadas soltas (★★★), retrátil e reclinável em suede cinza (★★★★), de couro caramelo com base de madeira maciça (★★★★★).
@@ -87,6 +88,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Cama: $ 80, $ 300, $ 600, $ 1.400, $ 2.800.
   - Geladeira: $ 200, $ 900, $ 1.900, $ 3.800, $ 7.000.
   - Fogão: $ 70, $ 400, $ 900, $ 1.800, $ 3.900.
+  - Micro-ondas: $ 40, $ 350, $ 800, $ 1.500, $ 4.500.
   - Guarda-roupa: $ 120, $ 450, $ 1.100, $ 2.400, $ 4.800.
   - Cômoda: $ 50, $ 250, $ 600, $ 1.400, $ 3.200.
   - Mesa de cabeceira: $ 30, $ 150, $ 400, $ 900, $ 2.000.

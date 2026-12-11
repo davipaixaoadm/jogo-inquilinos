@@ -68,7 +68,7 @@ describe('móveis', () => {
     ]);
     expect(search('cama box')).toEqual(['cama-f1-4', 'cama-f1-5']);
     expect(search('frigobar')).toEqual(['geladeira-f1-1']);
-    expect(search('cozinha')).toHaveLength(25);
+    expect(search('cozinha')).toHaveLength(30);
     expect(search('estrutura')).toHaveLength(20);
     expect(search('banheiro')).toHaveLength(15);
     // "tv" e "televisão" acham as 5 TVs.
@@ -87,13 +87,22 @@ describe('móveis', () => {
     // "pia" acha as duas; "pia do banheiro", só a do banheiro.
     expect(search('pia')).toHaveLength(10);
     expect(search('pia do banheiro')).toEqual([1, 2, 3, 4, 5].map((s) => `lavatorio-f1-${s}`));
+    // Categoria e descrição juntas: as máquinas que têm inox.
     expect(search('máquinas inox')).toEqual([
       'geladeira-f1-4',
       'geladeira-f1-5',
       'fogao-f1-4',
+      'micro-ondas-f1-3',
+      'micro-ondas-f1-5',
       'maquina-lavar-f1-3',
       'maquina-lavar-f1-5',
     ]);
+    // Sem ligar para hífen.
+    const microwaves = [1, 2, 3, 4, 5].map((s) => `micro-ondas-f1-${s}`);
+    expect(search('micro-ondas')).toEqual(microwaves);
+    expect(search('microondas')).toEqual(microwaves);
+    expect(search('guarda roupa')).toEqual(search('guarda-roupa'));
+    expect(search('guarda roupa')).toHaveLength(5);
     expect(search('  ')).toHaveLength(Object.keys(FURNITURE_TYPES).length);
     expect(search('nave espacial')).toEqual([]);
   });

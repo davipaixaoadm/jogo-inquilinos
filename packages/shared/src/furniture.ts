@@ -148,6 +148,13 @@ const MESA_CABECEIRA: Kind = {
   area: 'quarto',
   footprint: { width: 1, depth: 1 },
 };
+const MICRO_ONDAS: Kind = {
+  slug: 'micro-ondas',
+  name: 'Micro-ondas',
+  category: 'maquinas',
+  area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+};
 const MAQUINA_LAVAR: Kind = {
   slug: 'maquina-lavar',
   name: 'Máquina de lavar',
@@ -331,6 +338,25 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5,
         3900,
         'Fogão de indução, mesa de vidro, painel de toque e forno elétrico: aquece rápido e sem gás',
+      ],
+    ]),
+    ...line(1, MICRO_ONDAS, [
+      [
+        1,
+        40,
+        'Micro-ondas velho e amarelado, de botão de girar, porta presa com fita, num banquinho de plástico',
+      ],
+      [
+        2,
+        350,
+        'Micro-ondas branco de 20 litros com painel de botões, numa mesinha com toalha xadrez',
+      ],
+      [3, 800, 'Micro-ondas de inox espelhado de 30 litros, painel digital, num balcão de madeira'],
+      [4, 1500, 'Micro-ondas preto com grill e painel touch, num balcão cinza com nichos'],
+      [
+        5,
+        4500,
+        'Torre quente de madeira escura com micro-ondas e forno elétrico de embutir em inox',
       ],
     ]),
     ...line(1, MAQUINA_LAVAR, [
@@ -531,11 +557,15 @@ export function occupiedTiles(placed: PlacedFurniture): Tile[] {
   return tiles;
 }
 
-/** Texto sem acento e em minúsculas, para comparar na busca. */
+/**
+ * Texto sem acento, sem hífen e em minúsculas, para comparar na busca:
+ * "microondas" acha "micro-ondas" e "guarda roupa" acha "guarda-roupa".
+ */
 function plain(text: string): string {
   return text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
+    .replace(/-/g, '')
     .toLowerCase();
 }
 

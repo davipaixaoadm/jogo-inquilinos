@@ -33,8 +33,10 @@ describe('filtros da loja e do inventário', () => {
   });
 
   it('junta a busca com os filtros', () => {
-    const maquinas = toggleFilter(NO_FILTERS, 'categories', 'maquinas');
-    const filters = { ...toggleFilter(maquinas, 'areas', 'cozinha'), query: 'inox' };
+    // Nomes valem um ou outro; busca e categoria valem juntas.
+    let filters = toggleFilter(NO_FILTERS, 'categories', 'maquinas');
+    filters = toggleFilter(filters, 'names', 'Geladeira');
+    filters = { ...toggleFilter(filters, 'names', 'Fogão'), query: 'inox' };
     expect(ids(filters)).toEqual(['geladeira-f1-4', 'geladeira-f1-5', 'fogao-f1-4']);
   });
 
