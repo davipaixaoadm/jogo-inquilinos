@@ -1,5 +1,5 @@
 import type { FurnitureType } from '@inquilinos/shared';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   NO_FILTERS,
   PLACEMENT_NAMES,
@@ -37,6 +37,12 @@ export function FilterBar({
   withPlacement?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
+  // Depois de mudar a busca ou os filtros (ou de fechar o painel), a lista
+  // volta para o começo do painel: senão o primeiro item fica escondido em cima.
+  useEffect(() => {
+    if (!open) bar.current?.closest('.sheet')?.scrollTo({ top: 0 });
+  }, [open, filters]);
   const options = filterOptions(types);
   const count = activeFilterCount(filters);
   const groups: [string, FilterOption[]][] = [
@@ -59,7 +65,7 @@ export function FilterBar({
   const visible = groups.filter(([, opts]) => opts.length > 1 || opts.some(isOn));
 
   return (
-    <div className="filter-bar">
+    <div className="filter-bar" ref={bar}>
       <div className="search-row">
         <input
           type="search"
