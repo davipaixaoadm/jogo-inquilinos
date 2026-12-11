@@ -42,6 +42,7 @@ Por que não o Phaser 4: no protótipo (sala 4×4, tocar para andar), os dois ro
 ## Toque e câmera
 
 - Os gestos ficam em `apps/client/src/game/gestures.ts`, fora do motor: toque curto (até 10 px e 600 ms) anda, um dedo arrasta a câmera, dois dedos fazem pinça. No computador, mouse arrasta e a roda dá zoom.
+- Toque longo (450 ms parado) num móvel pega ele: daí o dedo arrasta o móvel, não a câmera, e outros dedos são ignorados até soltar. Com um móvel selecionado, encostar nele já arrasta. O toque acerta pelo pixel pintado da arte (com 2 px de folga), não pelo retângulo da imagem.
 - Zoom entre 0,75× e 3× do zoom que enquadra a sala inteira.
 - O centro da tela nunca sai de cima do piso, então a sala não some.
 - Enquanto o jogador não mexe na câmera, ela sempre enquadra a sala inteira. Depois que ele mexe, mudar o tamanho da tela (girar o celular, barra do navegador) mantém o ponto do centro e o zoom.
@@ -57,6 +58,8 @@ Por que não o Phaser 4: no protótipo (sala 4×4, tocar para andar), os dois ro
 
 - Catálogo em `packages/shared/src/furniture.ts` (id, nome, tiles ocupados), porque o servidor vai precisar dele para validar. Lá também ficam as regras: girar troca os eixos, tiles ocupados.
 - Móvel colocado: `{ id, type, x, y, direction }`. `x, y` é o tile de trás (menor x e menor y). É isto que vai para o banco (fase 3).
+- Layout da sala: `{ placed, stored }` (colocados e guardados), em `packages/shared/src/layout.ts`. Mudanças são funções puras que devolvem um layout novo ou `null` se não pode: `putFurniture` (colocar, mover ou girar), `storeFurniture`. Também `canPlace`, `findFreeSpot` e `sanitizeLayout` (arruma um layout salvo ou vindo de fora). O servidor vai usar as mesmas regras; o protocolo em si fica para a fase 3.
+- Por enquanto o layout fica no navegador (`localStorage`), salvo a cada mudança. O cliente ainda recusa lugar em cima do avatar (regra só do cliente, porque o servidor não guarda posição do avatar).
 - A arte de cada tipo é o arquivo do editor em `apps/client/src/furniture/<id>.json` e entra no build. Um teste confere se todo tipo do catálogo tem arte com os mesmos tiles.
 - A arte (32×16 por tile) aparece em 2× no mundo do jogo (64×32 por tile), sem borrar. Girado, a imagem espelha em volta do canto de trás do piso.
 - Ordem de desenho (`apps/client/src/game/depth.ts`): cada objeto é uma caixa no piso; quem fica todo antes no eixo x ou no y está atrás. A ordem sai de comparar as caixas duas a duas, porque um número só (x + y) erra com móveis compridos. Recalcula quando o avatar anda.

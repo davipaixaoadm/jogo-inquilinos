@@ -12,7 +12,14 @@ export interface FurnitureSprite {
   id: string;
   art: Sprite;
   rect: ImageRect;
+  /** Opacidade: o móvel sendo arrastado fica um pouco transparente. */
+  alpha?: number;
+  /** Cor multiplicada sobre a arte (avermelha quando o lugar não serve). */
+  tint?: number;
 }
+
+/** Destaque no piso: móvel selecionado, lugar válido ou inválido ao arrastar. */
+export type HighlightKind = 'selected' | 'valid' | 'invalid';
 
 /**
  * O que o jogo pede ao motor de renderização. Só desenho: regras, toque e
@@ -25,6 +32,8 @@ export interface SceneView {
   /** Pés do avatar em coordenadas de mundo. */
   setAvatar(world: Point): void;
   setMarker(tile: Tile | null): void;
+  /** Pinta tiles do piso (por baixo dos móveis). Lista vazia apaga. */
+  setHighlight(tiles: readonly Tile[], kind: HighlightKind): void;
   /** Troca os móveis da sala. */
   setFurniture(items: readonly FurnitureSprite[]): void;
   /** Ordem de desenho dos móveis e do avatar (`AVATAR_ID`), de trás para frente. */

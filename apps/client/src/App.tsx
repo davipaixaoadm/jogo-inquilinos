@@ -1,22 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
-import { startGame } from './game/controller';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { startGame, type Game } from './game/controller';
 import { createPixiView } from './game/engines/pixi';
+import { Sheet } from './ui/Sheet';
 
 export function App() {
   const [fps, setFps] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [game, setGame] = useState<Game | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
     let cancelled = false;
-    let stop: (() => void) | null = null;
+    let running: Game | null = null;
 
     startGame(stage, createPixiView, (stats) => setFps(stats.fps))
-      .then((stopGame) => {
-        if (cancelled) stopGame();
-        else stop = stopGame;
+      .then((started) => {
+        if (cancelled) {
+          started.destroy();
+          return;
+        }
+        running = started;
+        setGame(started);
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err));
@@ -24,7 +30,8 @@ export function App() {
 
     return () => {
       cancelled = true;
-      stop?.();
+      running?.destroy();
+      setGame(null);
     };
   }, []);
 
@@ -39,12 +46,88 @@ export function App() {
 
       {error && <p className="error">Erro ao iniciar: {error}</p>}
 
-      <footer className="bottombar">
-        <p className="hint">Toque para andar · arraste ou use a pinça</p>
-        <a className="editor-link" href="./editor.html">
-          Editor de móveis
-        </a>
-      </footer>
+      {game ? (
+        <GameControls game={game} />
+      ) : (
+        <footer className="bottombar">
+          <p className="hint">Carregando…</p>
+          <div className="actions">
+            <a href="./editor.html">Editor de móveis</a>
+          </div>
+        </footer>
+      )}
     </div>
+  );
+}
+
+/** Barra de baixo: normal (móveis guardados, editor) ou mexendo num móvel. */
+function GameControls({ game }: { game: Game }) {
+  const state = useSyncExternalStore(game.subscribe, game.getState);
+  const [storeOpen, setStoreOpen] = useState(false);
+  const { selected, stored, message } = state;
+
+  return (
+    <>
+      {message && (
+        <p className="toast" role="status">
+          {message}
+        </p>
+      )}
+
+      {selected ? (
+        <footer className="bottombar" aria-label={`Mexendo: ${selected.name}`}>
+          <p className="hint">{selected.name}: arraste para mudar de lugar</p>
+          <div className="actions">
+            <button type="button" onClick={game.rotateSelected}>
+              Girar
+            </button>
+            <button type="button" onClick={game.storeSelected}>
+              Guardar
+            </button>
+            <button type="button" className="primary" onClick={game.deselect}>
+              Pronto
+            </button>
+          </div>
+        </footer>
+      ) : (
+        <footer className="bottombar">
+          <p className="hint">Toque para andar · segure um móvel para mexer</p>
+          <div className="actions">
+            <button type="button" onClick={() => setStoreOpen(true)}>
+              Móveis ({stored.length})
+            </button>
+            <a href="./editor.html">Editor de móveis</a>
+          </div>
+        </footer>
+      )}
+
+      {storeOpen && (
+        <Sheet title="Móveis guardados" onClose={() => setStoreOpen(false)}>
+          {stored.length === 0 ? (
+            <p className="note">
+              Nenhum móvel guardado. Para guardar, toque e segure um móvel da sala e use
+              &quot;Guardar&quot;.
+            </p>
+          ) : (
+            <ul className="stored-list">
+              {stored.map((item) => (
+                <li key={item.id}>
+                  <span>{item.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStoreOpen(false);
+                      game.placeStored(item.id);
+                    }}
+                  >
+                    Colocar
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Sheet>
+      )}
+    </>
   );
 }

@@ -17,7 +17,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Editor de móveis básico: tiles ocupados, altura, guia isométrica, lápis, borracha, balde, conta-gotas, paleta fixa, desfazer, exportar.
 - [x] Editor: importar uma imagem de base (gerada por IA), reduzir e trocar pelas cores da paleta.
 - [x] Primeiro móvel no jogo: cama provisória no quarto (uma girada), bloqueando o caminho e na ordem certa com o avatar.
-- [ ] Colocar, girar, mover e guardar móveis pelo toque; layout salvo no navegador.
+- [x] Colocar, girar, mover e guardar móveis pelo toque; layout salvo no navegador.
 - [ ] Trocar a cama provisória pela desenhada no editor. Depois os outros móveis, um por vez.
 
 ## Fase 2: gestão local
@@ -42,4 +42,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: colocar, girar, mover e guardar móveis pelo toque (toque longo pega o móvel).
+Fase 1: trocar a cama provisória pela desenhada no editor e fazer o próximo móvel.
