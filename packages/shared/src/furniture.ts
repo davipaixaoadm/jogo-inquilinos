@@ -119,6 +119,13 @@ const GUARDA_ROUPA: Kind = {
   area: 'quarto',
   footprint: { width: 2, depth: 1 },
 };
+const SOFA: Kind = {
+  slug: 'sofa',
+  name: 'Sofá',
+  category: 'moveis',
+  area: 'sala',
+  footprint: { width: 2, depth: 1 },
+};
 const MESA: Kind = {
   slug: 'mesa',
   name: 'Mesa',
@@ -243,6 +250,25 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5,
         900,
         'Cadeira de madeira maciça escura estofada em couro caramelo, com botões no encosto',
+      ],
+    ]),
+    ...line(1, SOFA, [
+      [
+        1,
+        150,
+        'Sofá velho de courino marrom, descascando, com espuma aparecendo e um assento afundado',
+      ],
+      [2, 700, 'Sofá de 2 lugares em tecido verde, braços retos, encosto fixo e pés de plástico'],
+      [3, 1500, 'Sofá de 2 lugares em tecido azul, almofadas de encosto soltas e pés de madeira'],
+      [
+        4,
+        3200,
+        'Sofá retrátil e reclinável em suede cinza, assento fundo e encosto alto com pillow top',
+      ],
+      [
+        5,
+        6500,
+        'Sofá de couro caramelo com base de madeira maciça, capitonê no encosto e manta de lã',
       ],
     ]),
   ].map((type) => [type.id, type]),

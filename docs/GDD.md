@@ -56,6 +56,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Fogões (Máquinas e equipamentos, Cozinha; 1 tile, forno e botões virados para a frente): fogareiro de 2 bocas num caixote, com o botijão do lado (★), fogão simples (★★), com tampa de vidro (★★★), inox de 5 bocas (★★★★), de indução (★★★★★).
   - Mesas (Móveis e utensílios, Cozinha; 1 tile, simétricas: giram em 2 posições, sem desenho de costas): de plástico de bar (★), de fórmica (★★), de madeira de pinus (★★★), de vidro com base de aço (★★★★), de madeira maciça escura (★★★★★).
   - Cadeiras (Móveis e utensílios, Cozinha; 1 tile, assento virado para a frente): conjunto com a mesa do mesmo nível. De plástico de bar (★), de ferro com vinil vermelho (★★), de madeira com encosto de ripas (★★★), estofada cinza (★★★★), de madeira escura com couro caramelo (★★★★★).
+  - Sofás (Móveis e utensílios, Sala de estar; 2 lugares, 2 tiles de largura e 1 de fundo, assento virado para a frente; de costas aparece o encosto): de courino velho descascando (★), de tecido verde com encosto fixo (★★), de tecido azul com almofadas soltas (★★★), retrátil e reclinável em suede cinza (★★★★), de couro caramelo com base de madeira maciça (★★★★★).
   - As descrições completas ficam no catálogo (`packages/shared/src/furniture.ts`).
 - Visual dourado ou "de luxo" de verdade fica para móveis raros, no futuro. Os de 5 estrelas comuns são confortáveis, não ostensivos.
 - Layout livre numa grade isométrica, como no Habbo.
@@ -77,6 +78,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Geladeira: $ 200, $ 900, $ 1.900, $ 3.800, $ 7.000.
   - Fogão: $ 70, $ 400, $ 900, $ 1.800, $ 3.900.
   - Guarda-roupa: $ 120, $ 450, $ 1.100, $ 2.400, $ 4.800.
+  - Sofá: $ 150, $ 700, $ 1.500, $ 3.200, $ 6.500.
   - Mesa: $ 60, $ 250, $ 500, $ 1.200, $ 2.400.
   - Cadeira: $ 25, $ 90, $ 180, $ 450, $ 900.
 
