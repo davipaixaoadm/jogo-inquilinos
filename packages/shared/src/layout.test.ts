@@ -90,6 +90,11 @@ describe('layout dos móveis', () => {
     expect(canPlace(room, withLamp, lamp('k', 0, 0, 'm'))).toBe(false); // tile do tampo ocupado
     expect(canPlace(room, withLamp, lamp('k', 0, 0, 'l'))).toBe(false); // abajur não tem tampo
     // No chão, o abajur é um objeto como os outros.
+    // Micro-ondas no balcão; a torre quente não sobe.
+    const counter = { id: 'b', type: 'balcao-f1-3', x: 3, y: 3, direction: 0 as Direction };
+    const microwave = (type: string) => ({ id: 'w', type, x: 3, y: 3, direction: 0, on: 'b' });
+    expect(canPlace(room, [counter], microwave('micro-ondas-f1-4') as PlacedFurniture)).toBe(true);
+    expect(canPlace(room, [counter], microwave('micro-ondas-f1-5') as PlacedFurniture)).toBe(false);
     expect(canPlace(room, room1, lamp('l', 0, 0))).toBe(false);
     expect(canPlace(room, withLamp, lamp('k', 1, 0))).toBe(true);
     // O abajur em cima não bloqueia o chão nem o avatar a mais.
