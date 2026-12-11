@@ -4,6 +4,8 @@ mesa-f1-1 a mesa-f1-5 e cadeira-f1-1 a cadeira-f1-5 do catálogo, fabricante 1).
 Rode da raiz do repositório: python3 tools/arte/mesas.py
 
 Ocupam 1 tile. A mesa é simétrica: sai só de frente e gira em 2 posições.
+Ela tem tampo (`a.surface`, a altura dele em px): o abajur, a TV pequena e o
+micro-ondas ficam em cima. Por isso o tampo fica livre.
 A cadeira tem o encosto atrás (y baixo) e o assento virado para a frente
 (face +y); de costas, o encosto fica virado para a câmera.
 """
@@ -31,71 +33,66 @@ def legs(a, x0, x1, y0, y1, h, s, top, left, right):
 
 def mesa1(back=False):
     """Mesa de plástico de bar, branca encardida, marca de copo e um pé rachado."""
-    a = Art('mesa-f1-1', 1, 1, 13, back=back)
+    a = Art('mesa-f1-1', 1, 1, 12, back=back)
     legs(a, 0.14, 0.86, 0.14, 0.86, 10.5, 0.10, 6, 6, 5)
     top = a.box(0.10, 0.90, 0.10, 0.90, 10.5, 12, 6, 5, 4)
     a.spot((0.34, 0.62, 12), 2.4, 1.2, 23, top)  # encardido
     a.spot((0.62, 0.36, 12), 2.0, 1.0, 4, top)  # marca de copo
     a.spot((0.62, 0.36, 12), 1.0, 0.5, 6, top)
     a.line((0.81, 0.86, 9), (0.83, 0.86, 4), 3)  # rachadura no pé da frente
+    a.surface = 12
     return a
 
 
 def mesa2(back=False):
     """Mesa de cozinha de fórmica: pés de ferro, tampo vermelho, borda de alumínio."""
-    a = Art('mesa-f1-2', 1, 1, 13, back=back)
-    legs(a, 0.14, 0.86, 0.14, 0.86, 11, 0.06, 4, 3, 2)
-    top = a.box(0.10, 0.90, 0.10, 0.90, 11, 12.5, 14, 5, 4)
-    a.dot((0.22, 0.80, 12.5), 6, top)  # lascado
-    a.dot((0.78, 0.20, 12.5), 15, top)  # brilho
-    a.dot((0.74, 0.24, 12.5), 15, top)
+    a = Art('mesa-f1-2', 1, 1, 12, back=back)
+    legs(a, 0.14, 0.86, 0.14, 0.86, 10.5, 0.06, 4, 3, 2)
+    top = a.box(0.10, 0.90, 0.10, 0.90, 10.5, 12, 14, 5, 4)
+    a.dot((0.22, 0.80, 12), 6, top)  # lascado
+    a.dot((0.78, 0.20, 12), 15, top)  # brilho
+    a.dot((0.74, 0.24, 12), 15, top)
+    a.surface = 12
     return a
 
 
 def mesa3(back=False):
     """Mesa de madeira de pinus: pés quadrados, tampo envernizado, toalhinha de crochê."""
-    a = Art('mesa-f1-3', 1, 1, 13, back=back)
-    legs(a, 0.12, 0.88, 0.12, 0.88, 10.5, 0.09, 10, 9, 8)
-    a.box(0.13, 0.87, 0.13, 0.87, 9.5, 11, 10, 9, 8)  # saia
-    top = a.box(0.08, 0.92, 0.08, 0.92, 11, 12.5, 11, 10, 9)
+    a = Art('mesa-f1-3', 1, 1, 12, back=back)
+    legs(a, 0.12, 0.88, 0.12, 0.88, 10, 0.09, 10, 9, 8)
+    a.box(0.13, 0.87, 0.13, 0.87, 9, 10.5, 10, 9, 8)  # saia
+    top = a.box(0.08, 0.92, 0.08, 0.92, 10.5, 12, 11, 10, 9)
     for y in (0.24, 0.78):  # veios
-        a.line((0.12, y, 12.5), (0.88, y, 12.5), 10, top)
-    a.box(0.34, 0.66, 0.34, 0.66, 12.5, 12.6, 6, 6, 6, outline=False)  # toalhinha
+        a.line((0.12, y, 12), (0.88, y, 12), 10, top)
+    a.box(0.34, 0.66, 0.34, 0.66, 12, 12.1, 6, 6, 6, outline=False)  # toalhinha
     for x, y in ((0.40, 0.40), (0.60, 0.40), (0.40, 0.60), (0.60, 0.60), (0.50, 0.50)):
-        a.dot((x, y, 12.6), 5)
+        a.dot((x, y, 12.1), 5)
+    a.surface = 12
     return a
 
 
 def mesa4(back=False):
-    """Mesa de jantar com tampo de vidro, base de aço escovado e um vaso de flor."""
-    a = Art('mesa-f1-4', 1, 1, 18, back=back)
-    legs(a, 0.12, 0.88, 0.12, 0.88, 11.5, 0.06, 5, 4, 3)
-    a.box(0.12, 0.88, 0.12, 0.88, 10.8, 11.5, 4, 3, 3)  # moldura de aço
-    glass = a.box(0.06, 0.94, 0.06, 0.94, 11.5, 12.2, 21, 20, 20)
-    a.line((0.16, 0.70, 12.2), (0.36, 0.88, 12.2), 6, glass)  # reflexos
-    a.line((0.24, 0.64, 12.2), (0.40, 0.78, 12.2), 6, glass)
-    a.box(0.42, 0.58, 0.42, 0.58, 12.2, 15, 6, 6, 5, inset=0.02)  # vaso
-    a.spot((0.50, 0.50, 16.6), 2.0, 1.4, 17)  # folhas
-    a.dot((0.46, 0.50, 17.2), 14)  # flores
-    a.dot((0.55, 0.47, 16.8), 14)
-    a.dot((0.50, 0.54, 17.6), 15)
+    """Mesa de jantar com tampo de vidro e base de aço escovado."""
+    a = Art('mesa-f1-4', 1, 1, 12, back=back)
+    legs(a, 0.12, 0.88, 0.12, 0.88, 11, 0.06, 5, 4, 3)
+    a.box(0.12, 0.88, 0.12, 0.88, 10.3, 11, 4, 3, 3)  # moldura de aço
+    glass = a.box(0.06, 0.94, 0.06, 0.94, 11, 12, 21, 20, 20)
+    a.line((0.16, 0.70, 12), (0.36, 0.88, 12), 6, glass)  # reflexos
+    a.line((0.24, 0.64, 12), (0.40, 0.78, 12), 6, glass)
+    a.surface = 12
     return a
 
 
 def mesa5(back=False):
-    """Mesa de madeira maciça escura: tampo grosso encerado, caminho de mesa e fruteira."""
-    a = Art('mesa-f1-5', 1, 1, 17, back=back)
+    """Mesa de madeira maciça escura: tampo grosso encerado e caminho de mesa."""
+    a = Art('mesa-f1-5', 1, 1, 13, back=back)
     legs(a, 0.10, 0.90, 0.10, 0.90, 10.5, 0.12, 8, 7, 7)
     a.box(0.11, 0.89, 0.11, 0.89, 9.5, 11, 8, 7, 7)  # saia
     top = a.box(0.06, 0.94, 0.06, 0.94, 11, 13, 9, 8, 7)
     for y in (0.20, 0.82):  # veios
         a.line((0.10, y, 13), (0.90, y, 13), 8, top)
     a.box(0.06, 0.94, 0.40, 0.60, 13, 13.1, 23, 23, 23, outline=False)  # caminho de mesa
-    bowl = a.box(0.40, 0.60, 0.40, 0.60, 13.1, 14.6, 6, 5, 4, inset=0.03)
-    a.spot((0.46, 0.46, 15.4), 1.3, 1.0, 13)  # frutas
-    a.spot((0.56, 0.48, 15.2), 1.3, 1.0, 22)
-    a.spot((0.50, 0.56, 15.6), 1.3, 1.0, 17)
-    a.dot((0.50, 0.50, 14.6), 5, bowl)
+    a.surface = 13
     return a
 
 

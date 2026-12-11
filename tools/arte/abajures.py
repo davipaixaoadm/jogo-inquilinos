@@ -29,7 +29,7 @@ def estrela1():
     com fita isolante."""
     a = Art('abajur-f1-1', 1, 1, 12)
     a.box(0.40, 0.60, 0.40, 0.60, 0, 1, 4, 3, 3)  # base
-    a.box(0.45, 0.55, 0.45, 0.55, 1, 6, 3, 3, 2)  # haste
+    a.box(0.43, 0.57, 0.43, 0.57, 1, 6, 3, 3, 2)  # haste
     body = shade(a, 6, 11, (23, 23, 11), cx=0.53, inset=0.08)  # torta
     a.spot((0.56, 0.70, 8), 1.0, 1.0, 11, body)  # mancha
     a.line((0.50, 0.40, 0.4), (0.50, 0.08, 0.2), 2)  # fio
@@ -41,7 +41,7 @@ def estrela2():
     """Abajur de base de cerâmica branca e cúpula de tecido bege."""
     a = Art('abajur-f1-2', 1, 1, 14)
     a.box(0.38, 0.62, 0.38, 0.62, 0, 4, 6, 5, 4, inset=0.03)  # base de cerâmica
-    a.box(0.45, 0.55, 0.45, 0.55, 4, 8, 4, 4, 3)
+    a.box(0.43, 0.57, 0.43, 0.57, 4, 8, 4, 4, 3)
     shade(a, 8, 13.5, (24, 24, 11))
     return a
 
@@ -49,11 +49,12 @@ def estrela2():
 def estrela3():
     """Abajur de madeira torneada com cúpula de linho cru."""
     a = Art('abajur-f1-3', 1, 1, 15)
-    wood = (10, 9, 8)
-    a.box(0.38, 0.62, 0.38, 0.62, 0, 1, *wood)  # pé torneado
-    a.box(0.45, 0.55, 0.45, 0.55, 1, 3, *wood)
-    a.box(0.42, 0.58, 0.42, 0.58, 3, 4.2, *wood)
-    a.box(0.45, 0.55, 0.45, 0.55, 4.2, 8.5, *wood)
+    wood = (11, 10, 9)  # madeira clara, para aparecer em cima de tampo de madeira
+    a.box(0.36, 0.64, 0.36, 0.64, 0, 1.2, 10, 9, 8)  # pé
+    col = a.box(0.41, 0.59, 0.41, 0.59, 1.2, 9, *wood)  # coluna torneada
+    for h in (3.2, 5.6):  # anéis
+        a.line((0.41, 0.59, h), (0.59, 0.59, h), 9, col)
+        a.line((0.59, 0.41, h), (0.59, 0.59, h), 8, col)
     body = shade(a, 8.5, 14.5, (6, 5, 4), r=0.22)
     a.line((0.30, 0.72, 9.2), (0.70, 0.72, 9.2), 4, body)  # barra da cúpula
     return a
@@ -75,7 +76,7 @@ def estrela5():
     a.box(0.38, 0.62, 0.38, 0.62, 0, 1.2, 22, 22, 11)  # base dourada
     crystal = a.box(0.42, 0.58, 0.42, 0.58, 1.2, 6.5, 6, 21, 5, inset=-0.02)
     a.dot((0.46, 0.58, 4.4), 6, crystal)  # brilho
-    a.box(0.45, 0.55, 0.45, 0.55, 6.5, 8.5, 22, 22, 11)
+    a.box(0.43, 0.57, 0.43, 0.57, 6.5, 8.5, 22, 22, 11)
     shade(a, 8.5, 14.8, (6, 6, 5), r=0.24)
     a.box(0.48, 0.52, 0.48, 0.52, 14.8, 15.8, 22, 22, 11)  # pináculo
     return a
