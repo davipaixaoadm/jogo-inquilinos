@@ -41,13 +41,13 @@ def picture(a, owner, axis, k, lo, hi, h0, h1, paint):
                     a.color[py][px] = c
 
 
-def frame(a, x0, x1, y0, y1, h0, h1, colors, paint, back, leg=7, side=0.13, rim=2.2):
+def frame(a, x0, x1, y0, y1, h0, h1, colors, paint, back, leg=7, side=0.09, rim=1.5):
     """Moldura em pé de frente para +y, com o pezinho atrás (cor `leg`) e a
     foto `paint` (ver `picture`) dentro da borda."""
     if leg:
         mid = (x0 + x1) / 2
-        a.poly_x([(y0, h0 + (h1 - h0) * 0.6), (y0 - 0.24, h0), (y0 - 0.16, h0),
-                  (y0, h0 + (h1 - h0) * 0.6 - 2.5)], mid, leg)
+        a.poly_x([(y0, h0 + (h1 - h0) * 0.6), (y0 - 0.16, h0), (y0 - 0.1, h0),
+                  (y0, h0 + (h1 - h0) * 0.6 - 1.5)], mid, leg)
     f = a.box(x0, x1, y0, y1, h0, h1, *colors)
     if not back:
         picture(a, f, 'y', y1, x0 + side, x1 - side, h0 + rim, h1 - rim, paint)
@@ -60,7 +60,7 @@ def box2(u, v, u0, u1, v0, v1):
 
 def estrela1(back=False):
     """Foto 10×15 numa moldura de plástico com o vidro rachado."""
-    a = Art('porta-retrato-f1-1', 1, 1, 13, back=back)
+    a = Art('porta-retrato-f1-1', 1, 1, 2, back=back)
 
     def photo(u, v):  # foto desbotada de alguém de blusa vermelha; a racha
         if abs((1 - u) - v * 0.9) < 0.12 and v > 0.45:
@@ -70,13 +70,13 @@ def estrela1(back=False):
         if box2(u, v, 0.2, 0.8, 0, 0.55):
             return 15
         return 23
-    frame(a, 0.22, 0.78, 0.46, 0.53, 0, 12, (21, 20, 19), photo, back, leg=19)
+    frame(a, 0.33, 0.67, 0.47, 0.52, 0, 7, (21, 20, 19), photo, back, leg=19)
     return a
 
 
 def estrela2(back=False):
     """Porta-retrato de madeira clara com foto da família na praia."""
-    a = Art('porta-retrato-f1-2', 1, 1, 14, back=back)
+    a = Art('porta-retrato-f1-2', 1, 1, 3, back=back)
 
     def photo(u, v):  # céu, mar e areia, com três pessoas
         for u0, shirt, top in ((0.05, 13, 0.62), (0.4, 22, 0.62), (0.75, 19, 0.45)):
@@ -85,15 +85,15 @@ def estrela2(back=False):
             if box2(u, v, u0, u0 + 0.2, 0.1, top - 0.15):
                 return shirt
         return 21 if v > 0.62 else 20 if v > 0.45 else 23
-    frame(a, 0.18, 0.82, 0.46, 0.53, 0, 13, (11, 10, 9), photo, back, leg=9)
+    frame(a, 0.31, 0.69, 0.47, 0.52, 0, 8, (11, 10, 9), photo, back, leg=9)
     return a
 
 
 def estrela3(back=False):
     """Porta-retrato duplo de madeira escura, aberto como um livro."""
-    a = Art('porta-retrato-f1-3', 1, 1, 13, back=back)
-    s, L, t = 0.22, 0.56, 0.06  # canto da dobra (atrás), tamanho e espessura
-    side, rim, h1 = 0.1, 2.0, 12
+    a = Art('porta-retrato-f1-3', 1, 1, 3, back=back)
+    s, L, t = 0.32, 0.38, 0.05  # canto da dobra (atrás), tamanho e espessura
+    side, rim, h1 = 0.07, 1.4, 7.5
     along_x = a.box(s, s + L, s, s + t, 0, h1, 8, 7, 7)  # na tela, a da direita
     along_y = a.box(s, s + t, s, s + L, 0, h1, 8, 7, 7)  # a da esquerda
     if not back:
@@ -117,21 +117,21 @@ def estrela3(back=False):
 
 def estrela4(back=False):
     """Porta-retrato digital de 7 polegadas, que troca as fotos sozinho."""
-    a = Art('porta-retrato-f1-4', 1, 1, 13, back=back)
-    a.box(0.38, 0.62, 0.32, 0.50, 0, 1.5, 3, 2, 2)  # pé
+    a = Art('porta-retrato-f1-4', 1, 1, 3, back=back)
+    a.box(0.43, 0.57, 0.40, 0.50, 0, 1, 3, 2, 2)  # pé
 
     def photo(u, v):  # pôr do sol no mar
         if (u - 0.62) ** 2 + ((v - 0.42) * 1.4) ** 2 < 0.05:
             return 23
         return 19 if v > 0.72 else 14 if v > 0.5 else 22 if v > 0.38 else 20
-    frame(a, 0.14, 0.86, 0.46, 0.53, 1, 12.5, (2, 2, 1), photo, back, leg=0,
-          side=0.1, rim=2.0)
+    frame(a, 0.28, 0.72, 0.47, 0.52, 1, 8, (2, 2, 1), photo, back, leg=0,
+          side=0.07, rim=1.2)
     return a
 
 
 def estrela5(back=False):
     """Porta-retrato de prata trabalhada com foto de casamento em preto e branco."""
-    a = Art('porta-retrato-f1-5', 1, 1, 16, back=back)
+    a = Art('porta-retrato-f1-5', 1, 1, 4, back=back)
 
     def photo(u, v):  # noiva de branco e noivo de terno, em tons de cinza
         if box2(u, v, 0.12, 0.38, 0.66, 0.82) or box2(u, v, 0.62, 0.88, 0.72, 0.88):
@@ -143,15 +143,15 @@ def estrela5(back=False):
         if box2(u, v, 0.55, 0.95, 0, 0.72):
             return 2
         return 3
-    f = frame(a, 0.16, 0.84, 0.46, 0.55, 0, 15, (6, 5, 4), photo, back, leg=12,
-              side=0.17, rim=3.0)
+    f = frame(a, 0.29, 0.71, 0.47, 0.53, 0, 9.5, (6, 5, 4), photo, back, leg=12,
+              side=0.1, rim=1.8)
     if back:
-        picture(a, f, 'y', 1 - 0.46, 0.24, 0.76, 2.5, 12.5, lambda u, v: 12)  # veludo (de costas, o fundo vira a face +y)
+        picture(a, f, 'y', 1 - 0.47, 0.33, 0.67, 1.5, 8, lambda u, v: 12)  # veludo (de costas, o fundo vira a face +y)
     else:
         def ornaments(u, v):  # bolinhas na borda de prata
-            edge = u < 0.17 or u > 0.83 or v < 0.17 or v > 0.83
-            return 4 if edge and (round(u * 8) + round(v * 12)) % 3 == 0 else 0
-        picture(a, f, 'y', 0.55, 0.16, 0.84, 0, 15, ornaments)
+            edge = u < 0.2 or u > 0.8 or v < 0.17 or v > 0.83
+            return 4 if edge and (round(u * 6) + round(v * 9)) % 3 == 0 else 0
+        picture(a, f, 'y', 0.53, 0.29, 0.71, 0, 9.5, ornaments)
     return a
 
 
