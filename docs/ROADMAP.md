@@ -15,7 +15,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Câmera: arrastar para mover, pinça para zoom, sala sempre na tela.
 - [x] Kitnet 6×8 e avatar andando por pathfinding (A*), desviando de tiles bloqueados (barreira de teste até os móveis).
 - [x] Editor de móveis básico: tiles ocupados, altura, guia isométrica, lápis, borracha, balde, conta-gotas, paleta fixa, desfazer, exportar.
-- [ ] Editor: importar uma imagem de base (gerada por IA), reduzir e trocar pelas cores da paleta.
+- [x] Editor: importar uma imagem de base (gerada por IA), reduzir e trocar pelas cores da paleta.
 - [ ] Primeiro móvel: cama desenhada no editor, no jogo (colocar, girar, mover, guardar). Depois os outros, um por vez.
 
 ## Fase 2: gestão local
@@ -40,4 +40,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: importar imagem de base no editor de móveis.
+Fase 1: primeiro móvel (cama) no jogo. Antes, decidir como o jogo guarda os móveis e os encaixa no piso.

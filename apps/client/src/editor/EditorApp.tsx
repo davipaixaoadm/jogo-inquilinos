@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { PALETTE } from '../art/palette';
 import { MAX_FOOTPRINT, MAX_HEIGHT, type Sprite } from '../art/sprite';
 import { renderPreview, renderSprite } from './canvasView';
-import type { EditorController, Tool } from './controller';
+import type { EditorController, ImportState, Tool } from './controller';
+import { MAX_TOLERANCE, type RgbaImage } from './importImage';
 
 /** A altura anda de 4 em 4 px: ela só define a caixa-guia; o desenho pode ser mais baixo. */
 const HEIGHT_STEP = 4;
@@ -60,7 +61,7 @@ export function EditorApp({ controller }: { controller: EditorController }) {
           type="button"
           className="ed-button ed-icon"
           aria-label="Desfazer"
-          disabled={!state.canUndo}
+          disabled={!state.canUndo || state.importing !== null}
           onClick={() => controller.undo()}
         >
           <ArrowIcon flip={false} />
@@ -69,7 +70,7 @@ export function EditorApp({ controller }: { controller: EditorController }) {
           type="button"
           className="ed-button ed-icon"
           aria-label="Refazer"
-          disabled={!state.canRedo}
+          disabled={!state.canRedo || state.importing !== null}
           onClick={() => controller.redo()}
         >
           <ArrowIcon flip />
@@ -80,26 +81,30 @@ export function EditorApp({ controller }: { controller: EditorController }) {
         <canvas className="ed-preview" ref={previewRef} aria-label="Prévia no tamanho do jogo" />
       </div>
 
-      <footer className="ed-tools" role="toolbar" aria-label="Ferramentas">
-        {TOOLS.map((t) => (
+      {state.importing ? (
+        <ImportPanel controller={controller} importing={state.importing} />
+      ) : (
+        <footer className="ed-tools" role="toolbar" aria-label="Ferramentas">
+          {TOOLS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={t.id === tool ? 'active' : undefined}
+              aria-pressed={t.id === tool}
+              onClick={() => controller.setTool(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
           <button
-            key={t.id}
             type="button"
-            className={t.id === tool ? 'active' : undefined}
-            aria-pressed={t.id === tool}
-            onClick={() => controller.setTool(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="ed-color"
-          aria-label="Escolher cor"
-          style={{ background: PALETTE[color - 1] }}
-          onClick={() => setSheet('colors')}
-        />
-      </footer>
+            className="ed-color"
+            aria-label="Escolher cor"
+            style={{ background: PALETTE[color - 1] }}
+            onClick={() => setSheet('colors')}
+          />
+        </footer>
+      )}
 
       {sheet === 'colors' && (
         <Sheet title="Cores" onClose={() => setSheet(null)}>
@@ -124,16 +129,35 @@ export function EditorApp({ controller }: { controller: EditorController }) {
 
       {sheet === 'sprite' && (
         <Sheet title="Móvel" onClose={() => setSheet(null)}>
-          <SpritePanel controller={controller} sprite={sprite} />
+          <SpritePanel controller={controller} sprite={sprite} onImport={() => setSheet(null)} />
         </Sheet>
       )}
     </div>
   );
 }
 
-function SpritePanel({ controller, sprite }: { controller: EditorController; sprite: Sprite }) {
+function SpritePanel({
+  controller,
+  sprite,
+  onImport,
+}: {
+  controller: EditorController;
+  sprite: Sprite;
+  /** Chamado quando a importação começa, para fechar o painel e mostrar o desenho. */
+  onImport: () => void;
+}) {
   const [message, setMessage] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const imageRef = useRef<HTMLInputElement>(null);
+
+  const importImage = async (file: File) => {
+    try {
+      controller.startImport(await readImage(file));
+      onImport();
+    } catch {
+      setMessage('Não deu para abrir essa imagem.');
+    }
+  };
   const { footprint, height } = sprite;
 
   const openFile = async (file: File) => {
@@ -206,6 +230,21 @@ function SpritePanel({ controller, sprite }: { controller: EditorController; spr
         de trás do piso; o que sobrar fora se perde (dá para desfazer).
       </p>
 
+      <button type="button" className="ed-primary" onClick={() => imageRef.current?.click()}>
+        Importar imagem de base
+      </button>
+      <input
+        ref={imageRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void importImage(file);
+          e.target.value = '';
+        }}
+      />
+
       <div className="ed-actions">
         <button type="button" onClick={() => controller.newSprite()}>
           Começar do zero
@@ -249,6 +288,138 @@ function SpritePanel({ controller, sprite }: { controller: EditorController; spr
       )}
     </div>
   );
+}
+
+function ImportPanel({
+  controller,
+  importing,
+}: {
+  controller: EditorController;
+  importing: ImportState;
+}) {
+  const { tolerance, found, mirrored } = importing;
+  return (
+    <footer className="ed-import" aria-label="Ajustar imagem de base">
+      <p className="ed-note">
+        {found
+          ? 'A imagem virou pixels da paleta. Ajuste o encaixe e use; depois é só limpar.'
+          : 'Não achei o móvel: o fundo tomou a imagem toda. Diminua o fundo apagado.'}
+      </p>
+      <div className="ed-import-row">
+        <span>Tamanho</span>
+        <div>
+          <button
+            type="button"
+            aria-label="Diminuir a imagem"
+            onClick={() => controller.scaleImport(1 / 1.05)}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            aria-label="Aumentar a imagem"
+            onClick={() => controller.scaleImport(1.05)}
+          >
+            +
+          </button>
+        </div>
+      </div>
+      <div className="ed-import-row">
+        <span>Posição</span>
+        <div>
+          <button
+            type="button"
+            aria-label="Mover para a esquerda"
+            onClick={() => controller.moveImport(-1, 0)}
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            aria-label="Mover para cima"
+            onClick={() => controller.moveImport(0, -1)}
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            aria-label="Mover para baixo"
+            onClick={() => controller.moveImport(0, 1)}
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            aria-label="Mover para a direita"
+            onClick={() => controller.moveImport(1, 0)}
+          >
+            →
+          </button>
+        </div>
+      </div>
+      <div className="ed-import-row">
+        <span>Lado</span>
+        <div>
+          <button type="button" aria-pressed={mirrored} onClick={() => controller.mirrorImport()}>
+            Espelhar
+          </button>
+        </div>
+      </div>
+      <div className="ed-import-row">
+        <span>Fundo apagado</span>
+        <div>
+          <button
+            type="button"
+            aria-label="Apagar menos fundo"
+            disabled={tolerance <= 0}
+            onClick={() => controller.setImportTolerance(tolerance - 1)}
+          >
+            −
+          </button>
+          <output>{tolerance}</output>
+          <button
+            type="button"
+            aria-label="Apagar mais fundo"
+            disabled={tolerance >= MAX_TOLERANCE}
+            onClick={() => controller.setImportTolerance(tolerance + 1)}
+          >
+            +
+          </button>
+        </div>
+      </div>
+      <div className="ed-import-actions">
+        <button type="button" onClick={() => controller.refitImport()}>
+          Encaixar
+        </button>
+        <button type="button" onClick={() => controller.finishImport(false)}>
+          Cancelar
+        </button>
+        <button
+          type="button"
+          className="ed-primary"
+          disabled={!found}
+          onClick={() => controller.finishImport(true)}
+        >
+          Usar
+        </button>
+      </div>
+    </footer>
+  );
+}
+
+/** Maior lado da imagem lida: basta para reduzir a um móvel e mantém a conversão rápida. */
+const MAX_IMPORT_SIDE = 512;
+
+async function readImage(file: File): Promise<RgbaImage> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_IMPORT_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return ctx.getImageData(0, 0, canvas.width, canvas.height);
 }
 
 function Stepper(props: {

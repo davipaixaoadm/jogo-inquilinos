@@ -270,6 +270,97 @@
   cursor: pointer;
 }
 
+.ed-primary {
+  min-height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: #4f7cff;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ed-primary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ed-import {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
+  background: #1d2433;
+}
+
+.ed-import-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.ed-import-row > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ed-import-row button {
+  width: 48px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: #2a3347;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.ed-import-row button[aria-pressed] {
+  width: auto;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ed-import-row button[aria-pressed='true'] {
+  background: #4f7cff;
+  color: #fff;
+}
+
+.ed-import-row button:disabled {
+  opacity: 0.35;
+}
+
+.ed-import-row output {
+  min-width: 28px;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.ed-import-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ed-import-actions button:not(.ed-primary) {
+  min-height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: #2a3347;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible {

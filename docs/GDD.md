@@ -65,7 +65,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - Padrão: cada tile tem **32×16 px**. Um móvel ocupa N×M tiles e tem uma altura em px; o tamanho da imagem sai disso.
 - Paleta fixa (provisória, 24 cores, em `apps/client/src/art/palette.ts`). A gente ajusta junto.
 - Luz sempre do mesmo lado e o mesmo tipo de contorno em tudo. **[ABERTO]** de que lado vem a luz e se o contorno é escuro ou colorido.
-- Fluxo: imagem de base gerada por IA (prompt padrão, sem citar outros jogos) → o editor reduz e troca pelas cores da paleta → limpeza pixel por pixel no editor.
+- Fluxo: imagem de base gerada por IA (prompt padrão, sem citar outros jogos, fundo magenta liso) → "Importar imagem de base" no editor reduz e troca pelas cores da paleta → limpeza pixel por pixel no editor.
 
 ## Referência visual
 

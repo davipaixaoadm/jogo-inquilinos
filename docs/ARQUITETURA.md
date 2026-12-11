@@ -60,6 +60,7 @@ Por que não o Phaser 4: no protótipo (sala 4×4, tocar para andar), os dois ro
 - O padrão de arte e o formato do arquivo ficam em `apps/client/src/art`, para o jogo e o editor usarem o mesmo.
 - Arquivo do móvel: JSON legível (`format: "inquilinos-movel"`, versão 1), com tiles ocupados, altura, id da paleta e uma linha de texto por linha de pixels (`.` transparente, `0`–`9` e `a`–`z` são as cores da paleta).
 - O canto de trás do piso do móvel é o ponto de encaixe no tile do jogo.
+- Importar imagem de base (código em `importImage.ts`, sem DOM, com testes): a imagem é reduzida a no máximo 512 px; o fundo é a cor mediana das bordas e some até uma tolerância ajustável; cada cor vira a mais próxima da paleta (distância no espaço Oklab); o móvel achado é encaixado na largura da imagem do móvel, com a base no pé; cada pixel do móvel pega a cor que mais aparece no pedaço da imagem que cai nele (transparente se menos da metade for móvel). Dá para mudar o tamanho, mover de 1 em 1 px, espelhar e mudar a tolerância antes de usar. Usar entra no desfazer.
 - Sem servidor ainda: o editor guarda um rascunho no navegador e exporta o arquivo. O dono manda o arquivo na conversa e ele entra no repositório.
 
 ## Convenções de código
