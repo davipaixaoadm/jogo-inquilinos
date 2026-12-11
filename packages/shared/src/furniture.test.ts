@@ -68,7 +68,8 @@ describe('móveis', () => {
     ]);
     expect(search('cama box')).toEqual(['cama-f1-4', 'cama-f1-5']);
     expect(search('frigobar')).toEqual(['geladeira-f1-1']);
-    expect(search('cozinha')).toHaveLength(20);
+    expect(search('cozinha')).toHaveLength(25);
+    expect(search('estrutura')).toHaveLength(5);
     expect(search('máquinas inox')).toEqual(['geladeira-f1-4', 'geladeira-f1-5', 'fogao-f1-4']);
     expect(search('  ')).toHaveLength(Object.keys(FURNITURE_TYPES).length);
     expect(search('nave espacial')).toEqual([]);

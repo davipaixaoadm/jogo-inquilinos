@@ -126,6 +126,13 @@ const SOFA: Kind = {
   area: 'sala',
   footprint: { width: 2, depth: 1 },
 };
+const PIA: Kind = {
+  slug: 'pia',
+  name: 'Pia',
+  category: 'estrutura',
+  area: 'cozinha',
+  footprint: { width: 2, depth: 1 },
+};
 const MESA: Kind = {
   slug: 'mesa',
   name: 'Mesa',
@@ -232,6 +239,29 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
         5,
         3900,
         'Fogão de indução, mesa de vidro, painel de toque e forno elétrico: aquece rápido e sem gás',
+      ],
+    ]),
+    ...line(1, PIA, [
+      [
+        1,
+        100,
+        'Pia de mármore sintético rachada, sem gabinete, com cortina de pano embaixo e torneira pingando',
+      ],
+      [2, 600, 'Pia de inox com gabinete de aço branco, 2 portas, gaveta e torneira simples'],
+      [
+        3,
+        1300,
+        'Pia de granito cinza com cuba de inox, gabinete de madeira com gavetas e escorredor de louça',
+      ],
+      [
+        4,
+        2800,
+        'Pia de granito preto com cuba funda de inox, torneira gourmet e gabinete cinza com puxador perfil',
+      ],
+      [
+        5,
+        5500,
+        'Pia de quartzo branco com cuba dupla de inox, torneira gourmet e gabinete de madeira maciça escura',
       ],
     ]),
     ...line(1, MESA, [

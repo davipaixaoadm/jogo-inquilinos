@@ -57,6 +57,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Mesas (Móveis e utensílios, Cozinha; 1 tile, simétricas: giram em 2 posições, sem desenho de costas): de plástico de bar (★), de fórmica (★★), de madeira de pinus (★★★), de vidro com base de aço (★★★★), de madeira maciça escura (★★★★★).
   - Cadeiras (Móveis e utensílios, Cozinha; 1 tile, assento virado para a frente): conjunto com a mesa do mesmo nível. De plástico de bar (★), de ferro com vinil vermelho (★★), de madeira com encosto de ripas (★★★), estofada cinza (★★★★), de madeira escura com couro caramelo (★★★★★).
   - Sofás (Móveis e utensílios, Sala de estar; 2 lugares, 2 tiles de largura e 1 de fundo, assento virado para a frente; de costas aparece o encosto): de courino velho descascando (★), de tecido verde com encosto fixo (★★), de tecido azul com almofadas soltas (★★★), retrátil e reclinável em suede cinza (★★★★), de couro caramelo com base de madeira maciça (★★★★★).
+  - Pias de cozinha (Estrutura predial, Cozinha; bancada de 2 tiles de largura e 1 de fundo, gabinete virado para a frente; de costas aparecem os canos de PVC): de mármore sintético rachada com cortina de pano embaixo (★), de inox com gabinete de aço (★★), de granito cinza com gabinete de madeira e escorredor (★★★), de granito preto com torneira gourmet (★★★★), de quartzo branco com cuba dupla e gabinete de madeira maciça (★★★★★).
   - As descrições completas ficam no catálogo (`packages/shared/src/furniture.ts`).
 - Visual dourado ou "de luxo" de verdade fica para móveis raros, no futuro. Os de 5 estrelas comuns são confortáveis, não ostensivos.
 - Layout livre numa grade isométrica, como no Habbo.
@@ -79,6 +80,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
   - Fogão: $ 70, $ 400, $ 900, $ 1.800, $ 3.900.
   - Guarda-roupa: $ 120, $ 450, $ 1.100, $ 2.400, $ 4.800.
   - Sofá: $ 150, $ 700, $ 1.500, $ 3.200, $ 6.500.
+  - Pia: $ 100, $ 600, $ 1.300, $ 2.800, $ 5.500.
   - Mesa: $ 60, $ 250, $ 500, $ 1.200, $ 2.400.
   - Cadeira: $ 25, $ 90, $ 180, $ 450, $ 900.
 
