@@ -38,10 +38,46 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 ## Móveis
 
 - Cada móvel tem um tipo (cama, fogão, geladeira...) e um nível de qualidade. Quanto melhor, mais valoriza o aluguel.
-- Qualidade (decidido na fase 1): de 1 a 5 estrelas. Cada nível é um item próprio do catálogo, com arte própria (por exemplo `cama-1` a `cama-5`). Quanto mais estrelas, mais camadas e conforto. As camas (todas de solteiro): Colchão de solteiro velho (★), Cama de solteiro simples (★★), Cama de solteiro (★★★), Cama box de solteiro (★★★★), Cama box de solteiro de couro (★★★★★). O nome sempre diz o tamanho. As geladeiras (1 tile, portas viradas para a frente): Frigobar velho (★), Geladeira simples (★★), Geladeira duplex (★★★), Geladeira inverse inox (★★★★), Geladeira side by side (★★★★★).
+- Qualidade (decidido na fase 1): de 1 a 5 estrelas. Cada nível é um item próprio do catálogo, com arte própria. Quanto mais estrelas, mais camadas e conforto.
+- Catálogo (decidido na fase 1): cada item tem
+  - **nome**: genérico, para a busca. "Fogão" acha todos os fogões, do fogareiro ao de indução;
+  - **descrição**: o nome detalhado, que diz o que o item tem e justifica o status. Por exemplo "Fogão inox de 5 bocas, grade de ferro, boca tripla chama, tampa de vidro e forno grande";
+  - **categoria**: Móveis e utensílios, Máquinas e equipamentos, Equipamentos de informática, Veículos ou Estrutura predial;
+  - **status**: de 1 a 5 estrelas;
+  - **local**: Sala de estar, Cozinha, Quarto, Banheiro, Área de serviço ou Área externa (Área de serviço entrou com a máquina de lavar);
+  - **fabricante**.
+- Loja e inventário (decidido na fase 1): a **loja** é o catálogo, com foto, preço e botão de comprar. O **inventário** são os móveis do jogador, na sala ou guardados; dali ele coloca na sala ou vende.
+- Busca e filtros (loja e inventário): a busca olha nome, descrição, categoria e local, sem ligar para acento, maiúscula, hífen ou plural ("microondas" acha "micro-ondas", "ventiladores" acha "ventilador"). Os filtros são de tocar: nome, categoria, status e local (no inventário também "na sala" ou "guardados"). Dentro de um grupo vale qualquer opção marcada; entre grupos, todas. A foto de cada item é o desenho de frente, na mesma escala para todos.
+- Fabricantes e regiões (decidido na fase 1): o fabricante N faz os itens da região N, cada um em 5 níveis. As estrelas valem dentro da região do fabricante: um fogão 5 estrelas do fabricante 1 é 0 estrela na região 2. Cada fabricante tem arte própria, mas é a descrição que mostra por que um item é melhor que outro.
+- Fabricante 1 (região 1, Vila das Kitnets):
+  - Camas (Móveis e utensílios, Quarto; todas de solteiro): colchão velho no chão (★), cama simples de estrado baixo (★★), cama de madeira com cabeceira (★★★), cama box (★★★★), cama box de couro (★★★★★).
+  - Guarda-roupas (Móveis e utensílios, Quarto; 2 tiles de largura e 1 de fundo, portas viradas para a frente; de costas aparece o fundo do móvel): de TNT com armação de cano (★), de MDP branco de 2 portas (★★), de madeira com 3 portas e 2 gavetas (★★★), de portas de correr com espelho (★★★★), de madeira maciça escura com 4 portas, gaveteiro e maleiro (★★★★★).
+  - Cômodas (Móveis e utensílios, Quarto; 1 tile, gavetas viradas para a frente; de costas aparece o fundo do móvel): gaveteiro de plástico colorido com uma gaveta emperrada (★), de MDP branca com 3 gavetas (★★), de pinus com toalhinha de crochê e porta-retrato (★★★), laqueada cinza com pés palito e abajur (★★★★), de madeira maciça entalhada com tampo de mármore e espelho (★★★★★).
+  - Mesas de cabeceira (Móveis e utensílios, Quarto; 1 tile, menor que a cômoda; de costas aparece o fundo do móvel): caixote de feira virado de lado com o celular carregando (★), de MDP branca com despertador (★★), de pinus com abajur (★★★), laqueada cinza com luminária de LED e carregador sem fio (★★★★), de madeira maciça com tampo de mármore e abajur de cristal (★★★★★). Da ★★ à ★★★★★, cada uma combina com a cômoda do mesmo nível.
+  - Ventiladores (Máquinas e equipamentos, Quarto; 1 tile, no chão, com a grade redonda virada para a frente; de costas aparece o motor atrás da grade): de mesa velho num banquinho de plástico, com a grade amarrada com arame (★), de coluna branco de 6 pás (★★), de coluna preto oscilante com pás transparentes (★★★), de coluna retrô verde-menta com grade cromada (★★★★), sem pás, de anel, com purificador (★★★★★).
+  - Tapetes (Móveis e utensílios, Sala de estar; 2 tiles de largura e 3 de fundo, na camada do piso; planos e simétricos, então só têm desenho de frente e giram em 2 posições): de retalhos desbotado com mancha de café (★), felpudo cinza (★★), geométrico de losangos bege e terracota (★★★), de sisal com borda de couro (★★★★), persa de seda com medalhão dourado e franjas (★★★★★).
+  - Ares-condicionados (Máquinas e equipamentos, Quarto; 1 tile, sempre no chão: nada pendurado na parede, que ficaria flutuando no meio do quarto; de costas aparece a serpentina ou a grade de trás): ar de janela velho num caixote com pote de sorvete pegando a água (★), ar de janela branco num suporte de ferro (★★), portátil com rodinhas e mangueira de saída (★★★), de torre branco (★★★★), de torre preto com LED azul (★★★★★).
+  - Geladeiras (Máquinas e equipamentos, Cozinha; 1 tile, portas viradas para a frente): frigobar velho (★), geladeira simples de 1 porta (★★), duplex (★★★), inverse inox (★★★★), side by side (★★★★★).
+  - Fogões (Máquinas e equipamentos, Cozinha; 1 tile, forno e botões virados para a frente): fogareiro de 2 bocas num caixote, com o botijão do lado (★), fogão simples (★★), com tampa de vidro (★★★), inox de 5 bocas (★★★★), de indução (★★★★★).
+  - Micro-ondas (Máquinas e equipamentos, Cozinha; vêm com o móvel embaixo, 1 tile, porta virada para a frente; de costas aparece o fundo): velho e amarelado num banquinho de plástico (★), branco de 20 litros numa mesinha com toalha xadrez (★★), de inox espelhado num balcão de madeira (★★★), preto com grill num balcão cinza, esquentando um prato (★★★★), torre quente com micro-ondas e forno elétrico de embutir (★★★★★).
+  - Mesas (Móveis e utensílios, Cozinha; 1 tile, simétricas: giram em 2 posições, sem desenho de costas): de plástico de bar (★), de fórmica (★★), de madeira de pinus (★★★), de vidro com base de aço (★★★★), de madeira maciça escura (★★★★★).
+  - Cadeiras (Móveis e utensílios, Cozinha; 1 tile, assento virado para a frente): conjunto com a mesa do mesmo nível. De plástico de bar (★), de ferro com vinil vermelho (★★), de madeira com encosto de ripas (★★★), estofada cinza (★★★★), de madeira escura com couro caramelo (★★★★★).
+  - Sofás (Móveis e utensílios, Sala de estar; 2 lugares, 2 tiles de largura e 1 de fundo, assento virado para a frente; de costas aparece o encosto): de courino velho descascando (★), de tecido verde com encosto fixo (★★), de tecido azul com almofadas soltas (★★★), retrátil e reclinável em suede cinza (★★★★), de couro caramelo com base de madeira maciça (★★★★★).
+  - Televisões (Máquinas e equipamentos, Sala de estar; vêm com o móvel embaixo, 2 tiles de largura e 1 de fundo, tela virada para a frente; de costas aparece o fundo da TV): de tubo de 14" chiando, com antena de palha de aço, numa tábua com tijolos (★), de tubo de 29" num rack de MDP com DVD (★★), LCD de 32" num rack de madeira (★★★), smart TV de 50" com barra de som e videogame (★★★★), OLED de 65" num painel ripado com rack suspenso (★★★★★). Buscar "TV" ou "televisão" acha as 5.
+  - Estantes (Móveis e utensílios, Sala de estar; 2 tiles de largura e 1 de fundo, altas e rasas, prateleiras abertas para a frente; de costas aparece o fundo, ou a armação nas que não têm fundo): de aço enferrujada com caixas de papelão (★), de MDP amadeirada com livros e porta-retrato (★★), de nichos branca com cestos coloridos (★★★), industrial de ferro preto e madeira com discos de vinil (★★★★), de madeira maciça com portas de vidro, luz de LED e livros encadernados (★★★★★).
+  - Pias de cozinha (Estrutura predial, Cozinha; bancada de 2 tiles de largura e 1 de fundo, gabinete virado para a frente; de costas aparecem os canos de PVC): de mármore sintético rachada com cortina de pano embaixo (★), de inox com gabinete de aço (★★), de granito cinza com gabinete de madeira e escorredor (★★★), de granito preto com torneira gourmet (★★★★), de quartzo branco com cuba dupla e gabinete de madeira maciça (★★★★★).
+  - Máquinas de lavar (Máquinas e equipamentos, Área de serviço; 1 tile, porta ou painel virado para a frente; de costas aparecem as mangueiras): tanquinho de plástico com tampa rachada (★), lavadora branca de abertura em cima (★★), lavadora com tampa de vidro e painel digital (★★★), lava e seca de abertura frontal cinza grafite (★★★★), torre de lavadora e secadora em inox (★★★★★).
+  - Tanques (Estrutura predial, Área de serviço; 1 tile, encostado na parede, com a torneira na parede; em cima, a cuba atrás e o esfregador de frisos na frente; de costas aparece a coluna ou o fundo do gabinete, com o cano): de cimento rachado com balde embaixo (★), de plástico branco com coluna (★★), de mármore sintético bege com gabinete de aço (★★★), de inox com gabinete grafite e torneira alta (★★★★), bancada de quartzo com ducha extensível preta e cesto de roupa embutido (★★★★★).
+  - Banheiro (Estrutura predial, Banheiro; tudo de 1 tile, encostado na parede do fundo; de costas aparece a caixa, a parede ou o cano):
+    - Vasos sanitários: sem tampa com caixa de descarga alta e cordinha (★), branco com caixa acoplada (★★), duplo acionamento com capa felpuda e tapete (★★★), compacto com ducha higiênica (★★★★), suspenso com caixa embutida na parede de pedra (★★★★★).
+    - Pias do banheiro (lavatórios): presa na parede com sifão aparente (★), com coluna (★★), gabinete de MDF branco (★★★), gabinete suspenso com granito preto e cuba de apoio (★★★★), bancada de madeira maciça com cuba de mármore (★★★★★).
+    - Chuveiros (com a parede de azulejo e o piso do box): elétrico com fiação exposta (★), elétrico com cortina de plástico (★★), box de vidro e 4 temperaturas (★★★), a gás com ducha redonda e nicho (★★★★), ducha de teto, parede de pedra e deck de madeira (★★★★★). O vidro do box é transparente: só aparecem o perfil e os reflexos.
+  - A pia da cozinha se chama "Pia da cozinha" e a do banheiro "Pia do banheiro": buscar "pia" acha as duas.
+  - As descrições completas ficam no catálogo (`packages/shared/src/furniture.ts`).
 - Visual dourado ou "de luxo" de verdade fica para móveis raros, no futuro. Os de 5 estrelas comuns são confortáveis, não ostensivos.
 - Layout livre numa grade isométrica, como no Habbo.
 - Cada móvel ocupa N×M tiles e bloqueia o caminho do avatar.
+- Camada do piso (decidido na fase 1, com o tapete): o tapete fica no piso. O avatar anda por cima, e outros móveis (sofá, mesa, cadeira) ficam em cima dele; um tapete não fica em cima de outro. Ele é desenhado embaixo de tudo, até do destaque de seleção. Tocar no tapete é tocar no piso (o avatar anda); o toque longo pega o tapete, e selecionado ele só ganha o contorno dos tiles, para continuar à vista.
 - Mexer (decidido na fase 1): tocar e segurar um móvel pega ele; arrastar mostra o piso verde (cabe) ou vermelho (não cabe); soltar num lugar que não cabe devolve o móvel. Com ele selecionado: Girar, Guardar e Pronto. Móveis guardados voltam pela lista "Móveis".
 - Um móvel não pode ficar em cima do avatar.
 - Girar (decidido na fase 1): 4 posições, 90° por vez: frente, frente girada, costas e costas girada. Cada móvel tem dois desenhos no mesmo arquivo, frente e costas (de costas, o lado de trás fica virado para a câmera: a cabeceira da cama, a serpentina da geladeira). As posições giradas são esses desenhos espelhados e trocam os eixos (uma cama 1×2 vira 2×1). Se a próxima posição não cabe, o Girar pula para a seguinte. Móvel sem desenho de costas (por exemplo, simétrico) fica só com 2 posições.
@@ -52,6 +88,30 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - **Moeda premium** (nome provisório: chaves): só com dinheiro real. Pode ser negociada entre jogadores, assim como os móveis comprados com ela.
 - Móveis premium dão rendimento acima de 100% no imóvel.
 - Sem renda offline (tendência). O tempo do jogo só passa com o jogador online.
+- Compra e venda de móveis (decidido na fase 1): compra pelo preço da loja; o móvel entra no inventário, guardado. Vende de volta para a loja pela **metade do que pagou** (arredondado para baixo), da sala ou dos guardados, com um segundo toque para confirmar.
+- Dinheiro do começo: **$ 100.000**, provisório, só para testar a loja.
+- Preços provisórios do fabricante 1 (moeda do jogo):
+  - Cama: $ 80, $ 300, $ 600, $ 1.400, $ 2.800.
+  - Geladeira: $ 200, $ 900, $ 1.900, $ 3.800, $ 7.000.
+  - Fogão: $ 70, $ 400, $ 900, $ 1.800, $ 3.900.
+  - Micro-ondas: $ 40, $ 350, $ 800, $ 1.500, $ 4.500.
+  - Guarda-roupa: $ 120, $ 450, $ 1.100, $ 2.400, $ 4.800.
+  - Cômoda: $ 50, $ 250, $ 600, $ 1.400, $ 3.200.
+  - Mesa de cabeceira: $ 30, $ 150, $ 400, $ 900, $ 2.000.
+  - Ventilador: $ 30, $ 150, $ 300, $ 700, $ 2.800.
+  - Tapete: $ 40, $ 200, $ 450, $ 1.100, $ 4.000.
+  - Ar-condicionado: $ 100, $ 700, $ 1.600, $ 3.500, $ 8.000.
+  - Sofá: $ 150, $ 700, $ 1.500, $ 3.200, $ 6.500.
+  - Televisão: $ 60, $ 400, $ 1.100, $ 3.000, $ 7.500.
+  - Estante: $ 50, $ 300, $ 700, $ 1.600, $ 4.200.
+  - Pia da cozinha: $ 100, $ 600, $ 1.300, $ 2.800, $ 5.500.
+  - Máquina de lavar: $ 150, $ 1.100, $ 2.000, $ 3.500, $ 8.000.
+  - Tanque: $ 60, $ 300, $ 700, $ 1.500, $ 3.200.
+  - Vaso sanitário: $ 80, $ 350, $ 700, $ 1.500, $ 3.500.
+  - Pia do banheiro: $ 60, $ 250, $ 600, $ 1.400, $ 3.000.
+  - Chuveiro: $ 40, $ 250, $ 900, $ 2.200, $ 5.000.
+  - Mesa: $ 60, $ 250, $ 500, $ 1.200, $ 2.400.
+  - Cadeira: $ 25, $ 90, $ 180, $ 450, $ 900.
 
 ## Questões em aberto
 
@@ -63,6 +123,9 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - **[ABERTO]** Rankings: evitar ranking de "maior império" para o pay-to-win não pesar.
 - **[ABERTO]** Orientação no celular: retrato (provisório) ou paisagem.
 - **[ABERTO]** Nome do jogo e das moedas.
+- **[ABERTO]** Balanço dos preços com o aluguel e o dinheiro do começo (os valores de agora são para testar).
+- **[ABERTO]** Nomes dos fabricantes (por enquanto "Fabricante 1").
+- **[ABERTO]** Como aparece um item de um fabricante de região mais alta numa região mais baixa (o fabricante 2 na região 1): 5 estrelas, "5+" ou outra marca.
 - Moderação do chat (filtro, denúncia, bloqueio) desde a primeira versão online.
 
 ## Arte

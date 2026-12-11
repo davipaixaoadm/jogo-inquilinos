@@ -1,5 +1,5 @@
 """
-Geladeiras de 1 a 5 estrelas (itens geladeira-1 a geladeira-5 do catálogo).
+Geladeiras de 1 a 5 estrelas (itens geladeira-f1-1 a geladeira-f1-5 do catálogo, fabricante 1).
 Rode da raiz do repositório: python3 tools/arte/geladeiras.py
 
 Ocupam 1 tile, encostadas no fundo (y baixo). A frente (portas) é a face +y,
@@ -18,14 +18,6 @@ OUT = os.path.join(HERE, '..', '..', 'apps', 'client', 'src', 'furniture')
 # 12-15 vermelhos; 16-18 verdes; 19-21 azuis; 22 dourado; 23 creme; 24 pele.
 
 
-def fill_front(a, x0, x1, y, h0, h1, c, only):
-    """Retângulo pintado na face da frente (plano y), de x0 a x1 e h0 a h1."""
-    h = h0
-    while h <= h1:
-        a.line((x0, y, h), (x1, y, h), c, only)
-        h += 0.5
-
-
 def coil(a, owner, x0, x1, y, h0, h1):
     """Serpentina preta nas costas (plano y): só aparece na vista de costas."""
     a.line((x0, y, h0), (x0, y, h1), 2, owner)
@@ -38,7 +30,7 @@ def coil(a, owner, x0, x1, y, h0, h1):
 
 def vent(a, owner, x0, x1, y, h0, h1):
     """Grade de ventilação escura nas costas, embaixo."""
-    fill_front(a, x0, x1, y, h0, h1, 2, owner)
+    a.rect_y(x0, x1, y, h0, h1, 2, owner)
     h = h0 + 1
     while h < h1:
         a.line((x0, y, h), (x1, y, h), 1, owner)
@@ -48,7 +40,7 @@ def vent(a, owner, x0, x1, y, h0, h1):
 def estrela1(back=False):
     """Frigobar velho: baixinho, branco encardido e amarelado, ferrugem
     embaixo, adesivo desbotado e puxador gasto."""
-    a = Art('geladeira-1', 1, 1, 17, back=back)
+    a = Art('geladeira-f1-1', 1, 1, 17, back=back)
     body = a.box(0.16, 0.84, 0.16, 0.80, 0, 16, 6, 5, 4, inset=0.02)
     door = a.box(0.18, 0.82, 0.80, 0.83, 1, 15, 6, 5, 4)
     a.spot((0.62, 0.40, 16), 1.6, 0.8, 23, body)  # amarelado
@@ -69,7 +61,7 @@ def estrela1(back=False):
 
 def estrela2(back=False):
     """Geladeira simples: uma porta só, branca, pezinhos, puxador curto."""
-    a = Art('geladeira-2', 1, 1, 27, back=back)
+    a = Art('geladeira-f1-2', 1, 1, 27, back=back)
     for x in (0.18, 0.76):
         for y in (0.18, 0.72):
             a.box(x, x + 0.06, y, y + 0.06, 0, 1.5, 2, 2, 2)
@@ -84,7 +76,7 @@ def estrela2(back=False):
 
 def estrela3(back=False):
     """Geladeira duplex: congelador em cima, duas portas, branca, um ímã."""
-    a = Art('geladeira-3', 1, 1, 31, back=back)
+    a = Art('geladeira-f1-3', 1, 1, 31, back=back)
     a.box(0.13, 0.87, 0.12, 0.80, 0, 1.5, 2, 2, 2)  # rodapé
     body = a.box(0.12, 0.88, 0.10, 0.80, 1.5, 30, 6, 5, 4, inset=0.02)
     top = a.box(0.14, 0.86, 0.80, 0.83, 21.5, 29, 6, 5, 4)
@@ -100,7 +92,7 @@ def estrela3(back=False):
 def estrela4(back=False):
     """Geladeira inverse inox: freezer em gaveta embaixo, puxadores longos,
     painel digital e brilho do inox."""
-    a = Art('geladeira-4', 1, 1, 33, back=back)
+    a = Art('geladeira-f1-4', 1, 1, 33, back=back)
     a.box(0.11, 0.89, 0.10, 0.80, 0, 1.5, 2, 2, 2)  # rodapé
     body = a.box(0.10, 0.90, 0.08, 0.80, 1.5, 32, 5, 4, 3, inset=0.02)
     top = a.box(0.12, 0.88, 0.80, 0.83, 12.5, 31, 5, 4, 3)
@@ -112,7 +104,7 @@ def estrela4(back=False):
     a.line((0.30, 0.08, 16), (0.38, 0.08, 29), 5, body)
     a.box(0.18, 0.22, 0.83, 0.86, 15, 27, 6, 5, 4)  # puxador da porta
     a.box(0.24, 0.76, 0.83, 0.86, 9, 10, 6, 5, 4)  # puxador da gaveta
-    fill_front(a, 0.50, 0.66, 0.83, 26, 27.5, 2, top)  # painel
+    a.rect_y(0.50, 0.66, 0.83, 26, 27.5, 2, top)  # painel
     a.dot((0.55, 0.83, 27), 21, top)
     return a
 
@@ -120,7 +112,7 @@ def estrela4(back=False):
 def estrela5(back=False):
     """Geladeira side by side em inox escuro: mais larga, duas portas lado a
     lado, puxadores longos claros e dispenser de água com luz azul."""
-    a = Art('geladeira-5', 1, 1, 35, back=back)
+    a = Art('geladeira-f1-5', 1, 1, 35, back=back)
     a.box(0.05, 0.95, 0.08, 0.80, 0, 1.5, 1, 1, 1)  # rodapé
     body = a.box(0.04, 0.96, 0.06, 0.80, 1.5, 34, 4, 3, 2, inset=0.02)
     left = a.box(0.06, 0.49, 0.80, 0.83, 2.5, 33, 4, 3, 2)
@@ -130,7 +122,7 @@ def estrela5(back=False):
     a.line((0.96, 0.20, 18), (0.96, 0.40, 32), 3, body)
     vent(a, body, 0.18, 0.82, 0.06, 3, 10)  # costas
     a.line((0.26, 0.06, 16), (0.36, 0.06, 31), 3, body)
-    fill_front(a, 0.14, 0.34, 0.83, 16, 23, 1, left)  # nicho do dispenser
+    a.rect_y(0.14, 0.34, 0.83, 16, 23, 1, left)  # nicho do dispenser
     a.line((0.17, 0.83, 22), (0.31, 0.83, 22), 21, left)  # luz
     a.dot((0.24, 0.83, 19), 20, left)  # bica
     a.box(0.43, 0.46, 0.83, 0.86, 11, 29, 6, 5, 4)  # puxadores

@@ -6,23 +6,67 @@ export interface Footprint {
   depth: number;
 }
 
-/** Qualidade do móvel, de 1 (pior) a 5 estrelas (ver docs/GDD.md). */
+/**
+ * Status do item: de 1 (pior) a 5 estrelas, contadas na região do fabricante
+ * (ver docs/GDD.md).
+ */
 export type Stars = 1 | 2 | 3 | 4 | 5;
 
+/** Categoria do item, como num inventário de bens. */
+export type FurnitureCategory = 'moveis' | 'maquinas' | 'informatica' | 'veiculos' | 'estrutura';
+
+export const CATEGORY_NAMES: Readonly<Record<FurnitureCategory, string>> = {
+  moveis: 'Móveis e utensílios',
+  maquinas: 'Máquinas e equipamentos',
+  informatica: 'Equipamentos de informática',
+  veiculos: 'Veículos',
+  estrutura: 'Estrutura predial',
+};
+
 /**
- * Item do catálogo. Cada nível de qualidade é um item próprio, com a própria
- * arte (no cliente, com o mesmo id), e mais tarde preço e bônus de aluguel.
+ * Camada do item na sala. `object` é o normal: ocupa os tiles, o avatar não
+ * passa e nenhum outro objeto fica ali. `floor` é o que fica no piso, como o
+ * tapete: o avatar anda por cima e objetos ficam em cima dele, mas um item do
+ * piso não fica em cima de outro (ver docs/GDD.md).
+ */
+export type FurnitureLayer = 'object' | 'floor';
+
+/** Local onde o item costuma ficar. */
+export type FurnitureArea = 'sala' | 'cozinha' | 'quarto' | 'banheiro' | 'servico' | 'externo';
+
+export const AREA_NAMES: Readonly<Record<FurnitureArea, string>> = {
+  sala: 'Sala de estar',
+  cozinha: 'Cozinha',
+  quarto: 'Quarto',
+  banheiro: 'Banheiro',
+  servico: 'Área de serviço',
+  externo: 'Área externa',
+};
+
+/**
+ * Item do catálogo. Cada fabricante e cada nível de status é um item próprio,
+ * com a própria arte (no cliente, com o mesmo id), e mais tarde preço e bônus
+ * de aluguel.
  */
 export interface FurnitureType {
+  /** `<tipo>-f<fabricante>-<estrelas>`, por exemplo `fogao-f1-5`. */
   id: string;
+  /** Nome genérico, para a busca: "Fogão" acha todos os fogões. */
   name: string;
-  /** Que móvel é (cama, geladeira...): os níveis da mesma categoria têm o mesmo uso. */
-  category: string;
+  /** Nome detalhado: diz o que o item tem e justifica o status. */
+  description: string;
+  category: FurnitureCategory;
   stars: Stars;
+  area: FurnitureArea;
+  /** O fabricante N faz os itens da região N. */
+  manufacturer: number;
+  /** Preço na loja, em moedas (provisório, ver docs/GDD.md). */
+  price: number;
   /** Tiles ocupados na direção 0 (como foi desenhado). */
   footprint: Footprint;
   /** Quantas posições o Girar tem: 4 se o móvel tem desenho de costas, senão 2. */
   directions: 2 | 4;
+  layer: FurnitureLayer;
 }
 
 /**
@@ -45,36 +89,566 @@ export interface PlacedFurniture {
   direction: Direction;
 }
 
-type Level = readonly [stars: Stars, name: string];
+/** O que todos os níveis de um tipo de item têm em comum. */
+interface Kind {
+  /** Começo do id, sem acento: `fogao`. */
+  slug: string;
+  name: string;
+  category: FurnitureCategory;
+  area: FurnitureArea;
+  footprint: Footprint;
+  /** 2 para móvel simétrico, sem desenho de costas (padrão: 4). */
+  directions?: 2 | 4;
+  /** Padrão: `object`. */
+  layer?: FurnitureLayer;
+}
 
-/** Os 5 níveis de uma categoria, do pior para o melhor. O id é `<categoria>-<estrelas>`. */
-function category(id: string, footprint: Footprint, levels: readonly Level[]): FurnitureType[] {
-  return levels.map(([stars, name]) => ({
-    id: `${id}-${stars}`,
-    name,
-    category: id,
+const CAMA: Kind = {
+  slug: 'cama',
+  name: 'Cama',
+  category: 'moveis',
+  area: 'quarto',
+  footprint: { width: 1, depth: 2 },
+};
+const GELADEIRA: Kind = {
+  slug: 'geladeira',
+  name: 'Geladeira',
+  category: 'maquinas',
+  area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+};
+const FOGAO: Kind = {
+  slug: 'fogao',
+  name: 'Fogão',
+  category: 'maquinas',
+  area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+};
+const GUARDA_ROUPA: Kind = {
+  slug: 'guarda-roupa',
+  name: 'Guarda-roupa',
+  category: 'moveis',
+  area: 'quarto',
+  footprint: { width: 2, depth: 1 },
+};
+const SOFA: Kind = {
+  slug: 'sofa',
+  name: 'Sofá',
+  category: 'moveis',
+  area: 'sala',
+  footprint: { width: 2, depth: 1 },
+};
+const PIA: Kind = {
+  slug: 'pia',
+  name: 'Pia da cozinha',
+  category: 'estrutura',
+  area: 'cozinha',
+  footprint: { width: 2, depth: 1 },
+};
+const COMODA: Kind = {
+  slug: 'comoda',
+  name: 'Cômoda',
+  category: 'moveis',
+  area: 'quarto',
+  footprint: { width: 1, depth: 1 },
+};
+const MESA_CABECEIRA: Kind = {
+  slug: 'mesa-cabeceira',
+  name: 'Mesa de cabeceira',
+  category: 'moveis',
+  area: 'quarto',
+  footprint: { width: 1, depth: 1 },
+};
+const AR_CONDICIONADO: Kind = {
+  slug: 'ar-condicionado',
+  name: 'Ar-condicionado',
+  category: 'maquinas',
+  area: 'quarto',
+  footprint: { width: 1, depth: 1 },
+};
+const VENTILADOR: Kind = {
+  slug: 'ventilador',
+  name: 'Ventilador',
+  category: 'maquinas',
+  area: 'quarto',
+  footprint: { width: 1, depth: 1 },
+};
+const MICRO_ONDAS: Kind = {
+  slug: 'micro-ondas',
+  name: 'Micro-ondas',
+  category: 'maquinas',
+  area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+};
+const MAQUINA_LAVAR: Kind = {
+  slug: 'maquina-lavar',
+  name: 'Máquina de lavar',
+  category: 'maquinas',
+  area: 'servico',
+  footprint: { width: 1, depth: 1 },
+};
+const TANQUE: Kind = {
+  slug: 'tanque',
+  name: 'Tanque',
+  category: 'estrutura',
+  area: 'servico',
+  footprint: { width: 1, depth: 1 },
+};
+const MESA: Kind = {
+  slug: 'mesa',
+  name: 'Mesa',
+  category: 'moveis',
+  area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+  directions: 2,
+};
+const CADEIRA: Kind = {
+  slug: 'cadeira',
+  name: 'Cadeira',
+  category: 'moveis',
+  area: 'cozinha',
+  footprint: { width: 1, depth: 1 },
+};
+const ESTANTE: Kind = {
+  slug: 'estante',
+  name: 'Estante',
+  category: 'moveis',
+  area: 'sala',
+  footprint: { width: 2, depth: 1 },
+};
+const TV: Kind = {
+  slug: 'tv',
+  name: 'Televisão',
+  category: 'maquinas',
+  area: 'sala',
+  footprint: { width: 2, depth: 1 },
+};
+const TAPETE: Kind = {
+  slug: 'tapete',
+  name: 'Tapete',
+  category: 'moveis',
+  area: 'sala',
+  footprint: { width: 2, depth: 3 },
+  directions: 2,
+  layer: 'floor',
+};
+const VASO: Kind = {
+  slug: 'vaso',
+  name: 'Vaso sanitário',
+  category: 'estrutura',
+  area: 'banheiro',
+  footprint: { width: 1, depth: 1 },
+};
+const LAVATORIO: Kind = {
+  slug: 'lavatorio',
+  name: 'Pia do banheiro',
+  category: 'estrutura',
+  area: 'banheiro',
+  footprint: { width: 1, depth: 1 },
+};
+const CHUVEIRO: Kind = {
+  slug: 'chuveiro',
+  name: 'Chuveiro',
+  category: 'estrutura',
+  area: 'banheiro',
+  footprint: { width: 1, depth: 1 },
+};
+
+type Level = readonly [stars: Stars, price: number, description: string];
+
+/** Os níveis de um tipo de item feitos por um fabricante, do pior para o melhor. */
+function line(manufacturer: number, kind: Kind, levels: readonly Level[]): FurnitureType[] {
+  const { slug, directions = 4, layer = 'object', ...common } = kind;
+  return levels.map(([stars, price, description]) => ({
+    ...common,
+    id: `${slug}-f${manufacturer}-${stars}`,
+    description,
     stars,
-    footprint,
-    directions: 4,
+    manufacturer,
+    price,
+    directions,
+    layer,
   }));
 }
 
-/** Catálogo de móveis. Cada um tem a arte em `apps/client/src/furniture/<id>.json`. */
+/** Catálogo. Cada item tem a arte em `apps/client/src/furniture/<id>.json`. */
 export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.fromEntries(
   [
-    ...category('cama', { width: 1, depth: 2 }, [
-      [1, 'Colchão de solteiro velho'],
-      [2, 'Cama de solteiro simples'],
-      [3, 'Cama de solteiro'],
-      [4, 'Cama box de solteiro'],
-      [5, 'Cama box de solteiro de couro'],
+    // Fabricante 1: região 1 (Vila das Kitnets).
+    ...line(1, CAMA, [
+      [
+        1,
+        80,
+        'Colchão de solteiro velho, fino e remendado, direto no chão, com travesseiro murcho',
+      ],
+      [
+        2,
+        300,
+        'Cama de solteiro simples, estrado baixo de madeira, colchão fino de espuma e coberta',
+      ],
+      [
+        3,
+        600,
+        'Cama de solteiro de madeira com cabeceira, colchão de espuma firme, lençol e coberta',
+      ],
+      [
+        4,
+        1400,
+        'Cama box de solteiro, colchão de molas, cabeceira estofada com botões, edredom e manta',
+      ],
+      [
+        5,
+        2800,
+        'Cama box de solteiro de couro, colchão de molas ensacadas, cabeceira alta estofada, edredom e almofadas',
+      ],
     ]),
-    ...category('geladeira', { width: 1, depth: 1 }, [
-      [1, 'Frigobar velho'],
-      [2, 'Geladeira simples'],
-      [3, 'Geladeira duplex'],
-      [4, 'Geladeira inverse inox'],
-      [5, 'Geladeira side by side'],
+    ...line(1, GUARDA_ROUPA, [
+      [1, 120, 'Guarda-roupa de TNT com armação de cano, tecido desbotado e zíper que emperra'],
+      [
+        2,
+        450,
+        'Guarda-roupa de MDP branco de 2 portas, puxadores de plástico e uma porta que não fecha direito',
+      ],
+      [3, 1100, 'Guarda-roupa de madeira com 3 portas, 2 gavetas e puxadores de metal'],
+      [
+        4,
+        2400,
+        'Guarda-roupa de portas de correr, uma delas de espelho, com trilho e perfis de alumínio',
+      ],
+      [
+        5,
+        4800,
+        'Guarda-roupa de madeira maciça escura, 4 portas almofadadas, gaveteiro, maleiro e puxadores de couro',
+      ],
+    ]),
+    ...line(1, COMODA, [
+      [
+        1,
+        50,
+        'Gaveteiro de plástico com 4 gavetas coloridas e rodinhas, uma delas emperrada meio aberta',
+      ],
+      [2, 250, 'Cômoda de MDP branca com 3 gavetas e puxadores de plástico'],
+      [
+        3,
+        600,
+        'Cômoda de madeira de pinus com 4 gavetas, puxadores de metal, toalhinha de crochê e porta-retrato',
+      ],
+      [4, 1400, 'Cômoda laqueada cinza com 6 gavetas, puxador cava, pés palito e abajur'],
+      [
+        5,
+        3200,
+        'Cômoda de madeira maciça escura entalhada, tampo de mármore, puxadores dourados e espelho',
+      ],
+    ]),
+    ...line(1, MESA_CABECEIRA, [
+      [
+        1,
+        30,
+        'Caixote de feira virado de lado, com um livro dentro, copo de requeijão e o celular carregando',
+      ],
+      [2, 150, 'Mesa de cabeceira de MDP branca com gaveta, nicho com livros e despertador'],
+      [
+        3,
+        400,
+        'Mesa de cabeceira de pinus com 2 gavetas, pés torneados, toalhinha de crochê e abajur',
+      ],
+      [
+        4,
+        900,
+        'Mesa de cabeceira laqueada cinza com pés palito, nicho, luminária de LED e carregador sem fio',
+      ],
+      [
+        5,
+        2000,
+        'Mesa de cabeceira de madeira maciça entalhada, tampo de mármore, abajur de cristal e flores',
+      ],
+    ]),
+    ...line(1, AR_CONDICIONADO, [
+      [
+        1,
+        100,
+        'Ar de janela velho e amarelado, apoiado num caixote, com fita crepe e um pote de sorvete pegando a água',
+      ],
+      [
+        2,
+        700,
+        'Ar de janela branco de 7.500 BTUs num suporte de ferro, com grade e botões de girar',
+      ],
+      [
+        3,
+        1600,
+        'Ar-condicionado portátil branco com rodinhas, painel digital e mangueira de saída',
+      ],
+      [4, 3500, 'Ar-condicionado de torre branco e inverter, com aletas e painel digital'],
+      [5, 8000, 'Ar-condicionado de torre preto, com luz de LED azul, purificador de ar e Wi-Fi'],
+    ]),
+    ...line(1, VENTILADOR, [
+      [
+        1,
+        30,
+        'Ventilador de mesa velho num banquinho de plástico, com a grade amarrada com arame e uma pá quebrada',
+      ],
+      [2, 150, 'Ventilador de coluna branco de 6 pás, com 3 velocidades'],
+      [
+        3,
+        300,
+        'Ventilador de coluna preto de 40 cm, oscilante, com grade cromada, pás transparentes e timer',
+      ],
+      [
+        4,
+        700,
+        'Ventilador de coluna retrô de metal verde-menta, com grade cromada e botões de tecla',
+      ],
+      [5, 2800, 'Ventilador sem pás, de anel, com purificador de ar, controle remoto e Wi-Fi'],
+    ]),
+    ...line(1, GELADEIRA, [
+      [1, 200, 'Frigobar velho, encardido e com ferrugem, gela pouco e faz barulho a noite toda'],
+      [2, 900, 'Geladeira simples de 1 porta, branca, com congelador pequeno e degelo manual'],
+      [3, 1900, 'Geladeira duplex branca, frost free, com freezer em cima e porta separada'],
+      [4, 3800, 'Geladeira inverse inox frost free, freezer em gaveta embaixo e painel digital'],
+      [
+        5,
+        7000,
+        'Geladeira side by side em inox escuro, frost free, 2 portas lado a lado e água gelada na porta',
+      ],
+    ]),
+    ...line(1, FOGAO, [
+      [1, 70, 'Fogareiro de 2 bocas em cima de um caixote, ligado no botijão por mangueira solta'],
+      [2, 400, 'Fogão simples de 4 bocas, branco, acendimento no fósforo e forno sem visor'],
+      [3, 900, 'Fogão com tampa de vidro, 4 bocas, acendimento automático e forno com visor'],
+      [
+        4,
+        1800,
+        'Fogão inox de 5 bocas, grade de ferro, boca tripla chama, tampa de vidro e forno grande',
+      ],
+      [
+        5,
+        3900,
+        'Fogão de indução, mesa de vidro, painel de toque e forno elétrico: aquece rápido e sem gás',
+      ],
+    ]),
+    ...line(1, MICRO_ONDAS, [
+      [
+        1,
+        40,
+        'Micro-ondas velho e amarelado, de botão de girar, porta presa com fita, num banquinho de plástico',
+      ],
+      [
+        2,
+        350,
+        'Micro-ondas branco de 20 litros com painel de botões, numa mesinha com toalha xadrez',
+      ],
+      [3, 800, 'Micro-ondas de inox espelhado de 30 litros, painel digital, num balcão de madeira'],
+      [4, 1500, 'Micro-ondas preto com grill e painel touch, num balcão cinza com nichos'],
+      [
+        5,
+        4500,
+        'Torre quente de madeira escura com micro-ondas e forno elétrico de embutir em inox',
+      ],
+    ]),
+    ...line(1, MAQUINA_LAVAR, [
+      [
+        1,
+        150,
+        'Tanquinho de plástico que só bate a roupa, com a tampa rachada e a mangueira solta no chão',
+      ],
+      [2, 1100, 'Lavadora automática de 8 kg, branca, de abertura em cima e painel de botões'],
+      [
+        3,
+        2000,
+        'Lavadora de 12 kg de abertura em cima, tampa de vidro, painel digital e cesto de inox',
+      ],
+      [
+        4,
+        3500,
+        'Lava e seca de 11 kg de abertura frontal, cinza grafite, porta de vidro e painel digital',
+      ],
+      [
+        5,
+        8000,
+        'Torre de lavadora e secadora de abertura frontal em inox, com painel touch e Wi-Fi',
+      ],
+    ]),
+    ...line(1, TANQUE, [
+      [
+        1,
+        60,
+        'Tanque de cimento rachado, com esfregador, torneira de plástico pingando e um balde embaixo',
+      ],
+      [
+        2,
+        300,
+        'Tanque de plástico branco com coluna, esfregador, torneira de metal e sabão em barra',
+      ],
+      [3, 700, 'Tanque de mármore sintético com gabinete de aço branco de 2 portas e amaciante'],
+      [4, 1500, 'Tanque de inox com gabinete grafite, torneira alta e dispenser de sabão líquido'],
+      [
+        5,
+        3200,
+        'Bancada de lavanderia de quartzo com cuba de inox, ducha extensível preta e cesto de roupa embutido',
+      ],
+    ]),
+    ...line(1, PIA, [
+      [
+        1,
+        100,
+        'Pia de mármore sintético rachada, sem gabinete, com cortina de pano embaixo e torneira pingando',
+      ],
+      [2, 600, 'Pia de inox com gabinete de aço branco, 2 portas, gaveta e torneira simples'],
+      [
+        3,
+        1300,
+        'Pia de granito cinza com cuba de inox, gabinete de madeira com gavetas e escorredor de louça',
+      ],
+      [
+        4,
+        2800,
+        'Pia de granito preto com cuba funda de inox, torneira gourmet e gabinete cinza com puxador perfil',
+      ],
+      [
+        5,
+        5500,
+        'Pia de quartzo branco com cuba dupla de inox, torneira gourmet e gabinete de madeira maciça escura',
+      ],
+    ]),
+    ...line(1, MESA, [
+      [1, 60, 'Mesa de plástico de bar, branca encardida, com marca de copo e um pé rachado'],
+      [2, 250, 'Mesa de cozinha de fórmica, pés de ferro, tampo vermelho e borda de alumínio'],
+      [3, 500, 'Mesa de madeira de pinus, tampo envernizado e toalhinha de crochê no centro'],
+      [4, 1200, 'Mesa de jantar com tampo de vidro temperado, base de aço escovado e vaso de flor'],
+      [5, 2400, 'Mesa de madeira maciça escura, tampo grosso encerado, caminho de mesa e fruteira'],
+    ]),
+    ...line(1, CADEIRA, [
+      [1, 25, 'Cadeira de plástico de bar, branca encardida, que balança quando a pessoa senta'],
+      [2, 90, 'Cadeira de ferro com assento e encosto de vinil vermelho, do conjunto de fórmica'],
+      [3, 180, 'Cadeira de madeira de pinus com encosto de ripas e assento reto'],
+      [4, 450, 'Cadeira estofada em tecido cinza, pés de madeira clara e encosto alto'],
+      [
+        5,
+        900,
+        'Cadeira de madeira maciça escura estofada em couro caramelo, com botões no encosto',
+      ],
+    ]),
+    ...line(1, SOFA, [
+      [
+        1,
+        150,
+        'Sofá velho de courino marrom, descascando, com espuma aparecendo e um assento afundado',
+      ],
+      [2, 700, 'Sofá de 2 lugares em tecido verde, braços retos, encosto fixo e pés de plástico'],
+      [3, 1500, 'Sofá de 2 lugares em tecido azul, almofadas de encosto soltas e pés de madeira'],
+      [
+        4,
+        3200,
+        'Sofá retrátil e reclinável em suede cinza, assento fundo e encosto alto com pillow top',
+      ],
+      [
+        5,
+        6500,
+        'Sofá de couro caramelo com base de madeira maciça, capitonê no encosto e manta de lã',
+      ],
+    ]),
+    ...line(1, ESTANTE, [
+      [
+        1,
+        50,
+        'Estante de aço cinza enferrujada, com caixas de papelão, caixa de ferramentas e latas de tinta',
+      ],
+      [2, 300, 'Estante de MDP amadeirada com 2 vãos, livros, porta-retrato, troféu e um vasinho'],
+      [
+        3,
+        700,
+        'Estante de nichos branca, com cestos de tecido coloridos, livros, caixa de som e plantas',
+      ],
+      [
+        4,
+        1600,
+        'Estante industrial de ferro preto e madeira, com discos de vinil, toca-discos, globo e planta pendente',
+      ],
+      [
+        5,
+        4200,
+        'Estante de madeira maciça escura com portas de vidro, luz de LED e livros encadernados',
+      ],
+    ]),
+    ...line(1, TV, [
+      [
+        1,
+        60,
+        'TV de tubo de 14 polegadas, chiando, com antena de palha de aço, numa tábua apoiada em tijolos',
+      ],
+      [2, 400, 'TV de tubo de 29 polegadas, tela plana, num rack de MDP com aparelho de DVD'],
+      [3, 1100, 'TV LCD de 32 polegadas no pé, num rack baixo de madeira com 2 portas'],
+      [
+        4,
+        3000,
+        'Smart TV LED de 50 polegadas com barra de som e videogame, num rack branco com nichos',
+      ],
+      [
+        5,
+        7500,
+        'Smart TV OLED de 65 polegadas num painel ripado, com rack suspenso, barra de som e fita de LED',
+      ],
+    ]),
+    ...line(1, TAPETE, [
+      [1, 40, 'Tapete de retalhos desbotado, com a ponta desfiada e uma mancha de café'],
+      [2, 200, 'Tapete felpudo cinza, macio, que solta pelo'],
+      [3, 450, 'Tapete geométrico de losangos em bege e terracota'],
+      [4, 1100, 'Tapete de sisal natural com borda de couro'],
+      [5, 4000, 'Tapete persa de seda feito à mão, com medalhão dourado e franjas'],
+    ]),
+    ...line(1, VASO, [
+      [
+        1,
+        80,
+        'Vaso sem tampa, encardido, com caixa de descarga de plástico alta na parede e cordinha',
+      ],
+      [2, 350, 'Vaso branco com caixa acoplada e assento de plástico simples'],
+      [3, 700, 'Vaso com caixa acoplada de duplo acionamento, capa felpuda azul na tampa e tapete'],
+      [
+        4,
+        1500,
+        'Vaso compacto de linhas retas, tampa com fechamento suave e ducha higiênica cromada',
+      ],
+      [
+        5,
+        3500,
+        'Vaso suspenso com caixa embutida numa parede de pedra e placa de acionamento cromada',
+      ],
+    ]),
+    ...line(1, LAVATORIO, [
+      [
+        1,
+        60,
+        'Lavatório lascado preso na parede, sem coluna, com sifão aparente e torneira de plástico',
+      ],
+      [2, 250, 'Lavatório de louça com coluna e torneira de metal simples'],
+      [3, 600, 'Gabinete de MDF branco com 2 portas, cuba de louça embutida e torneira cromada'],
+      [4, 1400, 'Gabinete suspenso cinza, bancada de granito preto, cuba de apoio e torneira alta'],
+      [
+        5,
+        3000,
+        'Bancada de madeira maciça escura com cuba de mármore esculpida, torneira alta e toalha',
+      ],
+    ]),
+    ...line(1, CHUVEIRO, [
+      [
+        1,
+        40,
+        'Chuveiro elétrico velho num cano aparente, fiação exposta, azulejo encardido e cimento',
+      ],
+      [2, 250, 'Chuveiro elétrico simples, azulejo branco e cortina de plástico estampada'],
+      [3, 900, 'Box de vidro temperado, chuveiro elétrico de 4 temperaturas e piso antiderrapante'],
+      [
+        4,
+        2200,
+        'Box de vidro, chuveiro a gás com ducha redonda cromada, misturador e nicho na parede',
+      ],
+      [
+        5,
+        5000,
+        'Box de vidro alto, ducha de teto tipo chuva, ducha de mão, parede de pedra e deck',
+      ],
     ]),
   ].map((type) => [type.id, type]),
 );
@@ -109,6 +683,11 @@ export function placedFootprint(placed: PlacedFurniture): Footprint {
   return rotatedFootprint(furnitureType(placed.type).footprint, placed.direction);
 }
 
+/** O móvel fica no piso (tapete): não bloqueia o avatar nem os objetos. */
+export function isFloorItem(placed: PlacedFurniture): boolean {
+  return furnitureType(placed.type).layer === 'floor';
+}
+
 /** Todos os tiles que o móvel colocado ocupa. */
 export function occupiedTiles(placed: PlacedFurniture): Tile[] {
   const { width, depth } = placedFootprint(placed);
@@ -117,4 +696,41 @@ export function occupiedTiles(placed: PlacedFurniture): Tile[] {
     for (let dx = 0; dx < width; dx++) tiles.push({ x: placed.x + dx, y: placed.y + dy });
   }
   return tiles;
+}
+
+/**
+ * Texto sem acento, sem hífen e em minúsculas, para comparar na busca:
+ * "microondas" acha "micro-ondas" e "guarda roupa" acha "guarda-roupa".
+ */
+function plain(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/-/g, '')
+    .toLowerCase();
+}
+
+/**
+ * Plural simples para singular: "fogoes" → "fogao", "ventiladores" →
+ * "ventilador", "camas" → "cama".
+ */
+function singular(word: string): string {
+  if (/[ao]es$/.test(word)) return `${word.slice(0, -3)}ao`;
+  if (/[rz]es$/.test(word)) return word.slice(0, -2);
+  if (word.length > 3 && word.endsWith('s')) return word.slice(0, -1);
+  return word;
+}
+
+/**
+ * O item aparece na busca? Cada palavra tem que estar no nome, na descrição,
+ * na categoria ou no local, sem ligar para acento, maiúscula ou plural.
+ */
+export function matchesSearch(type: FurnitureType, query: string): boolean {
+  const text = plain(
+    [type.name, type.description, CATEGORY_NAMES[type.category], AREA_NAMES[type.area]].join(' '),
+  );
+  return plain(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => text.includes(word) || text.includes(singular(word)));
 }

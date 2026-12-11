@@ -13,6 +13,7 @@ frente de outra. Detalhes (`dot`, `line`, `spot`) só aparecem se o ponto estive
 visível, então um detalhe das costas some na vista de frente e vice-versa.
 """
 import json
+import math
 import os
 
 PAL = ['#1a1c2c','#3b3f52','#5d6378','#8b93a8','#c2c8d6','#f4f4f4','#4a2f23','#6e4532','#94623f','#b98552','#dcae73','#6d1f2a','#a8323a','#d95b4f','#f29e86','#2f5e3a','#4f8a4a','#8cc46a','#24406e','#3d6fb6','#7fb0e8','#e8b84a','#f7e09a','#f2c5a0']
@@ -134,6 +135,29 @@ class Art:
         self.fill([(a, c_, h1), (b, c_, h1), (b, e, h1), (a, e, h1)], top, i, over)
         return i
 
+    def disc_y(self, cx, y, ch, rx, rh, c, n=40, outline=True):
+        """Disco no plano y (de frente para a face +y): centro (cx, ch), raio
+        rx em tiles e rh em px. É uma peça como a caixa, com contorno."""
+        i = self.n
+        self.n += 1
+        if not outline:
+            self.no_outline.add(i)
+        poly = [self.tr((cx + rx * math.cos(2 * math.pi * k / n), y,
+                         ch + rh * math.sin(2 * math.pi * k / n))) for k in range(n)]
+        self.fill(poly, c, i)
+        return i
+
+    def ring_y(self, cx, y, ch, rx, rh, inner, c, n=40):
+        """Anel no plano y: como o disco, com um furo de `inner` (0 a 1) do raio."""
+        i = self.n
+        self.n += 1
+        for k in range(n):
+            t0, t1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+            quad = [(cx + f * rx * math.cos(t), y, ch + f * rh * math.sin(t))
+                    for f, t in ((1, t0), (1, t1), (inner, t1), (inner, t0))]
+            self.fill([self.tr(p) for p in quad], c, i)
+        return i
+
     def in_front(self, o, n):
         a, b = (o, n) in self.covers, (n, o) in self.covers
         if a != b:
@@ -199,6 +223,27 @@ class Art:
                 seen.add((x, y))
                 self.pixel(x, y, c, only)
 
+    def rect_y(self, x0, x1, y, h0, h1, c, only=None):
+        """Retângulo pintado no plano y (frente ou costas), de x0 a x1 e h0 a h1."""
+        h = h0
+        while h <= h1:
+            self.line((x0, y, h), (x1, y, h), c, only)
+            h += 0.5
+
+    def rect_x(self, x, y0, y1, h0, h1, c, only=None):
+        """Retângulo pintado no plano x (lado), de y0 a y1 e h0 a h1."""
+        h = h0
+        while h <= h1:
+            self.line((x, y0, h), (x, y1, h), c, only)
+            h += 0.5
+
+    def rect_top(self, x0, x1, y0, y1, h, c, only=None):
+        """Retângulo pintado no plano de cima (altura h), de x0 a x1 e y0 a y1."""
+        y = y0
+        while y <= y1 + 1e-9:
+            self.line((x0, y, h), (x1, y, h), c, only)
+            y += 0.02
+
     def rows(self):
         return [''.join('.' if c == 0 else SYM[c - 1] for c in row) for row in self.color]
 
@@ -215,11 +260,17 @@ class Art:
         open(path, 'w').write(json.dumps(self.file(back), indent=2, ensure_ascii=False) + '\n')
 
 
-def build(model, out_dir):
-    """Gera frente e costas de um modelo (função `model(back)`) e grava <nome>.json."""
-    front, back = model(False), model(True)
+def build(model, out_dir, with_back=True):
+    """Gera frente e costas de um modelo (função `model(back)`) e grava <nome>.json.
+
+    Móvel simétrico (`with_back=False`) sai só de frente: no jogo, gira em 2 posições.
+    """
+    front = model(False)
     front.outline()
-    back.outline()
+    back = None
+    if with_back:
+        back = model(True)
+        back.outline()
     front.save(os.path.join(out_dir, f'{front.name}.json'), back)
     print(f'{front.name}.json')
 

@@ -1,8 +1,10 @@
-import type { Stars } from '@inquilinos/shared';
+import { formatMoney } from '@inquilinos/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { startGame, type Game } from './game/controller';
 import { createPixiView } from './game/engines/pixi';
-import { Sheet } from './ui/Sheet';
+import { InventorySheet } from './ui/InventorySheet';
+import { ShopSheet } from './ui/ShopSheet';
+import { StarRating } from './ui/StarRating';
 
 export function App() {
   const [fps, setFps] = useState<number | null>(null);
@@ -39,8 +41,13 @@ export function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <span className="title">Protótipo · fase 1</span>
-        <span className="fps">{fps === null ? '…' : `${fps} fps`}</span>
+        {game ? <Money game={game} /> : <span className="money">…</span>}
+        <span className="topbar-end">
+          <a className="topbar-link" href="./editor.html">
+            Editor
+          </a>
+          <span className="fps">{fps === null ? '…' : `${fps} fps`}</span>
+        </span>
       </header>
 
       <div className="stage" ref={stageRef} />
@@ -52,20 +59,27 @@ export function App() {
       ) : (
         <footer className="bottombar">
           <p className="hint">Carregando…</p>
-          <div className="actions">
-            <a href="./editor.html">Editor de móveis</a>
-          </div>
         </footer>
       )}
     </div>
   );
 }
 
-/** Barra de baixo: normal (móveis guardados, editor) ou mexendo num móvel. */
+/** Dinheiro do jogador, no alto da tela. */
+function Money({ game }: { game: Game }) {
+  const { money } = useSyncExternalStore(game.subscribe, game.getState);
+  return (
+    <span className="money" aria-label="Seu dinheiro">
+      {formatMoney(money)}
+    </span>
+  );
+}
+
+/** Barra de baixo: normal (loja, inventário) ou mexendo num móvel. */
 function GameControls({ game }: { game: Game }) {
   const state = useSyncExternalStore(game.subscribe, game.getState);
-  const [storeOpen, setStoreOpen] = useState(false);
-  const { selected, stored, message } = state;
+  const [sheet, setSheet] = useState<'loja' | 'inventario' | null>(null);
+  const { selected, inventory, money, message } = state;
 
   return (
     <>
@@ -76,9 +90,10 @@ function GameControls({ game }: { game: Game }) {
       )}
 
       {selected ? (
-        <footer className="bottombar" aria-label={`Mexendo: ${selected.name}`}>
+        <footer className="bottombar" aria-label={`Mexendo: ${selected.type.name}`}>
           <p className="hint">
-            <StarRating stars={selected.stars} /> {selected.name}
+            <StarRating stars={selected.type.stars} /> {selected.type.name} ·{' '}
+            {selected.type.description}
           </p>
           <div className="actions">
             <button type="button" onClick={game.rotateSelected}>
@@ -96,54 +111,37 @@ function GameControls({ game }: { game: Game }) {
         <footer className="bottombar">
           <p className="hint">Toque para andar · segure um móvel para mexer</p>
           <div className="actions">
-            <button type="button" onClick={() => setStoreOpen(true)}>
-              Móveis ({stored.length})
+            <button type="button" onClick={() => setSheet('loja')}>
+              Loja
             </button>
-            <a href="./editor.html">Editor de móveis</a>
+            <button type="button" onClick={() => setSheet('inventario')}>
+              Inventário ({inventory.length})
+            </button>
           </div>
         </footer>
       )}
 
-      {storeOpen && (
-        <Sheet title="Móveis guardados" onClose={() => setStoreOpen(false)}>
-          {stored.length === 0 ? (
-            <p className="note">
-              Nenhum móvel guardado. Para guardar, toque e segure um móvel da sala e use
-              &quot;Guardar&quot;.
-            </p>
-          ) : (
-            <ul className="stored-list">
-              {stored.map((item) => (
-                <li key={item.id}>
-                  <span className="stored-name">
-                    {item.name}
-                    <StarRating stars={item.stars} />
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStoreOpen(false);
-                      game.placeStored(item.id);
-                    }}
-                  >
-                    Colocar
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Sheet>
+      {sheet === 'loja' && (
+        <ShopSheet
+          money={money}
+          inventory={inventory}
+          onBuy={game.buy}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet === 'inventario' && (
+        <InventorySheet
+          money={money}
+          inventory={inventory}
+          onSell={game.sell}
+          onOpenShop={() => setSheet('loja')}
+          onClose={() => setSheet(null)}
+          onPlace={(id) => {
+            setSheet(null);
+            game.placeStored(id);
+          }}
+        />
       )}
     </>
-  );
-}
-
-/** Estrelas de qualidade: as que tem acesas, as que faltam apagadas. */
-function StarRating({ stars }: { stars: Stars }) {
-  return (
-    <span className="stars" role="img" aria-label={`${stars} de 5 estrelas`}>
-      {'★'.repeat(stars)}
-      <span className="stars-off">{'★'.repeat(5 - stars)}</span>
-    </span>
   );
 }

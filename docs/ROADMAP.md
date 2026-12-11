@@ -22,7 +22,26 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Geladeira em 5 níveis (do frigobar velho à side by side).
 - [x] Móveis de costas: Girar com 4 posições (camas e geladeiras).
 - [x] Editor de móveis: frente e costas.
+- [x] Fogão em 5 níveis (do fogareiro no caixote ao fogão de indução), com frente e costas.
+- [x] Catálogo organizado: nome, descrição, categoria, status, local e fabricante.
+- [x] Loja (catálogo com foto e preço) e inventário; comprar e vender pela metade do preço; dinheiro de teste ($ 100.000, no navegador até a fase 3).
+- [x] Mesa e cadeira em 5 níveis, em conjuntos (a mesa gira em 2 posições).
+- [x] Guarda-roupa em 5 níveis (do TNT ao de madeira maciça), 2 tiles de largura.
+- [x] Sofá de 2 lugares em 5 níveis (do courino descascando ao couro caramelo).
+- [x] Pia da cozinha em 5 níveis (da cortina de pano ao quartzo), primeira da categoria Estrutura predial.
+- [x] Banheiro em 5 níveis: vaso sanitário, pia do banheiro e chuveiro (do fio exposto ao box com ducha de teto).
+- [x] Televisão em 5 níveis, com o móvel embaixo (da TV de tubo na tábua com tijolos à OLED no painel ripado).
+- [x] Cômoda em 5 níveis (do gaveteiro de plástico à de madeira maciça com espelho).
+- [x] Mesa de cabeceira em 5 níveis (do caixote de feira à de mármore com abajur de cristal), em conjunto com a cômoda.
+- [x] Máquina de lavar em 5 níveis (do tanquinho à torre de lavadora e secadora), no novo local Área de serviço.
+- [x] Micro-ondas em 5 níveis, com o móvel embaixo (do banquinho de plástico à torre quente).
+- [x] Estante em 5 níveis, 2 tiles de largura (da estante de aço enferrujada à biblioteca com portas de vidro).
+- [x] Tanque em 5 níveis, na Área de serviço com a máquina de lavar (do cimento rachado com balde à bancada de quartzo).
+- [x] Ar-condicionado em 5 níveis, sempre no chão (do ar de janela no caixote à torre preta com LED).
+- [x] Tapete em 5 níveis, 2×3 tiles, na nova camada do piso: o avatar anda por cima e os móveis ficam em cima (do retalho desbotado ao persa de seda).
+- [x] Ventilador em 5 níveis (do ventilador de mesa no banquinho ao sem pás, de anel).
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
+- [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
 ## Fase 2: gestão local
 
@@ -46,4 +65,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: fogão, mesa e cadeira...).
+Fase 1: próximo móvel em 5 níveis, com frente e costas (a escolher: abajur, cortina, quadro...).

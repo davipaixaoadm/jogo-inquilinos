@@ -1,6 +1,7 @@
 import {
   FURNITURE_TYPES,
   isDirection,
+  isFloorItem,
   occupiedTiles,
   type Direction,
   type PlacedFurniture,
@@ -34,21 +35,31 @@ export interface FurnitureMove {
 
 const tileKey = (tile: Tile) => `${tile.x},${tile.y}`;
 
-/** O móvel cabe ali: todo dentro da sala e sem encostar em outro (ele mesmo não conta). */
+/**
+ * O móvel cabe ali: todo dentro da sala e sem encostar em outro da mesma
+ * camada (ele mesmo não conta). Tapete fica embaixo de objeto, e objeto em
+ * cima de tapete; tapete em cima de tapete, não.
+ */
 export function canPlace(
   room: Room,
   placed: readonly PlacedFurniture[],
   candidate: PlacedFurniture,
 ): boolean {
+  const floor = isFloorItem(candidate);
   const taken = new Set(
     placed
-      .filter((other) => other.id !== candidate.id)
+      .filter((other) => other.id !== candidate.id && isFloorItem(other) === floor)
       .flatMap(occupiedTiles)
       .map(tileKey),
   );
   return occupiedTiles(candidate).every(
     (tile) => isInsideRoom(room, tile) && !taken.has(tileKey(tile)),
   );
+}
+
+/** Tiles onde o avatar não passa: os dos objetos (o tapete não bloqueia). */
+export function blockedTiles(placed: readonly PlacedFurniture[]): Tile[] {
+  return placed.filter((p) => !isFloorItem(p)).flatMap(occupiedTiles);
 }
 
 /** Põe na sala um móvel guardado, ou muda de lugar ou de direção um que já está nela. */

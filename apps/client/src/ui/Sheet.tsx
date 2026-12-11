@@ -3,10 +3,13 @@ import type { ReactNode } from 'react';
 /** Painel que sobe de baixo, com título e botão de fechar. Tocar fora fecha. */
 export function Sheet({
   title,
+  subtitle,
   onClose,
   children,
 }: {
   title: string;
+  /** Linha curta embaixo do título. */
+  subtitle?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -20,7 +23,10 @@ export function Sheet({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sheet-head">
-          <h2>{title}</h2>
+          <div>
+            <h2>{title}</h2>
+            {subtitle && <p className="sheet-subtitle">{subtitle}</p>}
+          </div>
           <button type="button" className="sheet-close" onClick={onClose}>
             Fechar
           </button>

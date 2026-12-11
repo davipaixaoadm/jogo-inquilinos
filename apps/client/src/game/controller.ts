@@ -1,21 +1,27 @@
 import {
+  blockedTiles,
+  buyFurniture,
   canPlace,
   createRoom,
   findFreeSpot,
   findPath,
+  formatMoney,
   FURNITURE_TYPES,
   furnitureType,
+  isFloorItem,
   isInsideRoom,
   nextDirections,
   occupiedTiles,
   putFurniture,
   sameTile,
+  sellFurniture,
   storeFurniture,
   type PlacedFurniture,
   type Room,
   type RoomLayout,
-  type Stars,
+  type FurnitureType,
   type Tile,
+  type Wallet,
 } from '@inquilinos/shared';
 import { furnitureArt } from '../furniture/art';
 import {
@@ -32,6 +38,7 @@ import { avatarBox, furnitureBox, furnitureRect, hitFurniture } from './furnitur
 import { listenGestures } from './gestures';
 import { tileToWorld, worldToTile, type Point } from './iso';
 import { loadLayout, saveLayout } from './layoutStorage';
+import { loadWallet, saveWallet } from './walletStorage';
 import { Walker } from './walker';
 import { AVATAR_ID, type CreateView, type FurnitureSprite, type SceneView } from './engines/types';
 
@@ -39,17 +46,23 @@ export interface GameStats {
   fps: number;
 }
 
-/** Móvel como a interface mostra. */
+/** Móvel como a interface mostra: o id dele na sala e o item do catálogo. */
 export interface FurnitureLabel {
   id: string;
-  name: string;
-  stars: Stars;
+  type: FurnitureType;
+}
+
+/** Móvel do inventário: na sala ou guardado, e quanto o jogador pagou. */
+export interface InventoryItem extends FurnitureLabel {
+  placed: boolean;
+  paid: number;
 }
 
 /** O que a interface (React) mostra. */
 export interface GameUiState {
-  /** Móveis guardados, para colocar na sala, na ordem do catálogo. */
-  stored: FurnitureLabel[];
+  money: number;
+  /** Móveis do jogador (na sala e guardados), na ordem do catálogo. */
+  inventory: InventoryItem[];
   /** Móvel selecionado para mexer. */
   selected: FurnitureLabel | null;
   /** Aviso curto; some sozinho. */
@@ -62,6 +75,10 @@ export interface Game {
   subscribe(listener: () => void): () => void;
   /** Põe na sala um móvel guardado, no lugar livre mais perto do meio, já selecionado. */
   placeStored(id: string): void;
+  /** Compra um item do catálogo; ele fica guardado. */
+  buy(typeId: string): void;
+  /** Vende um móvel do jogador (na sala ou guardado) pela metade do que pagou. */
+  sell(id: string): void;
   rotateSelected(): void;
   storeSelected(): void;
   deselect(): void;
@@ -118,9 +135,11 @@ export async function startGame(
 ): Promise<Game> {
   const room = createRoom(KITNET_WIDTH, KITNET_DEPTH);
   let layout = loadLayout(room);
+  let wallet: Wallet = loadWallet(layout);
+  saveWallet(wallet);
   let blocked = new Set<string>();
   const updateBlocked = () => {
-    blocked = new Set(layout.placed.flatMap(occupiedTiles).map(tileKey));
+    blocked = new Set(blockedTiles(layout.placed).map(tileKey));
   };
   updateBlocked();
   const isWalkable = (tile: Tile) => isInsideRoom(room, tile) && !blocked.has(tileKey(tile));
@@ -134,17 +153,26 @@ export async function startGame(
   let messageTimer: ReturnType<typeof setTimeout> | null = null;
   const listeners = new Set<() => void>();
   const catalogOrder = Object.keys(FURNITURE_TYPES);
-  const label = (id: string, typeId: string): FurnitureLabel => {
-    const { name, stars } = furnitureType(typeId);
-    return { id, name, stars };
-  };
-  const buildUiState = (): GameUiState => ({
-    stored: [...layout.stored]
-      .sort((a, b) => catalogOrder.indexOf(a.type) - catalogOrder.indexOf(b.type))
-      .map((s) => label(s.id, s.type)),
-    selected: selection ? label(selection.id, selection.preview.type) : null,
-    message,
+  const label = (id: string, typeId: string): FurnitureLabel => ({
+    id,
+    type: furnitureType(typeId),
   });
+  const placedIds = () => new Set(layout.placed.map((p) => p.id));
+  const buildUiState = (): GameUiState => {
+    const inRoom = placedIds();
+    return {
+      money: wallet.money,
+      inventory: [...layout.placed, ...layout.stored]
+        .sort((a, b) => catalogOrder.indexOf(a.type) - catalogOrder.indexOf(b.type))
+        .map((item) => ({
+          ...label(item.id, item.type),
+          placed: inRoom.has(item.id),
+          paid: wallet.paid[item.id] ?? 0,
+        })),
+      selected: selection ? label(selection.id, selection.preview.type) : null,
+      message,
+    };
+  };
   let uiState = buildUiState();
   const emit = () => {
     uiState = buildUiState();
@@ -166,10 +194,12 @@ export async function startGame(
   let depthIds: string[] = [];
   let furnitureBoxes: ReturnType<typeof furnitureBox>[] = [];
   let lastOrder: string[] = [];
+  /** Tapetes: sempre atrás de tudo (não entram na ordem com os objetos). */
+  let floorIds: string[] = [];
   /** Reordena móveis e avatar (só manda para o motor se mudar). */
   const updateDepth = (force = false) => {
     const boxes = [...furnitureBoxes, avatarBox(walker.position)];
-    const order = depthOrder(boxes).map((i) => depthIds[i]!);
+    const order = [...floorIds, ...depthOrder(boxes).map((i) => depthIds[i]!)];
     if (!force && order.join(',') === lastOrder.join(',')) return;
     lastOrder = order;
     view?.setDepthOrder(order);
@@ -187,17 +217,21 @@ export async function startGame(
         rect: furnitureRect(placed, art),
         alpha: dragging ? DRAG_ALPHA : 1,
         tint: dragging && !selection?.valid ? INVALID_TINT : undefined,
+        floor: isFloorItem(placed),
       };
     });
-    furnitureBoxes = shown.map(furnitureBox);
-    depthIds = [...shown.map((p) => p.id), AVATAR_ID];
+    const objects = shown.filter((p) => !isFloorItem(p));
+    floorIds = shown.filter(isFloorItem).map((p) => p.id);
+    furnitureBoxes = objects.map(furnitureBox);
+    depthIds = [...objects.map((p) => p.id), AVATAR_ID];
     view?.setFurniture(sprites);
     updateDepth(true);
     if (!selection) {
       view?.setHighlight([], 'selected');
     } else {
       const kind = selection.grab === null ? 'selected' : selection.valid ? 'valid' : 'invalid';
-      view?.setHighlight(occupiedTiles(selection.preview), kind);
+      const { preview } = selection;
+      view?.setHighlight(occupiedTiles(preview), kind, isFloorItem(preview));
     }
   };
 
@@ -216,8 +250,10 @@ export async function startGame(
     return [{ x: Math.round(x), y: Math.round(y) }, walker.pathStart];
   };
   const isFreeOfAvatar = (tile: Tile) => !avatarTiles().some((t) => sameTile(t, tile));
+  /** Tapete pode ficar embaixo do avatar. */
   const fits = (candidate: PlacedFurniture) =>
-    canPlace(room, layout.placed, candidate) && occupiedTiles(candidate).every(isFreeOfAvatar);
+    canPlace(room, layout.placed, candidate) &&
+    (isFloorItem(candidate) || occupiedTiles(candidate).every(isFreeOfAvatar));
 
   /** Grava a mudança e refaz o caminho do avatar se um móvel entrou na frente. */
   const commit = (next: RoomLayout) => {
@@ -229,6 +265,10 @@ export async function startGame(
       walker.follow(path ?? []);
       if (!path) marker = null;
     }
+  };
+  const commitWallet = (next: Wallet) => {
+    wallet = next;
+    saveWallet(wallet);
   };
   const placedNow = (id: string) => layout.placed.find((p) => p.id === id) ?? null;
 
@@ -292,7 +332,10 @@ export async function startGame(
 
   const stopGestures = listenGestures(host, {
     onTap: (point) => {
-      const id = hit(point);
+      // Tocar no tapete é tocar no piso (anda); só o toque longo pega o tapete.
+      const touched = hit(point);
+      const isRug = touched !== null && floorIds.includes(touched);
+      const id = isRug && touched !== selection?.id ? null : touched;
       if (selection) {
         // Com um móvel selecionado, tocar fora dele termina; em outro, troca.
         if (id && id !== selection.id) select(id);
@@ -392,12 +435,13 @@ export async function startGame(
       if (!item) return;
       const center = { x: Math.floor(room.width / 2), y: Math.floor(room.depth / 2) };
       for (const direction of [0, 1] as const) {
+        const floor = isFloorItem({ ...item, x: 0, y: 0, direction });
         const spot = findFreeSpot(
           room,
           layout.placed,
           { ...item, direction },
           center,
-          isFreeOfAvatar,
+          floor ? undefined : isFreeOfAvatar,
         );
         const next = spot && putFurniture(room, layout, { id, ...spot, direction });
         if (next) {
@@ -408,6 +452,31 @@ export async function startGame(
         }
       }
       showMessage('Não tem espaço livre na sala.');
+    },
+    buy: (typeId) => {
+      const result = buyFurniture(layout, wallet, typeId);
+      if (!result) {
+        showMessage('Dinheiro não dá para este item.');
+        return;
+      }
+      commit(result.layout);
+      commitWallet(result.wallet);
+      const { name, stars, price } = furnitureType(typeId);
+      showMessage(
+        `Comprou ${name} ${'★'.repeat(stars)} por ${formatMoney(price)}. Está no inventário.`,
+      );
+    },
+    sell: (id) => {
+      const item = [...layout.placed, ...layout.stored].find((f) => f.id === id);
+      if (!item || (selection?.id === id && selection.grab)) return;
+      const result = sellFurniture(layout, wallet, id);
+      if (!result) return;
+      if (selection?.id === id) selection = null;
+      commit(result.layout);
+      commitWallet(result.wallet);
+      render();
+      const { name, stars } = furnitureType(item.type);
+      showMessage(`Vendeu ${name} ${'★'.repeat(stars)} por ${formatMoney(result.value)}.`);
     },
     rotateSelected: () => {
       if (!selection || selection.grab) return;

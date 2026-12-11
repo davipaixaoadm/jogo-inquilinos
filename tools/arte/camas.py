@@ -1,5 +1,5 @@
 """
-Camas de solteiro de 1 a 5 estrelas (itens cama-1 a cama-5 do catálogo).
+Camas de solteiro de 1 a 5 estrelas (itens cama-f1-1 a cama-f1-5 do catálogo, fabricante 1).
 Rode da raiz do repositório: python3 tools/arte/camas.py
 """
 import os
@@ -31,7 +31,7 @@ def legs(a, h, top, left, right, s=0.09, m=0.05, y0=0.05, y1=1.95):
 def estrela1(back=False):
     """Colchão velho direto no chão, manchado e remendado, travesseiro murcho,
     coberta fina embolada no pé."""
-    a = Art('cama-1', 1, 2, 12, back=back)
+    a = Art('cama-f1-1', 1, 2, 12, back=back)
     m = a.box(0.08, 0.92, 0.08, 1.92, 0, 4, 4, 3, 2)
     a.box(0.55, 0.80, 1.05, 1.25, 4, 4.01, 5, 5, 5, outline=False)  # remendo
     a.spot((0.35, 0.95, 4), 2.6, 1.4, 10, m)
@@ -45,7 +45,7 @@ def estrela1(back=False):
 
 def estrela2(back=False):
     """Estrado baixo de madeira simples, colchão fino, lençol branco, coberta verde."""
-    a = Art('cama-2', 1, 2, 16, back=back)
+    a = Art('cama-f1-2', 1, 2, 16, back=back)
     legs(a, 3, 9, 8, 7)
     a.box(0.05, 0.95, 0.05, 1.95, 3, 6, 10, 9, 8)
     a.box(0.08, 0.92, 0.08, 1.92, 6, 9, 6, 5, 4)
@@ -57,7 +57,7 @@ def estrela2(back=False):
 
 def estrela3(back=False):
     """Cama de solteiro padrão: cabeceira de madeira, coberta azul com lençol dobrado."""
-    a = Art('cama-3', 1, 2, 24, back=back)
+    a = Art('cama-f1-3', 1, 2, 24, back=back)
     hb = a.box(0.06, 0.94, 0.00, 0.12, 0, 20, 10, 9, 8)
     for h in (7, 13.5):
         a.line((0.06, 0, h), (0.94, 0, h), 8, hb)  # tábuas (costas)
@@ -72,7 +72,7 @@ def estrela3(back=False):
 def estrela4(back=False):
     """Confortável: cama box (base estofada até o chão), cabeceira estofada com
     botões, colchão alto, edredom fofo, travesseiro grande, almofada e manta."""
-    a = Art('cama-4', 1, 2, 28, back=back)
+    a = Art('cama-f1-4', 1, 2, 28, back=back)
     # A cabeceira vem primeiro: está atrás de tudo.
     hb = a.box(0.04, 0.96, 0.00, 0.14, 0, 25, 5, 4, 3)
     for h in (11, 16, 21):
@@ -103,7 +103,7 @@ def estrela5(back=False):
     """Muito confortável: cama box alta com base de couro, cabeceira alta
     estofada em caramelo com botões e acabamento de madeira escura, edredom
     vinho com debrum branco, travesseiro grande, almofadas e peseira."""
-    a = Art('cama-5', 1, 2, 32, back=back)
+    a = Art('cama-f1-5', 1, 2, 32, back=back)
     # A cabeceira vem primeiro: está atrás de tudo.
     hb = a.box(0.02, 0.98, 0.00, 0.16, 0, 28.5, 11, 10, 9)
     for h in (11, 16, 21, 26):

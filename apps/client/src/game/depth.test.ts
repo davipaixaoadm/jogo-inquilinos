@@ -5,7 +5,7 @@ import { avatarBox, furnitureBox } from './furniture';
 
 const bed = (x: number, y: number, direction: 0 | 1 = 0): PlacedFurniture => ({
   id: 'cama-1',
-  type: 'cama-3',
+  type: 'cama-f1-3',
   x,
   y,
   direction,

@@ -3,7 +3,7 @@ import { backSpriteFromFile, spriteFromFile, type Sprite } from '../art/sprite';
 
 /**
  * Arte dos móveis: um arquivo (formato do editor) por item do catálogo, com o
- * mesmo id (`cama-3.json` é a arte de `cama-3`). Entra no build do jogo.
+ * mesmo id (`cama-f1-3.json` é a arte de `cama-f1-3`). Entra no build do jogo.
  * O arquivo tem o desenho de frente e, se o móvel gira nas 4 direções, o de
  * costas. A arte é gerada por código em `tools/arte`.
  */
