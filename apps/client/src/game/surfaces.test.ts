@@ -9,7 +9,14 @@ import {
   WALL_ART_HEIGHT,
   type SurfaceArt,
 } from '../surfaces/art';
-import { floorSurface, roomSurfaces, tileHash, variantIndex, wallSurface } from './surfaces';
+import {
+  floorSurface,
+  roomSurfaces,
+  tileHash,
+  variantIndex,
+  wallSegmentAt,
+  wallSurface,
+} from './surfaces';
 
 const room = createRoom(6, 8);
 
@@ -103,6 +110,25 @@ describe('paredes montadas', () => {
   });
 });
 
+describe('toque na parede', () => {
+  it('acha o trecho de cada lado pelo ponto, e nada fora da parede', () => {
+    // Pé da parede da direita no meio do trecho i, em px de mundo: o trecho vai
+    // de x = 32i a 32(i + 1), e o pé desce 16 px por trecho a partir do canto.
+    const foot = (i: number) => ({ x: (i + 0.5) * 32, y: (i + 0.5 - 1) * 16 });
+    expect(wallSegmentAt(room, { x: foot(2).x, y: foot(2).y - 10 })).toEqual({ side: 0, index: 2 });
+    expect(wallSegmentAt(room, { x: foot(2).x, y: foot(2).y - 70 })).toEqual({ side: 0, index: 2 });
+    // A da esquerda é o espelho.
+    expect(wallSegmentAt(room, { x: -foot(7).x, y: foot(7).y - 30 })).toEqual({
+      side: 1,
+      index: 7,
+    });
+    // Acima do topo (72 px de mundo), embaixo do pé (no piso) e depois do fim da parede.
+    expect(wallSegmentAt(room, { x: foot(2).x, y: foot(2).y - 80 })).toBeNull();
+    expect(wallSegmentAt(room, { x: foot(2).x, y: foot(2).y + 20 })).toBeNull();
+    expect(wallSegmentAt(room, { x: foot(6).x, y: foot(6).y - 10 })).toBeNull();
+  });
+});
+
 describe('texturas', () => {
   it('o piso de cimento e a parede de reboco existem e são cheios', () => {
     expect(surfaceNames()).toEqual(expect.arrayContaining([DEFAULT_FLOOR, DEFAULT_WALL]));
@@ -113,10 +139,12 @@ describe('texturas', () => {
     }
   });
 
-  it('cada piso da reforma tem a textura dele', () => {
-    const floors = Object.values(FINISH_TYPES).filter((t) => t.kind === 'piso');
-    expect(floors).toHaveLength(10);
-    for (const { id } of floors) expect(surfaceArt(id).kind).toBe('floor');
+  it('cada piso e cada parede da reforma tem a textura dele', () => {
+    const types = Object.values(FINISH_TYPES);
+    expect(types).toHaveLength(20);
+    for (const { id, kind } of types) {
+      expect(surfaceArt(id).kind).toBe(kind === 'piso' ? 'floor' : 'wall');
+    }
   });
 
   it('recusa arquivo com tamanho errado ou pixel vazio', () => {

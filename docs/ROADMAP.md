@@ -54,7 +54,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Relógio de parede em 5 níveis (do de plástico de brinde ao de pêndulo antigo).
 - [x] Piso de cimento queimado e parede de reboco com tijolos à mostra como padrão, desenhados de texturas (sem o piso quadriculado).
 - [x] Reforma: modo sem os móveis, pisos comum e de banheiro em 5 níveis, preço por m², paga ao concluir.
-- [ ] Reforma: paredes comum e de banheiro em 5 níveis.
+- [x] Reforma: paredes comum e de banheiro em 5 níveis, preço por metro de parede.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
@@ -80,4 +80,4 @@ Princípio: cada fase termina com algo jogável no celular.
 
 ## Próximo passo
 
-Fase 1: as paredes comum e de banheiro na reforma.
+Fase 1: próximos móveis, um por vez (a escolher).

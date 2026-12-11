@@ -1,4 +1,4 @@
-import type { Room, Tile } from '@inquilinos/shared';
+import { isWallSegment, type Room, type Tile, type WallSegment } from '@inquilinos/shared';
 import type { Bitmap } from '../art/sprite';
 import { ART_TILE_HEIGHT, ART_TILE_WIDTH } from '../art/sprite';
 import { WALL_ART_HEIGHT, WALL_SEGMENT, type SurfaceArt } from '../surfaces/art';
@@ -103,6 +103,22 @@ export function wallSurface(room: Room, side: 0 | 1, wall: SurfaceChoice['wall']
     }
   }
   return { id: `parede-${side}`, bitmap: image, origin: toWorld(origin), shade: side === 1 };
+}
+
+/** Folga embaixo da parede (px da arte) para o toque no pé dela ainda contar. */
+const WALL_HIT_MARGIN = 2;
+
+/** Trecho de parede no ponto (px de mundo), ou null se o ponto não está numa parede. */
+export function wallSegmentAt(room: Room, world: Point): WallSegment | null {
+  const ax = world.x / ART_SCALE;
+  const ay = world.y / ART_SCALE;
+  // À direita do canto do fundo é a parede da direita; à esquerda, a outra.
+  const side = ax >= 0 ? 0 : 1;
+  const along = side === 0 ? ax : -ax;
+  const h = (along / WALL_SEGMENT - 1) * HALF_H - ay;
+  if (h < -WALL_HIT_MARGIN || h >= WALL_ART_HEIGHT) return null;
+  const segment: WallSegment = { side, index: Math.floor(along / WALL_SEGMENT) };
+  return isWallSegment(room, segment) ? segment : null;
 }
 
 /** As duas paredes e o piso, na ordem de desenho. */

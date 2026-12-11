@@ -1,7 +1,7 @@
 import { NO_FINISHES, sanitizeFinishes, type Room, type RoomFinishes } from '@inquilinos/shared';
 
 /**
- * Pisos da kitnet (a reforma concluída) salvos no navegador, à parte dos
+ * Pisos e paredes da kitnet (a reforma concluída) salvos no navegador, à parte dos
  * móveis. Provisório: na fase 3 vai para o servidor junto com o layout.
  */
 const STORAGE_KEY = 'inquilinos:kitnet:acabamentos';
