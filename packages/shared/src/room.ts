@@ -177,34 +177,38 @@ export function wallEdges(room: Room): Edge[] {
 }
 
 /**
- * A kitnet (ver docs/GDD.md): 8 × 7 tiles. Quarto e banheiro abrem para a
- * sala, a área de serviço abre para a cozinha, e a cozinha é aberta para a
- * sala. A entrada é na parede da esquerda, para a sala. Em cima, a parede da
- * direita; à esquerda, a outra.
+ * A kitnet (ver docs/GDD.md): 10 × 8 tiles. Quarto e banheiro abrem para um
+ * corredorzinho da sala, a área de serviço abre para a cozinha, e a cozinha é
+ * aberta para a sala na frente. A entrada é na parede da esquerda, para a
+ * sala. Os vãos ficam nas pontas das paredes, para sobrar trecho inteiro para
+ * os móveis. Em cima, a parede da direita; à esquerda, a outra.
  *
- *     Q Q Q B B A A A
- *     Q Q Q B B A A A
- *     Q Q Q S S C C C
- *     S S S S S C C C
- *     S S S S S C C C
- *     S S S S S S S S
- *     S S S S S S S S
+ *     Q Q Q Q B B A A A A
+ *     Q Q Q Q B B A A A A
+ *     Q Q Q Q B B C C C C
+ *     Q Q Q Q S S C C C C
+ *     S S S S S S C C C C
+ *     S S S S S S S S S S
+ *     S S S S S S S S S S
+ *     S S S S S S S S S S
  */
 export const KITNET: Room = createPlan({
-  rows: ['QQQBBAAA', 'QQQBBAAA', 'QQQSSCCC', 'SSSSSCCC', 'SSSSSCCC', 'SSSSSSSS', 'SSSSSSSS'],
+  rows: [
+    'QQQQBBAAAA',
+    'QQQQBBAAAA',
+    'QQQQBBCCCC',
+    'QQQQSSCCCC',
+    'SSSSSSCCCC',
+    'SSSSSSSSSS',
+    'SSSSSSSSSS',
+    'SSSSSSSSSS',
+  ],
   legend: { Q: 'quarto', B: 'banheiro', A: 'servico', C: 'cozinha', S: 'sala' },
   openings: [
-    { x: 1, y: 3, direction: 0 }, // quarto → sala
-    { x: 4, y: 2, direction: 0 }, // banheiro → sala
-    { x: 6, y: 2, direction: 0 }, // área → cozinha
-    { x: 0, y: 4, direction: 1 }, // entrada → sala
+    { x: 4, y: 3, direction: 1 }, // quarto → corredor
+    { x: 5, y: 3, direction: 0 }, // banheiro → corredor
+    { x: 9, y: 2, direction: 0 }, // área → cozinha
+    { x: 0, y: 5, direction: 1 }, // entrada → sala
   ],
-  open: [
-    { x: 5, y: 2, direction: 1 },
-    { x: 5, y: 3, direction: 1 },
-    { x: 5, y: 4, direction: 1 },
-    { x: 5, y: 5, direction: 0 },
-    { x: 6, y: 5, direction: 0 },
-    { x: 7, y: 5, direction: 0 },
-  ],
+  open: [6, 7, 8, 9].map((x) => ({ x, y: 5, direction: 0 as const })),
 });

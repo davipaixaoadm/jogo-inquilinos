@@ -36,10 +36,10 @@ export function migrateLayout(data: unknown): unknown {
   return { ...data, placed: list(data.placed), stored: list(data.stored) };
 }
 
-/** Primeira vez: só a cama de 3 estrelas na sala. O resto se compra na loja. */
+/** Primeira vez: só a cama de 3 estrelas, no quarto. O resto se compra na loja. */
 export function defaultLayout(): RoomLayout {
   return {
-    placed: [{ id: 'movel-1', type: 'cama-f1-3', x: 4, y: 0, direction: 0 }],
+    placed: [{ id: 'movel-1', type: 'cama-f1-3', x: 1, y: 0, direction: 0 }],
     stored: [],
   };
 }

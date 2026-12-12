@@ -88,9 +88,9 @@ describe('findPath', () => {
     const inside = (t: { x: number; y: number }) => isInsideRoom(KITNET, t);
     const step = (a: { x: number; y: number }, b: { x: number; y: number }) =>
       canStep(KITNET, a, b);
-    // Do quarto até o banheiro: sai pela porta do quarto (1,2)→(1,3) e entra pela do banheiro (4,2)→(4,1).
-    const path = findPath({ x: 0, y: 0 }, { x: 3, y: 0 }, inside, step)!;
-    expect(path.at(-1)).toEqual({ x: 3, y: 0 });
+    // Do quarto até o banheiro: sai pela porta do quarto (3,3)→(4,3) e entra pela do banheiro (5,3)→(5,2).
+    const path = findPath({ x: 0, y: 0 }, { x: 5, y: 0 }, inside, step)!;
+    expect(path.at(-1)).toEqual({ x: 5, y: 0 });
     const route = [{ x: 0, y: 0 }, ...path];
     for (let i = 1; i < route.length; i++) {
       const [a, b] = [route[i - 1]!, route[i]!];
@@ -102,9 +102,9 @@ describe('findPath', () => {
         expect(step(a, { x: a.x, y: b.y }) && step({ x: a.x, y: b.y }, b)).toBe(true);
       }
     }
-    expect(route).toContainEqual({ x: 1, y: 3 });
-    expect(route).toContainEqual({ x: 4, y: 1 });
+    expect(route).toContainEqual({ x: 4, y: 3 });
+    expect(route).toContainEqual({ x: 5, y: 2 });
     // Sem o vão, não chega.
-    expect(findPath({ x: 0, y: 0 }, { x: 3, y: 0 }, inside, () => false)).toBeNull();
+    expect(findPath({ x: 0, y: 0 }, { x: 5, y: 0 }, inside, () => false)).toBeNull();
   });
 });

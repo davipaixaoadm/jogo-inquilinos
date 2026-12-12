@@ -33,26 +33,28 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 
 ## Kitnet (primeiro imóvel)
 
-- Planta fixa de 8×7 tiles, 56 m² (decidido na fase 1, com os cômodos; antes era uma sala só de 6×8). O jogador mobília e reforma, mas não muda as paredes. Cômodos: quarto 9 m², banheiro 4 m², área de serviço 6 m², cozinha 9 m² e sala 28 m². A linha de cima é a da parede do fundo da direita (y = 0) e a coluna da esquerda é a da parede do fundo da esquerda (x = 0):
+- Planta fixa de 10×8 tiles, 80 m² (decidido na fase 1, com os cômodos; antes era uma sala só de 6×8). O jogador mobília e reforma, mas não muda as paredes. Cômodos: quarto 16 m², banheiro 6 m², área de serviço 8 m², cozinha 12 m² e sala 38 m² (com o corredorzinho do quarto e do banheiro). A linha de cima é a da parede do fundo da direita (y = 0) e a coluna da esquerda é a da parede do fundo da esquerda (x = 0):
 
   ```
-  Q Q Q B B A A A
-  Q Q Q B B A A A
-  Q Q Q S S C C C
-  S S S S S C C C
-  S S S S S C C C
-  S S S S S S S S
-  S S S S S S S S
+  Q Q Q Q B B A A A A
+  Q Q Q Q B B A A A A
+  Q Q Q Q B B C C C C
+  Q Q Q Q S S C C C C
+  S S S S S S C C C C
+  S S S S S S S S S S
+  S S S S S S S S S S
+  S S S S S S S S S S
   ```
 
   Q quarto, B banheiro, A área de serviço, C cozinha, S sala.
 
-- Ligações: quarto e banheiro abrem para a sala por um vão de porta; a área de serviço abre para a cozinha; a cozinha é americana, aberta para a sala (sem parede). O avatar só passa de um cômodo para o outro pelos vãos ou pela cozinha aberta.
+- Ligações: quarto e banheiro abrem por um vão de porta para um corredorzinho da sala (os tiles 4,3 e 5,3); a área de serviço abre para a cozinha; a cozinha é americana, aberta para a sala na frente (sem parede), com parede do lado do corredor. O avatar só passa de um cômodo para o outro pelos vãos ou pela frente da cozinha.
+- Tamanho (decidido depois de testar com todos os móveis ★★★★★): a primeira planta, de 8×7, recebia um de cada móvel, mas apertado. O quarto ficava sem chão livre, e a cozinha e a sala ficavam sem parede inteira, porque os vãos cortavam os trechos no meio. Na de 10×8, os vãos ficam nas pontas das paredes, e cada cômodo sobra com chão livre: quarto 8 de 16, banheiro 3 de 6, área 6 de 8, cozinha 6 de 12, sala 28 de 38. A cozinha ganhou a parede do lado do corredor, para a pia e o fogão.
 - Paredes de dentro (decidido com os cômodos): a casa inteira fica na tela. As paredes de dentro são altas como as de fora e abaixam sozinhas (viram um rodapé) quando tampam o cômodo onde o avatar está. Mexendo num móvel e na reforma do piso, todas ficam baixas; com um quadro selecionado, as que tampam o cômodo dele. Um botão em cima do jogo, "Baixar paredes", deixa todas baixas até tocar de novo ("Subir paredes"). Na reforma da parede, tocar no chão de um cômodo baixa as paredes na frente dele, para pintar as de trás.
 - Da parede de dentro só aparece o lado virado para a câmera: é ele que leva quadro e acabamento. Quadro em parede baixa some até ela subir. Móvel do chão não fica em cima de parede nem atravessa vão.
 - Espessura das paredes (decidido depois das janelas): só no desenho. A parede continua na linha entre os tiles, então móveis, quadros, portas, janelas e o caminho do avatar não mudam; a grossura cresce para trás. As de fora têm 1/4 de tile (uns 25 cm), para fora da casa; as de dentro, 1/8 (uns 12 cm), para o cômodo de trás. Aparecem o topo (liso, no reboco claro, em qualquer acabamento), as pontas que ficam soltas e o batente dos vãos; na entrada, também a soleira. A parede baixa tem o topo dela, mais baixo.
 - Portas e janelas (decidido com os cômodos): móveis da loja, em 5 níveis, que vão para o inventário e se põem na parede como o quadro. A porta só cabe num vão da planta (sem porta, o vão fica aberto); a janela só nas paredes de fora.
-- Entrada (decidido com as portas): a kitnet tem um vão na parede de fora da esquerda, que dá na sala (tile 0,4). Ele é um vão como os outros, então leva porta. Pela abertura aparece o corredor escuro. O avatar chega por ela: começa no vão, com a porta aberta, e dá um passo para dentro.
+- Entrada (decidido com as portas): a kitnet tem um vão na parede de fora da esquerda, que dá na sala (tile 0,5). Ele é um vão como os outros, então leva porta. Pela abertura aparece o corredor escuro. O avatar chega por ela: começa no vão, com a porta aberta, e dá um passo para dentro.
 - Portas (decidido com as portas): uma por vão. Abrem sozinhas quando o avatar vai passar pelo vão e fecham depois que ele se afasta (a folha gira para o lado da câmera). Tocar na porta é tocar no piso (o avatar anda e atravessa); o toque longo pega a porta. Arrastar leva a porta para o vão livre mais perto; Girar só avisa que ela fica no vão. Guardada e colocada de novo, vai para um vão livre; se todos têm porta, avisa. Na parede baixa a porta some, como o quadro. A porta só muda o desenho: aberta ou fechada, o avatar passa igual.
 - Janelas (decidido com as janelas): vão nas duas paredes de fora do fundo, em trecho sem vão (não na entrada), e dividem a parede com o quadro e o relógio: um item por trecho. A ★ e a ★★ ocupam 1 trecho; da ★★★ à ★★★★★, 2. Arrastar leva para a parede de fora mais perto; Girar leva para a outra parede de fora (no canto, a do lado; senão, o espelho do outro lado da casa), e se lá não cabe avisa. Guardada e colocada de novo, vai para uma parede de fora livre; se não tem, avisa. Pelo vidro aparece a rua (céu, nuvens, prédios ao longe e uma árvore), sempre o mesmo desenho. Por enquanto é só decoração: não muda luz nem ventilação. Na kitnet, a cozinha não encosta nas paredes de fora do fundo, então não leva janela.
 

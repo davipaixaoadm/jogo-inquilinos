@@ -116,19 +116,19 @@ describe('reforma da parede', () => {
     const one = kitnet([[5, 0, 0]], 'parede-f1-4');
     expect(wallAt(one, { x: 5, y: 0, direction: 0 })).toBe('parede-f1-4');
     expect(wallAt(one, { x: 0, y: 5, direction: 1 })).toBeNull();
-    // A parede do quarto, vista da sala (3,2), e o trecho com o vão da porta do banheiro.
+    // A parede do quarto, vista da sala (2,4), e o trecho com o vão da porta do banheiro.
     const inside = kitnet(
       [
-        [3, 2, 1],
-        [4, 2, 0],
+        [2, 4, 0],
+        [5, 3, 0],
       ],
       'parede-banheiro-f1-2',
       one,
     );
     expect(inside.walls).toEqual({
       '5,0,0': 'parede-f1-4',
-      '3,2,1': 'parede-banheiro-f1-2',
-      '4,2,0': 'parede-banheiro-f1-2',
+      '2,4,0': 'parede-banheiro-f1-2',
+      '5,3,0': 'parede-banheiro-f1-2',
     });
     expect(setWall(KITNET, inside, { x: 5, y: 0, direction: 0 }, 'parede-f1-4')).toBe(inside);
     expect(wallAt(kitnet([[5, 0, 0]], null, inside), { x: 5, y: 0, direction: 0 })).toBeNull();
@@ -137,9 +137,9 @@ describe('reforma da parede', () => {
   it('não põe onde não tem parede, nem piso na parede (nem parede no chão)', () => {
     const wall = (x: number, y: number, direction: 0 | 1, id = 'parede-f1-1') =>
       setWall(KITNET, NO_FINISHES, { x, y, direction }, id);
-    expect(wall(8, 0, 0)).toBeNull(); // fora da sala
+    expect(wall(10, 0, 0)).toBeNull(); // fora da sala
     expect(wall(1, 1, 0)).toBeNull(); // dentro do quarto
-    expect(wall(5, 3, 1)).toBeNull(); // cozinha aberta para a sala
+    expect(wall(7, 5, 0)).toBeNull(); // cozinha aberta para a sala
     expect(wall(0, 6, 1)).not.toBeNull();
     expect(wall(0, 0, 0, 'piso-f1-1')).toBeNull();
     expect(setFloor(KITNET, NO_FINISHES, { x: 0, y: 0 }, 'parede-f1-1')).toBeNull();
@@ -161,7 +161,7 @@ describe('reforma da parede', () => {
   it('o salvo só guarda parede de verdade num trecho que existe, e lê o jeito antigo', () => {
     const saved = sanitizeFinishes(KITNET, {
       walls: {
-        '3,2,1': 'parede-f1-3',
+        '2,4,0': 'parede-f1-3',
         '1,1,0': 'parede-f1-3',
         '0,2,1': 'piso-f1-1',
         '0:2': 'parede-f1-1',
@@ -171,7 +171,7 @@ describe('reforma da parede', () => {
     });
     expect(saved).toEqual({
       floors: {},
-      walls: { '3,2,1': 'parede-f1-3', '2,0,0': 'parede-f1-1', '0,6,1': 'parede-f1-2' },
+      walls: { '2,4,0': 'parede-f1-3', '2,0,0': 'parede-f1-1', '0,6,1': 'parede-f1-2' },
     });
   });
 });

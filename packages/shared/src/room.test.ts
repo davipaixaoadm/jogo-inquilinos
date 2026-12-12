@@ -101,35 +101,37 @@ describe('planta com cômodos', () => {
 });
 
 describe('a kitnet', () => {
-  it('tem 56 m² em 5 cômodos', () => {
+  it('tem 80 m² em 5 cômodos', () => {
     const count = (area: AreaKind) => KITNET.areas.filter((a) => a === area).length;
-    expect(KITNET.width * KITNET.depth).toBe(56);
+    expect(KITNET.width * KITNET.depth).toBe(80);
     expect([
       count('quarto'),
       count('banheiro'),
       count('servico'),
       count('cozinha'),
       count('sala'),
-    ]).toEqual([9, 4, 6, 9, 28]);
+    ]).toEqual([16, 6, 8, 12, 38]);
   });
 
-  it('dá para chegar em todos os cômodos pela sala, e a cozinha é aberta', () => {
-    expect(canStep(KITNET, { x: 1, y: 3 }, { x: 1, y: 2 })).toBe(true); // porta do quarto
-    expect(canStep(KITNET, { x: 4, y: 2 }, { x: 4, y: 1 })).toBe(true); // porta do banheiro
-    expect(canStep(KITNET, { x: 6, y: 2 }, { x: 6, y: 1 })).toBe(true); // porta da área
-    expect(canStep(KITNET, { x: 4, y: 3 }, { x: 5, y: 3 })).toBe(true); // sala → cozinha
-    expect(canStep(KITNET, { x: 6, y: 5 }, { x: 6, y: 4 })).toBe(true);
-    expect(canStep(KITNET, { x: 3, y: 2 }, { x: 3, y: 1 })).toBe(false); // parede do banheiro
-    expect(areaAt(KITNET, { x: 4, y: 2 })).toBe('sala');
+  it('dá para chegar em todos os cômodos pela sala, e a cozinha é aberta na frente', () => {
+    expect(canStep(KITNET, { x: 4, y: 3 }, { x: 3, y: 3 })).toBe(true); // porta do quarto
+    expect(canStep(KITNET, { x: 5, y: 3 }, { x: 5, y: 2 })).toBe(true); // porta do banheiro
+    expect(canStep(KITNET, { x: 9, y: 2 }, { x: 9, y: 1 })).toBe(true); // porta da área
+    expect(canStep(KITNET, { x: 6, y: 5 }, { x: 6, y: 4 })).toBe(true); // sala → cozinha
+    expect(canStep(KITNET, { x: 9, y: 5 }, { x: 9, y: 4 })).toBe(true);
+    expect(canStep(KITNET, { x: 5, y: 4 }, { x: 6, y: 4 })).toBe(false); // parede da cozinha
+    expect(canStep(KITNET, { x: 4, y: 3 }, { x: 4, y: 2 })).toBe(false); // parede do banheiro
+    expect(canStep(KITNET, { x: 3, y: 4 }, { x: 3, y: 3 })).toBe(false); // parede do quarto
+    expect(areaAt(KITNET, { x: 4, y: 3 })).toBe('sala'); // o corredor
   });
 
   it('as paredes: as de fora primeiro, depois as de dentro, com os 3 vãos e a entrada', () => {
     const edges = wallEdges(KITNET);
-    expect(edges.slice(0, 15).every((e) => (e.direction === 0 ? e.y === 0 : e.x === 0))).toBe(true);
-    expect(edges).toHaveLength(15 + 13);
+    expect(edges.slice(0, 18).every((e) => (e.direction === 0 ? e.y === 0 : e.x === 0))).toBe(true);
+    expect(edges).toHaveLength(18 + 19);
     expect(edges.filter((e) => edgeKind(KITNET, e) === 'opening')).toHaveLength(4);
     // A entrada fica na parede da esquerda, para a sala.
-    expect(entrances(KITNET)).toEqual([{ x: 0, y: 4, direction: 1 }]);
-    expect(areaAt(KITNET, { x: 0, y: 4 })).toBe('sala');
+    expect(entrances(KITNET)).toEqual([{ x: 0, y: 5, direction: 1 }]);
+    expect(areaAt(KITNET, { x: 0, y: 5 })).toBe('sala');
   });
 });

@@ -136,27 +136,27 @@ describe('quadro arrastado', () => {
   });
 
   it('vai para a parede de dentro mais perto, do lado do cômodo da frente, e não no vão', () => {
-    // Na sala, perto da parede do quarto (bordas (0..2, 3, 0); o vão é a (1, 3)).
-    const wall = { ...picture, x: 2, y: 3 };
+    // No corredor, perto da parede do banheiro (bordas (4..5, 3, 0); o vão é a (5, 3)).
+    const wall = { ...picture, x: 4, y: 3 };
     expect(wallTarget(picture, wallSpot(wall), KITNET)).toEqual(wall);
-    const door = wallSpot({ ...picture, x: 1, y: 3 });
+    const door = wallSpot({ ...picture, x: 5, y: 3 });
     const target = wallTarget(picture, door, KITNET);
-    expect(target.y === 3 && target.x === 1 && target.direction === 0).toBe(false);
+    expect(target.y === 3 && target.x === 5 && target.direction === 0).toBe(false);
   });
 
   it('a porta vai para o vão mais perto, até a entrada', () => {
     const door: PlacedFurniture = { id: 'p', type: 'porta-f1-3', x: 1, y: 3, direction: 0 };
-    // Perto da parede do banheiro: o vão dele, (4, 2).
-    expect(wallTarget(door, wallSpot({ ...door, x: 3, y: 2 }), KITNET)).toEqual({
+    // Na parede da cozinha, no fim do corredor: o vão do banheiro, (5, 3).
+    expect(wallTarget(door, wallSpot({ ...door, x: 6, y: 3, direction: 1 }), KITNET)).toEqual({
       ...door,
-      x: 4,
-      y: 2,
+      x: 5,
+      y: 3,
     });
     // Na parede da esquerda da sala: a entrada.
-    expect(wallTarget(door, wallSpot({ ...door, x: 0, y: 5, direction: 1 }), KITNET)).toEqual({
+    expect(wallTarget(door, wallSpot({ ...door, x: 0, y: 6, direction: 1 }), KITNET)).toEqual({
       ...door,
       x: 0,
-      y: 4,
+      y: 5,
       direction: 1,
     });
   });
@@ -165,13 +165,13 @@ describe('quadro arrastado', () => {
     const win: PlacedFurniture = { id: 'j', type: 'janela-f1-2', x: 1, y: 0, direction: 0 };
     // O dedo na parede de dentro entre a área de serviço e a cozinha: vai
     // para a parede de fora mais perto, a da área.
-    expect(wallTarget(win, wallSpot({ ...win, x: 6, y: 2 }), KITNET)).toEqual({ ...win, x: 5 });
-    // Na parede da esquerda, ao lado da entrada: não fica no vão.
-    expect(wallTarget(win, wallSpot({ ...win, x: 0, y: 4, direction: 1 }), KITNET)).toMatchObject({
+    expect(wallTarget(win, wallSpot({ ...win, x: 7, y: 2 }), KITNET)).toEqual({ ...win, x: 6 });
+    // Na parede da esquerda, na entrada: não fica no vão.
+    expect(wallTarget(win, wallSpot({ ...win, x: 0, y: 5, direction: 1 }), KITNET)).toMatchObject({
       x: 0,
       direction: 1,
     });
-    expect(wallTarget(win, wallSpot({ ...win, x: 0, y: 4, direction: 1 }), KITNET)?.y).not.toBe(4);
+    expect(wallTarget(win, wallSpot({ ...win, x: 0, y: 5, direction: 1 }), KITNET)?.y).not.toBe(5);
   });
 
   it('à esquerda vai para a parede da esquerda, espelhado', () => {
