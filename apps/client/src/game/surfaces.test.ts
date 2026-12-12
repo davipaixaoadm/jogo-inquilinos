@@ -241,15 +241,18 @@ describe('trecho de parede de dentro', () => {
       const kind = edgeKind(KITNET, e);
       return kind === 'wall' || kind === 'opening' ? WALL_ART_HEIGHT : 0;
     };
-    // O fim da parede do quarto com a sala encosta na parede do quarto com o banheiro.
-    expect(wallEndFrom({ x: 2, y: 3, direction: 0 }, full)).toBe(WALL_ART_HEIGHT);
-    expect(wallEndFrom({ x: 3, y: 2, direction: 1 }, full)).toBe(WALL_ART_HEIGHT);
-    // A da área de serviço com a cozinha acaba na frente da casa: ponta inteira.
-    expect(wallEndFrom({ x: 7, y: 2, direction: 0 }, full)).toBe(0);
+    // O fim da parede do quarto com a sala encosta de frente no vão da porta do
+    // quarto, e a do quarto com o banheiro continua nele.
+    expect(wallEndFrom({ x: 3, y: 4, direction: 0 }, full)).toBe(WALL_ART_HEIGHT);
+    expect(wallEndFrom({ x: 4, y: 2, direction: 1 }, full)).toBe(WALL_ART_HEIGHT);
+    // A da área de serviço com a cozinha acaba na frente da casa, e a da cozinha
+    // com o corredor acaba solta na sala: ponta inteira.
+    expect(wallEndFrom({ x: 9, y: 2, direction: 0 }, full)).toBe(0);
+    expect(wallEndFrom({ x: 6, y: 4, direction: 1 }, full)).toBe(0);
     // No meio da parede, a seguinte tampa; se ela está baixa, a ponta aparece acima dela.
-    expect(wallEndFrom({ x: 5, y: 2, direction: 0 }, full)).toBe(WALL_ART_HEIGHT);
-    const lowNext = (e: Edge) => (e.x === 6 && e.y === 2 ? LOW_WALL : full(e));
-    expect(wallEndFrom({ x: 5, y: 2, direction: 0 }, lowNext)).toBe(LOW_WALL);
+    expect(wallEndFrom({ x: 7, y: 2, direction: 0 }, full)).toBe(WALL_ART_HEIGHT);
+    const lowNext = (e: Edge) => (e.x === 8 && e.y === 2 ? LOW_WALL : full(e));
+    expect(wallEndFrom({ x: 7, y: 2, direction: 0 }, lowNext)).toBe(LOW_WALL);
   });
 });
 

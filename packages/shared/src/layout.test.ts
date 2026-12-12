@@ -304,9 +304,9 @@ describe('móveis e paredes de dentro', () => {
   });
 
   it('na cozinha aberta, o móvel pode ficar entre ela e a sala', () => {
-    // (5,4) cozinha e (5,5) sala, sem parede entre eles.
-    expect(canPlace(KITNET, [], bed('c', 5, 4))).toBe(true);
-    expect(canPlace(KITNET, [], bed('c', 3, 1))).toBe(false); // banheiro → sala, com parede
+    // (7,4) cozinha e (7,5) sala, sem parede entre eles.
+    expect(canPlace(KITNET, [], bed('c', 7, 4))).toBe(true);
+    expect(canPlace(KITNET, [], bed('c', 4, 2))).toBe(false); // banheiro → corredor, com parede
   });
 
   it('quadro vai em parede de dentro, no lado do cômodo da frente, mas não no vão', () => {
@@ -325,9 +325,9 @@ describe('móveis e paredes de dentro', () => {
     expect(canPlace(plan, [], door('p', 1, 1))).toBe(false); // sem parede
     expect(canPlace(plan, [door('a', 1, 2)], door('p', 1, 2))).toBe(false); // o vão já tem porta
     // Na kitnet, os 3 vãos de dentro e a entrada.
-    expect(canPlace(KITNET, [], door('p', 0, 4, 1))).toBe(true);
-    expect(fitsEdge(KITNET, 'porta-f1-1', { x: 4, y: 2, direction: 0 })).toBe(true);
-    expect(fitsEdge(KITNET, 'quadro-f1-1', { x: 4, y: 2, direction: 0 })).toBe(false);
+    expect(canPlace(KITNET, [], door('p', 0, 5, 1))).toBe(true);
+    expect(fitsEdge(KITNET, 'porta-f1-1', { x: 5, y: 3, direction: 0 })).toBe(true);
+    expect(fitsEdge(KITNET, 'quadro-f1-1', { x: 5, y: 3, direction: 0 })).toBe(false);
   });
 
   it('a janela só vai numa parede de fora, sem vão', () => {
@@ -345,9 +345,9 @@ describe('móveis e paredes de dentro', () => {
     expect(canPlace(plan, [], picture('q', 2, 0, 1))).toBe(true);
     expect(canPlace(plan, [picture('q', 1, 0)], win(1, 0, 0))).toBe(false); // já tem quadro
     // A larga não passa pela entrada da kitnet.
-    expect(canPlace(KITNET, [], win(0, 3, 1, 'janela-f1-3'))).toBe(false);
-    expect(canPlace(KITNET, [], win(0, 5, 1, 'janela-f1-3'))).toBe(true);
-    expect(fitsEdge(KITNET, 'janela-f1-1', { x: 0, y: 4, direction: 1 })).toBe(false);
+    expect(canPlace(KITNET, [], win(0, 4, 1, 'janela-f1-3'))).toBe(false);
+    expect(canPlace(KITNET, [], win(0, 6, 1, 'janela-f1-3'))).toBe(true);
+    expect(fitsEdge(KITNET, 'janela-f1-1', { x: 0, y: 5, direction: 1 })).toBe(false);
   });
 
   it('a porta guardada vai para um vão livre', () => {
