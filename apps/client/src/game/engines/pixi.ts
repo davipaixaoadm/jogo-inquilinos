@@ -24,6 +24,8 @@ const WALL_BAND = { bottom: 20, top: WALL_HEIGHT - 4 };
 
 /** Parede da esquerda: um pouco mais escura que a da direita. */
 const SHADE_TINT = 0xd0d0d8;
+/** Sombra dos cômodos fora de foco (o mesmo tom de `DIM_TINT` nos objetos). */
+const DIM_SHADE = { color: 0x0b0e17, alpha: 0.42 };
 
 /** Textura da arte em 1 px = 1 px, ampliada sem borrar (pixel art). */
 function artTexture(art: Bitmap): Texture {
@@ -96,10 +98,12 @@ export const createPixiView: CreateView = async (options) => {
   const wallItems = new Container({ sortableChildren: true });
   // Tapetes: em cima do piso e embaixo do destaque, do marcador e dos objetos.
   const rugs = new Container({ sortableChildren: true });
+  // Sombra dos cômodos fora de foco: por cima do piso, dos quadros de fora e dos tapetes.
+  const shade = new Graphics();
   const highlight = new Graphics();
   // Destaque de um item em cima de um tampo ou na parede: por cima dos móveis.
   const topHighlight = new Graphics();
-  root.addChild(floor, wallItems, rugs, highlight, marker, objects, topHighlight);
+  root.addChild(floor, wallItems, rugs, shade, highlight, marker, objects, topHighlight);
 
   const textures = new Map<Art, Texture>();
   const textureOf = (art: Art) => {
@@ -179,6 +183,11 @@ export const createPixiView: CreateView = async (options) => {
         sprite.tint = shade ? SHADE_TINT : 0xffffff;
       }
     },
+    setShade: (polygons) => {
+      shade.clear();
+      for (const points of polygons) shade.poly(flatten(points));
+      if (polygons.length > 0) shade.fill(DIM_SHADE);
+    },
     setWalls: (pieces) => {
       for (const id of pieceIds) {
         byId.get(id)?.destroy({ children: true });
@@ -203,7 +212,7 @@ export const createPixiView: CreateView = async (options) => {
         sprite.tint = tint;
         return sprite;
       };
-      for (const { id, bitmap, shaded, origin, outline } of pieces) {
+      for (const { id, bitmap, shaded, origin, outline, tint = 0xffffff } of pieces) {
         const line = new Graphics();
         for (const points of outline) line.poly(flatten(points), false);
         line.stroke({ width: 1, color: WALL_LINE });
@@ -213,6 +222,7 @@ export const createPixiView: CreateView = async (options) => {
           spriteOf(shaded, origin, SHADE_TINT),
           line,
         );
+        piece.tint = tint;
         objects.addChild(piece);
         byId.set(id, piece);
         pieceIds.add(id);

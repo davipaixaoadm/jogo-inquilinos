@@ -17,7 +17,7 @@ export interface DepthBox {
 const EPS = 1e-6;
 
 /** `a` fica atrás de `b`? Vale para caixas que não se sobrepõem no piso. */
-function isBehind(a: DepthBox, b: DepthBox): boolean {
+export function isBehind(a: DepthBox, b: DepthBox): boolean {
   return a.maxX <= b.minX + EPS || a.maxY <= b.minY + EPS;
 }
 

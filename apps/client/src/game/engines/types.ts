@@ -29,6 +29,8 @@ export interface FurnitureSprite {
 /** Trecho de parede de dentro para desenhar. */
 export interface WallSprite extends WallPiece {
   id: string;
+  /** Cor multiplicada sobre o trecho (escurece o de um cômodo fora de foco). */
+  tint?: number;
 }
 
 /** Destaque no piso: móvel selecionado, lugar válido ou inválido ao arrastar. */
@@ -69,6 +71,11 @@ export interface SceneView {
   setHighlight(tiles: readonly Tile[], kind: HighlightKind, options?: HighlightOptions): void;
   /** Troca o piso e as paredes (imagens montadas em `game/surfaces.ts`). */
   setSurfaces(surfaces: readonly RoomSurface[]): void;
+  /**
+   * Sombra por cima do piso, dos tapetes e das paredes de fora (os cômodos
+   * fora de foco), embaixo dos objetos. Lista vazia apaga.
+   */
+  setShade(polygons: readonly Point[][]): void;
   /**
    * Troca os trechos de parede de dentro. Ficam na camada dos objetos e entram
    * na ordem de desenho (`setDepthOrder`) pelo id.
