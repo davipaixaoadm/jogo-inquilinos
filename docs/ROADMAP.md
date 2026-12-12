@@ -57,7 +57,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Reforma: paredes comum e de banheiro em 5 níveis, preço por metro de parede.
 - [x] Kitnet com cômodos: planta fixa de 8×7 (quarto, banheiro, sala, cozinha americana e área de serviço), paredes de dentro que abaixam quando tampam o cômodo do avatar e botão para baixar todas.
 - [x] Portas em 5 níveis, nos vãos da planta, que abrem sozinhas quando o avatar passa; porta de entrada na parede de fora (o avatar chega por ela).
-- [ ] Janelas em 5 níveis, nas paredes de fora.
+- [x] Janelas em 5 níveis, nas paredes de fora, com a rua aparecendo pelo vidro.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 

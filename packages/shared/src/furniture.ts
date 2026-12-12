@@ -36,9 +36,10 @@ export type FurnitureLayer = 'object' | 'floor' | 'wall';
 
 /**
  * Onde o item da camada da parede pode ficar: numa parede sem vão (`wall`, o
- * quadro) ou num vão de porta (`opening`, a porta). Ver docs/GDD.md.
+ * quadro), num vão de porta (`opening`, a porta) ou numa parede de fora sem
+ * vão (`outer`, a janela). Ver docs/GDD.md.
  */
-export type WallMount = 'wall' | 'opening';
+export type WallMount = 'wall' | 'opening' | 'outer';
 
 /** Local onde o item costuma ficar. */
 export type FurnitureArea = 'sala' | 'cozinha' | 'quarto' | 'banheiro' | 'servico' | 'externo';
@@ -76,7 +77,7 @@ export interface FurnitureType {
   /** Quantas posições o Girar tem: 4 se o móvel tem desenho de costas, senão 2. */
   directions: 2 | 4;
   layer: FurnitureLayer;
-  /** Na camada da parede: numa parede (o quadro) ou num vão (a porta). */
+  /** Na camada da parede: numa parede (o quadro), num vão (a porta) ou numa de fora (a janela). */
   mount: WallMount;
   /** Tem tampo: itens pequenos (`fitsOnTop`) ficam em cima, um por tile. */
   hasTop: boolean;
@@ -265,6 +266,17 @@ const PORTA: Kind = {
   directions: 2,
   layer: 'wall',
   mount: 'opening',
+};
+/** Só vai nas paredes de fora (ver docs/GDD.md). */
+const JANELA: Kind = {
+  slug: 'janela',
+  name: 'Janela',
+  category: 'estrutura',
+  area: 'sala',
+  footprint: { width: 1, depth: 1 },
+  directions: 2,
+  layer: 'wall',
+  mount: 'outer',
 };
 const AR_CONDICIONADO: Kind = {
   slug: 'ar-condicionado',
@@ -563,6 +575,18 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       [3, 650, 'Porta de madeira almofadada envernizada, com maçaneta de alavanca'],
       [4, 1400, 'Porta de madeira maciça com faixa de vidro canelado e fechadura dourada'],
       [5, 3200, 'Porta de madeira nobre ripada, com puxador comprido de inox e fechadura digital'],
+    ]),
+    ...line(1, JANELA, [
+      [1, 150, 'Basculante de ferro enferrujado, com um vidro quebrado tampado com papelão'],
+      [2, 350, 'Janela de madeira de duas folhas, com vidros quadriculados e tramela'],
+      [3, 800, 'Janela de alumínio de correr, com duas folhas de vidro e grade de ferro', WIDE],
+      [4, 1800, 'Janela de correr com veneziana branca e cortina de linho', WIDE],
+      [
+        5,
+        4000,
+        'Janela ampla de madeira nobre, com bandeira, vidro inteiriço e cortina de linho',
+        WIDE,
+      ],
     ]),
     ...line(1, AR_CONDICIONADO, [
       [
@@ -938,7 +962,9 @@ function singular(word: string): string {
 
 /**
  * O item aparece na busca? Cada palavra tem que estar no nome, na descrição,
- * na categoria ou no local, sem ligar para acento, maiúscula ou plural.
+ * na categoria ou no local, sem ligar para acento, maiúscula ou plural. As
+ * de até 2 letras ("ar", "tv") só contam no começo de uma palavra: "ar de
+ * janela" não acha a janela da Sala de estar.
  */
 export function matchesSearch(type: FurnitureType, query: string): boolean {
   const words = [type.name, type.description, CATEGORY_NAMES[type.category], AREA_NAMES[type.area]]
@@ -955,10 +981,12 @@ export function matchesSearch(type: FurnitureType, query: string): boolean {
         .join(''),
     ),
   ].join(' ');
+  const has = (word: string) =>
+    word.length > 2 ? text.includes(word) : ` ${text}`.includes(` ${word}`);
   return plain(query)
     .split(/\s+/)
     .filter(Boolean)
-    .every((word) => text.includes(word) || text.includes(singular(word)));
+    .every((word) => has(word) || has(singular(word)));
 }
 
 /**

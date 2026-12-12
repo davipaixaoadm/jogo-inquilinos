@@ -161,6 +161,19 @@ describe('quadro arrastado', () => {
     });
   });
 
+  it('a janela só vai para as paredes de fora', () => {
+    const win: PlacedFurniture = { id: 'j', type: 'janela-f1-2', x: 1, y: 0, direction: 0 };
+    // O dedo na parede de dentro entre a área de serviço e a cozinha: vai
+    // para a parede de fora mais perto, a da área.
+    expect(wallTarget(win, wallSpot({ ...win, x: 6, y: 2 }), KITNET)).toEqual({ ...win, x: 5 });
+    // Na parede da esquerda, ao lado da entrada: não fica no vão.
+    expect(wallTarget(win, wallSpot({ ...win, x: 0, y: 4, direction: 1 }), KITNET)).toMatchObject({
+      x: 0,
+      direction: 1,
+    });
+    expect(wallTarget(win, wallSpot({ ...win, x: 0, y: 4, direction: 1 }), KITNET)?.y).not.toBe(4);
+  });
+
   it('à esquerda vai para a parede da esquerda, espelhado', () => {
     expect(wallTarget(picture, left(5), room)).toEqual({ ...picture, x: 0, y: 5, direction: 1 });
   });
