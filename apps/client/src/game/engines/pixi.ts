@@ -230,6 +230,10 @@ export const createPixiView: CreateView = async (options) => {
         furnitureIds.add(id);
       }
     },
+    setFurnitureArt: (id, art) => {
+      const sprite = furnitureIds.has(id) ? byId.get(id) : undefined;
+      if (sprite instanceof Sprite) sprite.texture = textureOf(art);
+    },
     setDepthOrder: (ids) => {
       ids.forEach((id, i) => {
         const child = byId.get(id);

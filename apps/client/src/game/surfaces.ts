@@ -1,4 +1,4 @@
-import type { Edge, Room, Tile } from '@inquilinos/shared';
+import { edgeKind, type Edge, type Room, type Tile } from '@inquilinos/shared';
 import type { Bitmap } from '../art/sprite';
 import { ART_TILE_HEIGHT, ART_TILE_WIDTH } from '../art/sprite';
 import { WALL_ART_HEIGHT, WALL_SEGMENT, type SurfaceArt } from '../surfaces/art';
@@ -78,6 +78,8 @@ export function floorSurface(room: Room, floor: SurfaceChoice['floor']): RoomSur
 
 /** Vão da porta num trecho de parede, em px da arte: colunas (do começo do trecho) e altura. */
 export const DOOR_GAP = { from: 3, to: 13, height: 27 } as const;
+/** Cor do vão da entrada (o corredor escuro lá fora), da paleta. */
+export const DOORWAY_COLOR = 1;
 /** Altura da parede de dentro abaixada, em px da arte: um rodapé, para ver o que tem atrás. */
 export const LOW_WALL = 6;
 
@@ -114,7 +116,8 @@ function wallPixel(edge: Edge, art: SurfaceArt, t: number, h: number): number {
 
 /**
  * Uma parede de fora inteira: um trecho por tile. A da direita (lado 0) são
- * as bordas (x, 0, 0); a da esquerda (lado 1), as (0, y, 1).
+ * as bordas (x, 0, 0); a da esquerda (lado 1), as (0, y, 1). No vão da
+ * entrada aparece o corredor escuro de fora.
  */
 export function wallSurface(room: Room, side: 0 | 1, wall: SurfaceChoice['wall']): RoomSurface {
   const length = side === 0 ? room.width : room.depth;
@@ -132,7 +135,10 @@ export function wallSurface(room: Room, side: 0 | 1, wall: SurfaceChoice['wall']
         side === 0 ? { x: index, y: 0, direction: 0 } : { x: 0, y: index, direction: 1 };
       const { t, h } = wallLocal(edge, ax, ay);
       if (h < 0 || h >= WALL_ART_HEIGHT) continue;
-      image.pixels[j * image.width + i] = wallPixel(edge, wall(edge), t, h);
+      const doorway = inDoorGap(t, h) && edgeKind(room, edge) === 'opening';
+      image.pixels[j * image.width + i] = doorway
+        ? DOORWAY_COLOR
+        : wallPixel(edge, wall(edge), t, h);
     }
   }
   return { id: `parede-${side}`, bitmap: image, origin: toWorld(origin), shade: side === 1 };

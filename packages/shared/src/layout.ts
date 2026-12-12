@@ -7,7 +7,7 @@ import {
   type Footprint,
   type PlacedFurniture,
 } from './furniture';
-import { edgeKind, isInsideRoom, type Room, type Tile } from './room';
+import { edgeKind, isInsideRoom, type Edge, type Room, type Tile } from './room';
 
 /**
  * Móveis de uma sala: os colocados e os guardados. As mudanças são funções
@@ -51,7 +51,8 @@ export function itemsOn(placed: readonly PlacedFurniture[], id: string): PlacedF
  * de um tampo (`on`): o item é pequeno, o de baixo tem tampo e está no chão, e
  * o item fica todo dentro dos tiles dele, sem encostar em outro item do mesmo
  * tampo. Na parede: cada tile tem parede (sem vão) na borda de trás da
- * direção (0: a do lado y − 1; 1: a do lado x − 1), sem outro item ali.
+ * direção (0: a do lado y − 1; 1: a do lado x − 1), sem outro item ali; a
+ * porta vai num vão (`fitsEdge`).
  */
 export function canPlace(
   room: Room,
@@ -72,7 +73,7 @@ export function canPlace(
   const wall = layer === 'wall';
   if (wall && candidate.direction > 1) return false;
   const onWall = (tile: Tile) =>
-    edgeKind(room, { ...tile, direction: candidate.direction as 0 | 1 }) === 'wall';
+    fitsEdge(room, candidate.type, { ...tile, direction: candidate.direction as 0 | 1 });
   const tiles = occupiedTiles(candidate);
   const mine = new Set(tiles.map(tileKey));
   // Um móvel do chão não fica em cima de uma parede: entre dois tiles dele não pode ter nada.
@@ -98,6 +99,14 @@ export function canPlace(
       (wall ? onWall(tile) : !crossesWall(tile)) &&
       !taken.has(tileKey(tile)),
   );
+}
+
+/**
+ * O item da camada da parede cabe nesta borda? O quadro, numa parede sem vão;
+ * a porta, num vão (de dentro ou a entrada).
+ */
+export function fitsEdge(room: Room, typeId: string, edge: Edge): boolean {
+  return edgeKind(room, edge) === (furnitureType(typeId).mount === 'opening' ? 'opening' : 'wall');
 }
 
 /**

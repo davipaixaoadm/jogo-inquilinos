@@ -3,13 +3,14 @@ import {
   blockedTiles,
   canPlace,
   findFreeSpot,
+  fitsEdge,
   putFurniture,
   sanitizeLayout,
   storeFurniture,
   wallTurns,
   type RoomLayout,
 } from './layout';
-import type { Direction, PlacedFurniture } from './furniture';
+import { isDoor, type Direction, type PlacedFurniture } from './furniture';
 import { createPlan, createRoom, KITNET } from './room';
 
 const room = createRoom(6, 8);
@@ -51,6 +52,13 @@ const lamp = (id: string, x: number, y: number, on?: string): PlacedFurniture =>
 const picture = (id: string, x: number, y: number, direction: Direction = 0) => ({
   id,
   type: 'quadro-f1-2',
+  x,
+  y,
+  direction,
+});
+const door = (id: string, x: number, y: number, direction: Direction = 0) => ({
+  id,
+  type: 'porta-f1-2',
   x,
   y,
   direction,
@@ -307,5 +315,36 @@ describe('móveis e paredes de dentro', () => {
     expect(canPlace(plan, [], picture('q', 1, 2))).toBe(false); // o vão
     expect(canPlace(plan, [], picture('q', 1, 1))).toBe(false); // sem parede (dentro do quarto)
     expect(canPlace(plan, [], wide('q', 0, 2))).toBe(false); // passa pelo vão
+  });
+
+  it('a porta só vai num vão, uma por vão', () => {
+    expect(isDoor(door('p', 1, 2))).toBe(true);
+    expect(isDoor(picture('q', 0, 2))).toBe(false);
+    expect(canPlace(plan, [], door('p', 1, 2))).toBe(true);
+    expect(canPlace(plan, [], door('p', 0, 2))).toBe(false); // parede sem vão
+    expect(canPlace(plan, [], door('p', 1, 1))).toBe(false); // sem parede
+    expect(canPlace(plan, [door('a', 1, 2)], door('p', 1, 2))).toBe(false); // o vão já tem porta
+    // Na kitnet, os 3 vãos de dentro e a entrada.
+    expect(canPlace(KITNET, [], door('p', 0, 4, 1))).toBe(true);
+    expect(fitsEdge(KITNET, 'porta-f1-1', { x: 4, y: 2, direction: 0 })).toBe(true);
+    expect(fitsEdge(KITNET, 'quadro-f1-1', { x: 4, y: 2, direction: 0 })).toBe(false);
+  });
+
+  it('a porta guardada vai para um vão livre', () => {
+    const spot = findFreeSpot(
+      plan,
+      [],
+      { id: 'p', type: 'porta-f1-1', direction: 0 },
+      { x: 0, y: 0 },
+    );
+    expect(spot).toMatchObject({ x: 1, y: 2 });
+    expect(
+      findFreeSpot(
+        plan,
+        [door('a', 1, 2)],
+        { id: 'p', type: 'porta-f1-1', direction: 0 },
+        { x: 0, y: 0 },
+      ),
+    ).toBeNull();
   });
 });

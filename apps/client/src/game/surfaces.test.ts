@@ -1,4 +1,4 @@
-import { createRoom, FINISH_TYPES, type Edge } from '@inquilinos/shared';
+import { createRoom, FINISH_TYPES, KITNET, type Edge } from '@inquilinos/shared';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_FLOOR,
@@ -11,6 +11,7 @@ import {
 } from '../surfaces/art';
 import {
   DOOR_GAP,
+  DOORWAY_COLOR,
   floorSurface,
   hitsWall,
   LOW_WALL,
@@ -102,6 +103,16 @@ describe('paredes montadas', () => {
     expect(painted(left.bitmap.pixels.map((c) => (c === 9 ? 1 : 0)))).toBe(16 * WALL_ART_HEIGHT);
     const right = wallSurface(room, 0, wall);
     expect(right.bitmap.pixels.includes(9)).toBe(false);
+  });
+
+  it('no vão da entrada aparece o corredor escuro', () => {
+    const left = wallSurface(KITNET, 1, () => plain('wall', 4));
+    const hole = (DOOR_GAP.to - DOOR_GAP.from) * DOOR_GAP.height;
+    expect(left.bitmap.pixels.filter((c) => c === DOORWAY_COLOR)).toHaveLength(hole);
+    expect(painted(left.bitmap.pixels)).toBe(KITNET.depth * 16 * WALL_ART_HEIGHT);
+    // A da direita não tem entrada.
+    const right = wallSurface(KITNET, 0, () => plain('wall', 4));
+    expect(right.bitmap.pixels.includes(DOORWAY_COLOR)).toBe(false);
   });
 
   it('a sala tem as duas paredes e o piso, nessa ordem', () => {

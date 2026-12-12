@@ -1,6 +1,12 @@
-import { FURNITURE_TYPES, type Direction } from '@inquilinos/shared';
+import { FURNITURE_TYPES, isDoor, type Direction } from '@inquilinos/shared';
 import { describe, expect, it } from 'vitest';
-import { furnitureArt, furnitureArtIds, furnitureSurface } from './art';
+import {
+  furnitureArt,
+  furnitureArtIds,
+  furnitureFrame,
+  furnitureFrameCount,
+  furnitureSurface,
+} from './art';
 
 describe('arte dos móveis', () => {
   it('todo móvel do catálogo tem arte com os mesmos tiles, em todas as direções', () => {
@@ -28,6 +34,25 @@ describe('arte dos móveis', () => {
       expect(furnitureSurface(id)).toBeLessThanOrEqual(furnitureArt(id).height);
     }
     expect(() => furnitureSurface('abajur-f1-1')).toThrow();
+  });
+
+  it('a porta tem os desenhos dela abrindo, do mesmo tamanho; o resto, um só', () => {
+    const doors = Object.values(FURNITURE_TYPES).filter((t) =>
+      isDoor({ id: 'p', type: t.id, x: 0, y: 0, direction: 0 }),
+    );
+    expect(doors).toHaveLength(5);
+    for (const { id } of doors) {
+      const count = furnitureFrameCount(id);
+      expect(count).toBe(5);
+      const closed = furnitureArt(id);
+      expect(furnitureFrame(id, 0)).toBe(closed);
+      for (let frame = 1; frame < count; frame++) {
+        const sprite = furnitureFrame(id, frame);
+        expect(sprite).not.toBe(closed);
+        expect([sprite.width, sprite.rows]).toEqual([closed.width, closed.rows]);
+      }
+    }
+    expect(furnitureFrameCount('cama-f1-1')).toBe(1);
   });
 
   it('toda arte é de um móvel do catálogo', () => {

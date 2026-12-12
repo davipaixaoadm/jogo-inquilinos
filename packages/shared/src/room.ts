@@ -28,7 +28,7 @@ export type EdgeKind = 'none' | 'wall' | 'opening';
  * parede, menos nas bordas abertas (`open`, a cozinha aberta para a sala); nos
  * vãos (`openings`) a parede tem a passagem da porta. As bordas de trás da
  * grade (y = 0 e x = 0) são as paredes de fora; as da frente não são
- * desenhadas (a câmera fica ali).
+ * desenhadas (a câmera fica ali). Um vão numa parede de fora é a entrada.
  */
 export interface Room {
   /** Cresce no eixo x. */
@@ -75,9 +75,14 @@ export function createPlan({ rows, legend, openings = [], open = [] }: Plan): Ro
     });
   });
   const planned: Room = { ...room, areas, openings: [], open: [] };
-  for (const edge of [...openings, ...open]) {
+  for (const edge of openings) {
+    if (edgeKind(planned, edge) !== 'wall') {
+      throw new Error(`Planta: vão fora de uma parede: ${edgeKey(edge)}`);
+    }
+  }
+  for (const edge of open) {
     if (edgeKind(planned, edge) !== 'wall' || isOuterEdge(edge)) {
-      throw new Error(`Planta: vão ou abertura fora de uma parede de dentro: ${edgeKey(edge)}`);
+      throw new Error(`Planta: abertura fora de uma parede de dentro: ${edgeKey(edge)}`);
     }
   }
   return { ...planned, openings, open };
@@ -125,11 +130,15 @@ export function edgeKind(room: Room, edge: Edge): EdgeKind | null {
   if ((edge.direction !== 0 && edge.direction !== 1) || !isInsideRoom(room, edge)) return null;
   const front = areaAt(room, edge)!;
   const back = areaAt(room, behindEdge(edge));
-  if (back === null) return 'wall';
   if (back === front) return 'none';
   if (room.open.some((e) => sameEdge(e, edge))) return 'none';
   if (room.openings.some((e) => sameEdge(e, edge))) return 'opening';
   return 'wall';
+}
+
+/** Os vãos das paredes de fora: as entradas do imóvel. */
+export function entrances(room: Room): Edge[] {
+  return room.openings.filter(isOuterEdge);
 }
 
 /** A borda entre dois tiles vizinhos (lado com lado), ou null se não são vizinhos. */
@@ -170,7 +179,8 @@ export function wallEdges(room: Room): Edge[] {
 /**
  * A kitnet (ver docs/GDD.md): 8 × 7 tiles. Quarto e banheiro abrem para a
  * sala, a área de serviço abre para a cozinha, e a cozinha é aberta para a
- * sala. Em cima, a parede da direita; à esquerda, a outra.
+ * sala. A entrada é na parede da esquerda, para a sala. Em cima, a parede da
+ * direita; à esquerda, a outra.
  *
  *     Q Q Q B B A A A
  *     Q Q Q B B A A A
@@ -187,6 +197,7 @@ export const KITNET: Room = createPlan({
     { x: 1, y: 3, direction: 0 }, // quarto → sala
     { x: 4, y: 2, direction: 0 }, // banheiro → sala
     { x: 6, y: 2, direction: 0 }, // área → cozinha
+    { x: 0, y: 4, direction: 1 }, // entrada → sala
   ],
   open: [
     { x: 5, y: 2, direction: 1 },

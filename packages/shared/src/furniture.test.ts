@@ -4,6 +4,7 @@ import {
   CATEGORY_NAMES,
   FURNITURE_TYPES,
   furnitureType,
+  searchRank,
   matchesSearch,
   occupiedTiles,
   isDirection,
@@ -109,13 +110,18 @@ describe('móveis', () => {
     expect(search('cama box')).toEqual(['cama-f1-4', 'cama-f1-5']);
     expect(search('frigobar')).toEqual(['geladeira-f1-1']);
     expect(search('cozinha')).toHaveLength(40);
-    expect(search('estrutura')).toHaveLength(25);
+    expect(search('estrutura')).toHaveLength(30);
     expect(search('banheiro')).toHaveLength(15);
     // "tv" e "televisão" acham as 5 TVs.
     const tvs = [1, 2, 3, 4, 5].map((s) => `tv-f1-${s}`);
     expect(search('TV')).toEqual(tvs);
     expect(search('televisões')).toEqual(tvs);
     expect(search('gaveteiro de plástico')).toEqual(['comoda-f1-1']);
+    // "portas" acha a porta pelo nome; o porta-retrato e o guarda-roupa de portas, depois.
+    expect(searchRank(furnitureType('porta-f1-1'), 'Portas')).toBe(0);
+    expect(searchRank(furnitureType('porta-retrato-f1-1'), 'porta')).toBe(1);
+    expect(searchRank(furnitureType('guarda-roupa-f1-2'), 'porta')).toBe(2);
+    expect(searchRank(furnitureType('porta-f1-1'), '')).toBe(2);
     expect(search('estantes')).toEqual([1, 2, 3, 4, 5].map((s) => `estante-f1-${s}`));
     expect(search('discos de vinil')).toEqual(['estante-f1-4']);
     // O vaso ★★★ tem tapete na descrição.

@@ -14,6 +14,8 @@ import {
   formatMoney,
   FURNITURE_TYPES,
   furnitureType,
+  entrances,
+  isDoor,
   isFloorItem,
   isInsideRoom,
   isOuterEdge,
@@ -25,6 +27,7 @@ import {
   putFurniture,
   renovate,
   renovationEstimate,
+  sameEdge,
   sameTile,
   sellFurniture,
   setFloor,
@@ -46,7 +49,13 @@ import {
   type Tile,
   type Wallet,
 } from '@inquilinos/shared';
-import { furnitureArt, furnitureSurface } from '../furniture/art';
+import {
+  furnitureArt,
+  furnitureFrame,
+  furnitureFrameCount,
+  furnitureSurface,
+} from '../furniture/art';
+import { CLOSED_DOOR, doorFrame, updateDoor, type DoorState } from './doors';
 import {
   clampCamera,
   fitCamera,
@@ -169,7 +178,7 @@ export interface Game {
   destroy(): void;
 }
 
-/** O avatar começa na sala da kitnet. */
+/** Sem entrada na planta, o avatar começa aqui (com entrada, chega por ela). */
 const AVATAR_START: Tile = { x: 3, y: 5 };
 const MESSAGE_MS = 2500;
 /** Opacidade do móvel enquanto é arrastado, para ver o piso embaixo. */
@@ -223,6 +232,11 @@ interface RenovationDraft {
   last: Point | null;
 }
 
+/** As bordas onde o item de parede fica (a porta, só uma: a do vão). */
+function itemEdges(item: PlacedFurniture): Edge[] {
+  return occupiedTiles(item).map((t) => ({ ...t, direction: item.direction === 0 ? 0 : 1 }));
+}
+
 /** Trecho de parede de dentro como está desenhado agora. */
 interface ShownWall {
   id: string;
@@ -256,7 +270,20 @@ export async function startGame(
   const isWalkable = (tile: Tile) => isInsideRoom(room, tile) && !blocked.has(tileKey(tile));
   /** O avatar só passa de um cômodo para o outro pelos vãos. */
   const step = (from: Tile, to: Tile) => canStep(room, from, to);
-  const walker = new Walker(nearestWalkable(room, AVATAR_START, isWalkable));
+  const entrance = entrances(room)[0] ?? null;
+  const walker = new Walker(nearestWalkable(room, entrance ?? AVATAR_START, isWalkable));
+  /** Portas abrindo e fechando (só no desenho, nada é gravado). */
+  const doorStates = new Map<string, DoorState>();
+  // O avatar chega em casa: começa na entrada, com a porta aberta, e dá um passo para dentro.
+  if (entrance && sameTile(walker.position, entrance)) {
+    const inside =
+      entrance.direction === 0
+        ? { x: entrance.x, y: entrance.y + 1 }
+        : { x: entrance.x + 1, y: entrance.y };
+    if (isWalkable(inside)) walker.follow([inside]);
+    const door = layout.placed.find((p) => isDoor(p) && sameEdge(itemEdges(p)[0]!, entrance));
+    if (door) doorStates.set(door.id, { open: 1, held: true });
+  }
   let marker: Tile | null = null;
   let view: SceneView | null = null;
   let selection: Selection | null = null;
@@ -383,10 +410,18 @@ export async function startGame(
   let topIds = new Map<string, string[]>();
   /** Quadros das paredes de dentro: desenhados logo depois do último trecho de parede deles. */
   let hungIds = new Map<string, string[]>();
-  /** Reordena móveis, paredes de dentro e avatar (só manda para o motor se mudar). */
+  /** Portas: na ordem com os objetos, como o trecho de parede delas (depois dele). */
+  let doorIds: string[] = [];
+  let doorBoxes: DepthBox[] = [];
+  /** Reordena móveis, paredes de dentro, portas e avatar (só manda para o motor se mudar). */
   const updateDepth = (force = false) => {
-    const boxes = [...furnitureBoxes, ...shownWalls.map((w) => w.box), avatarBox(walker.position)];
-    const ids = [...objectIds, ...shownWalls.map((w) => w.id), AVATAR_ID];
+    const boxes = [
+      ...furnitureBoxes,
+      ...shownWalls.map((w) => w.box),
+      ...doorBoxes,
+      avatarBox(walker.position),
+    ];
+    const ids = [...objectIds, ...shownWalls.map((w) => w.id), ...doorIds, AVATAR_ID];
     const base = depthOrder(boxes).map((i) => ids[i]!);
     const rank = new Map(base.map((id, i) => [id, i]));
     const after = new Map<string, string[]>();
@@ -418,17 +453,31 @@ export async function startGame(
     const low = new Set(
       shownWalls.filter((w) => w.height < WALL_ART_HEIGHT).map((w) => edgeKey(w.edge)),
     );
-    const edgesOf = (item: PlacedFurniture): Edge[] =>
-      occupiedTiles(item).map((t) => ({ ...t, direction: item.direction === 0 ? 0 : 1 }));
     const visible = shown.filter(
       (p) =>
         !isWallItem(p) ||
         p.id === selection?.id ||
-        !edgesOf(p).some((edge) => low.has(edgeKey(edge))),
+        !itemEdges(p).some((edge) => low.has(edgeKey(edge))),
     );
-    const outside = (p: PlacedFurniture) => isWallItem(p) && edgesOf(p).every(isOuterEdge);
+    const outside = (p: PlacedFurniture) =>
+      isWallItem(p) && !isDoor(p) && itemEdges(p).every(isOuterEdge);
+    // A porta mostra o desenho de quanto ela está aberta (arrastada, fechada).
+    const placedDoors = new Set(layout.placed.filter(isDoor).map((p) => p.id));
+    for (const id of doorStates.keys()) if (!placedDoors.has(id)) doorStates.delete(id);
+    const artOf = (placed: PlacedFurniture) =>
+      isDoor(placed)
+        ? furnitureFrame(
+            placed.type,
+            dragged.has(placed.id)
+              ? 0
+              : doorFrame(
+                  doorStates.get(placed.id) ?? CLOSED_DOOR,
+                  furnitureFrameCount(placed.type),
+                ),
+          )
+        : furnitureArt(placed.type, placed.direction);
     sprites = visible.map((placed) => {
-      const art = furnitureArt(placed.type, placed.direction);
+      const art = artOf(placed);
       const dragging = dragged.has(placed.id);
       return {
         id: placed.id,
@@ -446,9 +495,12 @@ export async function startGame(
     wallIds = visible.filter(outside).map((p) => p.id);
     hungIds = new Map(
       visible
-        .filter((p) => isWallItem(p) && !outside(p))
-        .map((p) => [p.id, edgesOf(p).map(wallId)]),
+        .filter((p) => isWallItem(p) && !isDoor(p) && !outside(p))
+        .map((p) => [p.id, itemEdges(p).map(wallId)]),
     );
+    const doors = visible.filter(isDoor);
+    doorIds = doors.map((p) => p.id);
+    doorBoxes = doors.map((p) => wallBox(itemEdges(p)[0]!));
     floorIds = shown.filter(isFloorItem).map((p) => p.id);
     topIds = new Map(
       objects.map((base) => [
@@ -629,8 +681,29 @@ export async function startGame(
   let frames = 0;
   let elapsed = 0;
 
+  /** Abre e fecha as portas conforme o avatar anda; troca só o desenho das que mudaram. */
+  const updateDoors = (dtMs: number) => {
+    const steps = walker.nextSteps;
+    const at = walker.position;
+    for (const door of layout.placed) {
+      if (!isDoor(door)) continue;
+      const before = doorStates.get(door.id) ?? CLOSED_DOOR;
+      const after = updateDoor(before, itemEdges(door)[0]!, steps, at, dtMs);
+      if (after === before) continue;
+      doorStates.set(door.id, after);
+      const count = furnitureFrameCount(door.type);
+      const frame = doorFrame(after, count);
+      if (frame === doorFrame(before, count) || selection?.grab) continue;
+      const sprite = sprites.find((s) => s.id === door.id);
+      if (!sprite) continue;
+      sprite.art = furnitureFrame(door.type, frame);
+      view?.setFurnitureArt(door.id, sprite.art);
+    }
+  };
+
   const onFrame = (dtMs: number) => {
     walker.update(dtMs);
+    if (!renovation) updateDoors(dtMs);
     if (!walker.isWalking) marker = null;
     view?.setAvatar(tileToWorld(walker.position));
     view?.setMarker(renovation ? null : marker);
@@ -671,10 +744,12 @@ export async function startGame(
         if (!renovation.tool) showMessage('Escolha um piso ou uma parede embaixo.');
         return;
       }
-      // Tocar no tapete é tocar no piso (anda); só o toque longo pega o tapete.
+      // Tocar no tapete ou na porta é tocar no piso (anda, e passa pela porta); só o
+      // toque longo pega o tapete e a porta.
       const touched = hit(point);
-      const isRug = touched !== null && floorIds.includes(touched);
-      const id = isRug && touched !== selection?.id ? null : touched;
+      const walkOver =
+        touched !== null && (floorIds.includes(touched) || doorIds.includes(touched));
+      const id = walkOver && touched !== selection?.id ? null : touched;
       if (selection) {
         // Com um móvel selecionado, tocar fora dele termina; em outro, troca.
         if (id && id !== selection.id) select(id);
@@ -832,7 +907,11 @@ export async function startGame(
           return;
         }
       }
-      showMessage('Não tem espaço livre na casa.');
+      showMessage(
+        isDoor({ ...item, x: 0, y: 0, direction: 0 })
+          ? 'Todos os vãos já têm porta.'
+          : 'Não tem espaço livre na casa.',
+      );
     },
     buy: (typeId) => {
       const result = buyFurniture(layout, wallet, typeId);
@@ -867,6 +946,10 @@ export async function startGame(
       if (!selection || selection.grab) return;
       const current = placedNow(selection.id);
       if (!current) return;
+      if (isDoor(current)) {
+        showMessage('A porta fica no vão. Arraste para outro vão.');
+        return;
+      }
       if (isWallItem(current)) {
         // Na parede, girar é ir para a outra parede do canto, ou para a do outro lado.
         for (const moved of wallTurns(current)) {

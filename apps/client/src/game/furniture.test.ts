@@ -144,6 +144,23 @@ describe('quadro arrastado', () => {
     expect(target.y === 3 && target.x === 1 && target.direction === 0).toBe(false);
   });
 
+  it('a porta vai para o vão mais perto, até a entrada', () => {
+    const door: PlacedFurniture = { id: 'p', type: 'porta-f1-3', x: 1, y: 3, direction: 0 };
+    // Perto da parede do banheiro: o vão dele, (4, 2).
+    expect(wallTarget(door, wallSpot({ ...door, x: 3, y: 2 }), KITNET)).toEqual({
+      ...door,
+      x: 4,
+      y: 2,
+    });
+    // Na parede da esquerda da sala: a entrada.
+    expect(wallTarget(door, wallSpot({ ...door, x: 0, y: 5, direction: 1 }), KITNET)).toEqual({
+      ...door,
+      x: 0,
+      y: 4,
+      direction: 1,
+    });
+  });
+
   it('à esquerda vai para a parede da esquerda, espelhado', () => {
     expect(wallTarget(picture, left(5), room)).toEqual({ ...picture, x: 0, y: 5, direction: 1 });
   });

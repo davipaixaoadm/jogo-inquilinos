@@ -43,6 +43,14 @@ export class Walker {
     return this.to ?? this.from;
   }
 
+  /**
+   * Os tiles do passo atual e do próximo, em ordem: de onde saiu, para onde
+   * vai e o seguinte (parado, só o tile onde está). As portas olham isto.
+   */
+  get nextSteps(): Tile[] {
+    return [this.from, ...(this.to ? [this.to] : []), ...this.queue.slice(0, this.to ? 1 : 0)];
+  }
+
   /** Segue um caminho que começa em `pathStart` (sem incluí-lo), como o de `findPath`. */
   follow(path: Tile[]): void {
     this.queue = [...path];

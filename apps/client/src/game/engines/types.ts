@@ -76,6 +76,8 @@ export interface SceneView {
   setWalls(pieces: readonly WallSprite[]): void;
   /** Troca os móveis da sala. */
   setFurniture(items: readonly FurnitureSprite[]): void;
+  /** Troca só o desenho de um móvel já na sala, do mesmo tamanho (a porta abrindo). */
+  setFurnitureArt(id: string, art: Sprite): void;
   /** Ordem de desenho dos móveis e do avatar (`AVATAR_ID`), de trás para frente (os tapetes, na camada deles). */
   setDepthOrder(ids: readonly string[]): void;
   destroy(): void;
