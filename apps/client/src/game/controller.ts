@@ -36,7 +36,6 @@ import {
   wallEdges,
   wallTurns,
   withMoved,
-  type AreaKind,
   type Edge,
   type PlacedFurniture,
   type Estimate,
@@ -65,7 +64,16 @@ import {
   type Camera,
 } from './camera';
 import { depthOrder, type DepthBox } from './depth';
-import { areaTiles, coversTiles, paintedPolygon, shadePolygons, wallsCovering } from './focus';
+import {
+  coversTiles,
+  inZone,
+  paintedPolygon,
+  roomZones,
+  shadePolygons,
+  wallsCovering,
+  zoneTiles,
+  type Zone,
+} from './focus';
 import {
   ART_SCALE,
   avatarBox,
@@ -230,7 +238,7 @@ interface RenovationDraft {
   kind: FinishKind;
   tool: RenovationTool | null;
   /** Na aba da parede: o cômodo que aparece inteiro (as paredes de dentro na frente dele abaixam). */
-  focus: AreaKind | null;
+  focus: Zone | null;
   /** O rascunho antes da pincelada: se encostar um segundo dedo, volta para ele. */
   strokeStart: RoomFinishes | null;
   /** Último ponto da pincelada, em px de mundo. */
@@ -359,26 +367,32 @@ export async function startGame(
   const outerEdges = wallEdges(room).filter(isOuterEdge);
   const innerEdges = wallEdges(room).filter((edge) => !isOuterEdge(edge));
   const wallId = (edge: Edge) => `parede:${edgeKey(edge)}`;
+  /** Cômodos entre paredes (a sala e a cozinha americana são um só). */
+  const zones = roomZones(room);
+  const zoneAt = (tile: Tile): Zone | null => {
+    const area = areaAt(room, tile);
+    return area === null ? null : zones.get(area)!;
+  };
   /**
    * O cômodo que tem que aparecer inteiro: as paredes de dentro na frente dele
    * abaixam ('all': todas). Na reforma do piso, arrastando um móvel ou com o
    * botão, todas; com um quadro selecionado, o cômodo dele; senão, o do avatar.
    */
-  const focusArea = (): AreaKind | 'all' | null => {
+  const focusArea = (): Zone | 'all' | null => {
     if (renovation) return renovation.kind === 'piso' ? 'all' : renovation.focus;
     if (wallsDown) return 'all';
-    if (selection) return isWallItem(selection.preview) ? areaAt(room, selection.preview) : 'all';
+    if (selection) return isWallItem(selection.preview) ? zoneAt(selection.preview) : 'all';
     const { x, y } = walker.position;
-    return areaAt(room, { x: Math.round(x), y: Math.round(y) });
+    return zoneAt({ x: Math.round(x), y: Math.round(y) });
   };
-  let shownFocus: AreaKind | 'all' | null = null;
+  let shownFocus: Zone | 'all' | null = null;
   /** O cômodo que fica destacado (os outros escurecem): o do foco, menos na reforma. */
-  const highlightedArea = (): AreaKind | null =>
+  const highlightedArea = (): Zone | null =>
     renovation || shownFocus === 'all' ? null : shownFocus;
   let shownWalls: ShownWall[] = [];
   let wallsKey = '';
-  /** Cômodo destacado da sombra desenhada ('' sem sombra). */
-  let shadedArea = '';
+  /** Cômodo destacado da sombra desenhada. */
+  let shadedArea: Zone | null = null;
   const pieces = new Map<string, WallPiece>();
   /** Monta os trechos de parede de dentro (só manda para o motor se mudar). */
   const drawWalls = () => {
@@ -397,7 +411,7 @@ export async function startGame(
         height: low ? LOW_WALL : WALL_ART_HEIGHT,
         opening: edgeKind(room, edge) === 'opening',
         box: wallBox(edge),
-        dim: bright !== null && areaAt(room, edge) !== bright,
+        dim: bright !== null && !inZone(room, bright, edge),
       };
     });
     // A ponta de cada trecho aparece acima da parede que encosta nela.
@@ -413,10 +427,10 @@ export async function startGame(
         `${edgeKey(edge)}|${surfaceChoice.wall(edge).name}|${height}|${ends[i]}`,
     );
     // Sombra dos outros cômodos no piso e nas paredes de fora.
-    if (view && (bright ?? '') !== shadedArea) {
-      shadedArea = bright ?? '';
+    if (view && bright !== shadedArea) {
+      shadedArea = bright;
       view.setShade(
-        bright === null ? [] : shadePolygons(room, (tile) => areaAt(room, tile) !== bright),
+        bright === null ? [] : shadePolygons(room, (tile) => !inZone(room, bright, tile)),
       );
     }
     const key = [...keys, ...shownWalls.map((w) => (w.dim ? 'd' : ''))].join(',');
@@ -524,10 +538,10 @@ export async function startGame(
     // Cômodo destacado: o que é dos outros escurece, e o móvel deles que cobre o
     // destacado na tela quase some (com o que está em cima dele).
     const bright = highlightedArea();
-    const brightTiles = bright === null ? [] : areaTiles(room, bright);
+    const brightTiles = bright === null ? [] : zoneTiles(room, bright);
     const dimmed = (p: PlacedFurniture) =>
       bright !== null &&
-      !(isWallItem(p) ? itemEdges(p) : occupiedTiles(p)).some((t) => areaAt(room, t) === bright);
+      !(isWallItem(p) ? itemEdges(p) : occupiedTiles(p)).some((t) => inZone(room, bright, t));
     coveringIds = new Set();
     for (const base of shown) {
       if (base.on !== undefined || furnitureType(base.type).layer !== 'object' || !dimmed(base)) {
@@ -804,8 +818,8 @@ export async function startGame(
       if (renovation) {
         // Na aba da parede, tocar no piso de um cômodo baixa as paredes na frente dele.
         const area = areaAt(room, worldToTile(screenToWorld(camera, point)));
-        if (renovation.kind === 'parede' && area && area !== renovation.focus) {
-          renovation.focus = area;
+        if (renovation.kind === 'parede' && area && zones.get(area) !== renovation.focus) {
+          renovation.focus = zones.get(area)!;
           render();
           showMessage(
             shownWalls.some((w) => w.height < WALL_ART_HEIGHT)
