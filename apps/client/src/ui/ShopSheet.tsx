@@ -1,4 +1,4 @@
-import { FURNITURE_TYPES, formatMoney } from '@inquilinos/shared';
+import { FURNITURE_TYPES, formatMoney, searchRank } from '@inquilinos/shared';
 import { useState } from 'react';
 import type { InventoryItem } from '../game/controller';
 import { FilterBar } from './FilterBar';
@@ -21,7 +21,10 @@ export function ShopSheet({
   onClose: () => void;
 }) {
   const [filters, setFilters] = useState(NO_FILTERS);
-  const shown = CATALOG.filter((type) => matchesFilters(type, filters));
+  // Quem tem a busca no nome vem primeiro ("porta" mostra as portas antes dos guarda-roupas).
+  const shown = CATALOG.filter((type) => matchesFilters(type, filters)).sort(
+    (a, b) => searchRank(a, filters.query) - searchRank(b, filters.query),
+  );
   const owned = (typeId: string) => inventory.filter((item) => item.type.id === typeId).length;
 
   return (

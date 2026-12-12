@@ -6,11 +6,13 @@ import {
   createRoom,
   edgeBetween,
   edgeKind,
+  entrances,
   isInsideRoom,
   KITNET,
   sameTile,
   wallEdges,
   type AreaKind,
+  type Edge,
 } from './room';
 
 describe('createRoom', () => {
@@ -78,15 +80,23 @@ describe('planta com cômodos', () => {
     expect(edgeBetween({ x: 2, y: 1 }, { x: 1, y: 1 })).toEqual({ x: 2, y: 1, direction: 1 });
   });
 
-  it('recusa linha torta, letra sem cômodo e vão fora de parede de dentro', () => {
+  it('recusa linha torta, letra sem cômodo, vão fora de parede e abertura na parede de fora', () => {
     expect(() => createPlan({ rows: ['SS', 'S'], legend: { S: 'sala' } })).toThrow('linha 1');
     expect(() => createPlan({ rows: ['SX'], legend: { S: 'sala' } })).toThrow('letra');
     expect(() =>
       createPlan({ rows: ['SS'], legend: { S: 'sala' }, openings: [{ x: 1, y: 0, direction: 1 }] }),
     ).toThrow('vão');
     expect(() =>
-      createPlan({ rows: ['SS'], legend: { S: 'sala' }, openings: [{ x: 0, y: 0, direction: 0 }] }),
-    ).toThrow('vão');
+      createPlan({ rows: ['SS'], legend: { S: 'sala' }, open: [{ x: 0, y: 0, direction: 0 }] }),
+    ).toThrow('abertura');
+  });
+
+  it('vão na parede de fora é a entrada', () => {
+    const entrance: Edge = { x: 0, y: 0, direction: 0 };
+    const plan = createPlan({ rows: ['SS'], legend: { S: 'sala' }, openings: [entrance] });
+    expect(edgeKind(plan, entrance)).toBe('opening');
+    expect(edgeKind(plan, { x: 1, y: 0, direction: 0 })).toBe('wall');
+    expect(entrances(plan)).toEqual([entrance]);
   });
 });
 
@@ -113,10 +123,13 @@ describe('a kitnet', () => {
     expect(areaAt(KITNET, { x: 4, y: 2 })).toBe('sala');
   });
 
-  it('as paredes: as de fora primeiro, depois as de dentro, com os 3 vãos', () => {
+  it('as paredes: as de fora primeiro, depois as de dentro, com os 3 vãos e a entrada', () => {
     const edges = wallEdges(KITNET);
     expect(edges.slice(0, 15).every((e) => (e.direction === 0 ? e.y === 0 : e.x === 0))).toBe(true);
     expect(edges).toHaveLength(15 + 13);
-    expect(edges.filter((e) => edgeKind(KITNET, e) === 'opening')).toHaveLength(3);
+    expect(edges.filter((e) => edgeKind(KITNET, e) === 'opening')).toHaveLength(4);
+    // A entrada fica na parede da esquerda, para a sala.
+    expect(entrances(KITNET)).toEqual([{ x: 0, y: 4, direction: 1 }]);
+    expect(areaAt(KITNET, { x: 0, y: 4 })).toBe('sala');
   });
 });

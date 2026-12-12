@@ -189,6 +189,11 @@ export interface SpriteFile {
   rows: string[];
   /** Desenho de costas (opcional), do mesmo tamanho: o móvel girado 180°. */
   backRows?: string[];
+  /**
+   * Desenhos do movimento (opcional, gerados por código): a porta abrindo,
+   * um por ângulo depois do de `rows` (a porta fechada), do mesmo tamanho.
+   */
+  frames?: string[][];
 }
 
 const SYMBOLS = '0123456789abcdefghijklmnopqrstuvwxyz';
@@ -236,22 +241,29 @@ function toRows(sprite: Sprite): string[] {
 
 /** Lê um arquivo de móvel (o desenho de frente). Lança erro em português se estiver inválido. */
 export function spriteFromFile(data: unknown): Sprite {
-  return readFile(data, 'rows')!;
+  return readFile(data, (data as Partial<SpriteFile> | null)?.rows, '');
 }
 
 /** O desenho de costas do arquivo, ou null se ele não tiver. */
 export function backSpriteFromFile(data: unknown): Sprite | null {
-  return readFile(data, 'backRows');
+  const rows = (data as Partial<SpriteFile> | null)?.backRows;
+  return rows === undefined ? null : readFile(data, rows, ' (costas)');
 }
 
-function readFile(data: unknown, side: 'rows' | 'backRows'): Sprite | null {
+/** Os desenhos do movimento (a porta abrindo), ou nenhum. */
+export function frameSpritesFromFile(data: unknown): Sprite[] {
+  const frames = (data as Partial<SpriteFile> | null)?.frames;
+  if (frames === undefined) return [];
+  if (!Array.isArray(frames)) throw new Error('Os desenhos do movimento precisam ser uma lista.');
+  return frames.map((rows, i) => readFile(data, rows, ` (movimento ${i + 1})`));
+}
+
+function readFile(data: unknown, rows: unknown, where: string): Sprite {
   const file = data as Partial<SpriteFile> | null;
   if (!file || file.format !== 'inquilinos-movel' || file.version !== 1) {
     throw new Error('Não é um arquivo de móvel deste jogo.');
   }
   const { footprint, height } = file;
-  const rows = file[side];
-  if (side === 'backRows' && rows === undefined) return null;
   const validSide = (n: unknown) =>
     Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_FOOTPRINT;
   if (!footprint || !validSide(footprint.width) || !validSide(footprint.depth)) {
@@ -262,7 +274,6 @@ function readFile(data: unknown, side: 'rows' | 'backRows'): Sprite | null {
   }
   if (file.palette !== PALETTE_ID) throw new Error(`Paleta desconhecida: ${file.palette}.`);
   const sprite = createSprite(String(file.name ?? 'movel'), footprint, height!);
-  const where = side === 'rows' ? '' : ' (costas)';
   if (!Array.isArray(rows) || rows.length !== sprite.rows) {
     throw new Error(`Número de linhas não bate com o tamanho${where}.`);
   }

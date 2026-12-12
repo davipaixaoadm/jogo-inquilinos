@@ -1,5 +1,5 @@
 import {
-  edgeKind,
+  fitsEdge,
   furnitureType,
   occupiedTiles,
   placedFootprint,
@@ -118,7 +118,8 @@ export function wallSpot(item: PlacedFurniture): Point {
 /**
  * Onde cai o quadro arrastado: no lugar de parede (de fora ou de dentro, sem
  * vão) cujo ponto (`wallSpot`) fica mais perto de `spot`, com o quadro todo
- * na parede. Não confere se o lugar está livre (isso é com `canPlace`).
+ * na parede; a porta, no vão mais perto (`fitsEdge`). Não confere se o lugar
+ * está livre (isso é com `canPlace`).
  */
 export function wallTarget(item: PlacedFurniture, spot: Point, room: Room): PlacedFurniture {
   let best = item;
@@ -127,8 +128,8 @@ export function wallTarget(item: PlacedFurniture, spot: Point, room: Room): Plac
     for (let x = 0; x < room.width; x++) {
       for (const direction of [0, 1] as const) {
         const candidate: PlacedFurniture = { ...item, x, y, direction };
-        const onWall = occupiedTiles(candidate).every(
-          (tile) => edgeKind(room, { ...tile, direction }) === 'wall',
+        const onWall = occupiedTiles(candidate).every((tile) =>
+          fitsEdge(room, item.type, { ...tile, direction }),
         );
         if (!onWall) continue;
         const at = wallSpot(candidate);

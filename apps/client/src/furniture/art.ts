@@ -1,18 +1,25 @@
 import { furnitureType, type Direction } from '@inquilinos/shared';
-import { backSpriteFromFile, spriteFromFile, type Sprite } from '../art/sprite';
+import {
+  backSpriteFromFile,
+  frameSpritesFromFile,
+  spriteFromFile,
+  type Sprite,
+} from '../art/sprite';
 
 /**
  * Arte dos móveis: um arquivo (formato do editor) por item do catálogo, com o
  * mesmo id (`cama-f1-3.json` é a arte de `cama-f1-3`). Entra no build do jogo.
  * O arquivo tem o desenho de frente e, se o móvel gira nas 4 direções, o de
- * costas, e o móvel com tampo diz a altura dele (`surface`). A arte é gerada
- * por código em `tools/arte`.
+ * costas, o móvel com tampo diz a altura dele (`surface`), e a porta traz os
+ * desenhos dela abrindo (`frames`). A arte é gerada por código em `tools/arte`.
  */
 const files = import.meta.glob<unknown>('./*.json', { eager: true, import: 'default' });
 
 interface FurnitureArt {
   front: Sprite;
   back: Sprite | null;
+  /** A porta abrindo, depois do desenho de frente (fechada). */
+  frames: Sprite[];
   /** Altura do tampo em px da arte (só nos móveis com tampo). */
   surface: number | null;
 }
@@ -25,7 +32,12 @@ function surfaceOf(data: unknown): number | null {
 const ART = new Map<string, FurnitureArt>(
   Object.entries(files).map(([path, data]) => [
     path.slice(2, -'.json'.length),
-    { front: spriteFromFile(data), back: backSpriteFromFile(data), surface: surfaceOf(data) },
+    {
+      front: spriteFromFile(data),
+      back: backSpriteFromFile(data),
+      frames: frameSpritesFromFile(data),
+      surface: surfaceOf(data),
+    },
   ]),
 );
 
@@ -51,6 +63,22 @@ export function furnitureArt(typeId: string, direction: Direction = 0): Sprite {
   }
   if (directions === 4 && !art.back) throw new Error(`Falta o desenho de costas de ${typeId}.`);
   return direction >= 2 && art.back ? art.back : art.front;
+}
+
+/**
+ * Quantos desenhos a porta tem, da fechada (0) à aberta (o último), ou 1 para
+ * o móvel que não se mexe.
+ */
+export function furnitureFrameCount(typeId: string): number {
+  return 1 + (ART.get(typeId)?.frames.length ?? 0);
+}
+
+/** O desenho da porta no passo `frame` (0: fechada; ver `furnitureFrameCount`). */
+export function furnitureFrame(typeId: string, frame: number): Sprite {
+  const art = furnitureArt(typeId, 0);
+  if (frame <= 0) return art;
+  const frames = ART.get(typeId)!.frames;
+  return frames[Math.min(frame, frames.length) - 1] ?? art;
 }
 
 /**

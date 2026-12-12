@@ -34,6 +34,12 @@ export const CATEGORY_NAMES: Readonly<Record<FurnitureCategory, string>> = {
  */
 export type FurnitureLayer = 'object' | 'floor' | 'wall';
 
+/**
+ * Onde o item da camada da parede pode ficar: numa parede sem vão (`wall`, o
+ * quadro) ou num vão de porta (`opening`, a porta). Ver docs/GDD.md.
+ */
+export type WallMount = 'wall' | 'opening';
+
 /** Local onde o item costuma ficar. */
 export type FurnitureArea = 'sala' | 'cozinha' | 'quarto' | 'banheiro' | 'servico' | 'externo';
 
@@ -70,6 +76,8 @@ export interface FurnitureType {
   /** Quantas posições o Girar tem: 4 se o móvel tem desenho de costas, senão 2. */
   directions: 2 | 4;
   layer: FurnitureLayer;
+  /** Na camada da parede: numa parede (o quadro) ou num vão (a porta). */
+  mount: WallMount;
   /** Tem tampo: itens pequenos (`fitsOnTop`) ficam em cima, um por tile. */
   hasTop: boolean;
   /** É pequeno: vai no chão ou em cima de um tampo (abajur, TV, micro-ondas). */
@@ -113,6 +121,8 @@ interface Kind {
   directions?: 2 | 4;
   /** Padrão: `object`. */
   layer?: FurnitureLayer;
+  /** Padrão: `wall`. */
+  mount?: WallMount;
   hasTop?: boolean;
   fitsOnTop?: boolean;
 }
@@ -244,6 +254,17 @@ const RELOGIO: Kind = {
   footprint: { width: 1, depth: 1 },
   directions: 2,
   layer: 'wall',
+};
+/** Fica num vão de porta e abre quando o avatar passa (ver docs/GDD.md). */
+const PORTA: Kind = {
+  slug: 'porta',
+  name: 'Porta',
+  category: 'estrutura',
+  area: 'sala',
+  footprint: { width: 1, depth: 1 },
+  directions: 2,
+  layer: 'wall',
+  mount: 'opening',
 };
 const AR_CONDICIONADO: Kind = {
   slug: 'ar-condicionado',
@@ -377,6 +398,7 @@ function line(manufacturer: number, kind: Kind, levels: readonly Level[]): Furni
     slug,
     directions = 4,
     layer = 'object',
+    mount = 'wall',
     hasTop = false,
     fitsOnTop = false,
     ...common
@@ -390,6 +412,7 @@ function line(manufacturer: number, kind: Kind, levels: readonly Level[]): Furni
     price,
     directions,
     layer,
+    mount,
     hasTop,
     fitsOnTop,
     ...options,
@@ -533,6 +556,13 @@ export const FURNITURE_TYPES: Readonly<Record<string, FurnitureType>> = Object.f
       [3, 180, 'Relógio cuco de madeira entalhada, com passarinho, pêndulo e pinhas penduradas'],
       [4, 420, 'Relógio de sol com raios de metal dourado, estilo anos 60'],
       [5, 1300, 'Relógio de pêndulo antigo de madeira nobre, com porta de vidro e pêndulo dourado'],
+    ]),
+    ...line(1, PORTA, [
+      [1, 120, 'Porta de compensado descascada, com trinco de ferrolho e marcas de chute'],
+      [2, 300, 'Porta lisa de madeira pintada de branco, com maçaneta redonda'],
+      [3, 650, 'Porta de madeira almofadada envernizada, com maçaneta de alavanca'],
+      [4, 1400, 'Porta de madeira maciça com faixa de vidro canelado e fechadura dourada'],
+      [5, 3200, 'Porta de madeira nobre ripada, com puxador comprido de inox e fechadura digital'],
     ]),
     ...line(1, AR_CONDICIONADO, [
       [
@@ -866,6 +896,12 @@ export function isWallItem(placed: PlacedFurniture): boolean {
   return furnitureType(placed.type).layer === 'wall';
 }
 
+/** O item é uma porta: fica num vão e abre quando o avatar passa. */
+export function isDoor(placed: PlacedFurniture): boolean {
+  const { layer, mount } = furnitureType(placed.type);
+  return layer === 'wall' && mount === 'opening';
+}
+
 /** Todos os tiles que o móvel colocado ocupa. */
 export function occupiedTiles(placed: PlacedFurniture): Tile[] {
   const { width, depth } = placedFootprint(placed);
@@ -923,4 +959,18 @@ export function matchesSearch(type: FurnitureType, query: string): boolean {
     .split(/\s+/)
     .filter(Boolean)
     .every((word) => text.includes(word) || text.includes(singular(word)));
+}
+
+/**
+ * Quanto a busca bate com o nome genérico do item, para a loja ordenar: 0 é
+ * o nome igual ("porta" acha a Porta), 1 o nome com a busca dentro (o
+ * Porta-retrato), 2 o resto (o guarda-roupa de 2 portas, pela descrição).
+ */
+export function searchRank(type: FurnitureType, query: string): 0 | 1 | 2 {
+  const name = plain(type.name);
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return 2;
+  const joined = words.join(' ');
+  if (name === joined || name === words.map(singular).join(' ')) return 0;
+  return words.every((word) => name.includes(word) || name.includes(singular(word))) ? 1 : 2;
 }
