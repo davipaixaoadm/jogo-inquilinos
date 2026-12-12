@@ -15,7 +15,8 @@ import { FLOOR_THICKNESS, WALL_HEIGHT, WALL_THICKNESS } from './shapes';
 /**
  * Cômodo em foco (o do avatar, ou o do quadro selecionado): o que cobre ele
  * na tela sai da frente, e os outros cômodos ficam escurecidos. Decidido com
- * a casa montada (ver docs/GDD.md).
+ * a casa montada (ver docs/GDD.md). Aqui, cômodo é o que fica entre paredes:
+ * a sala e a cozinha americana, sem parede entre elas, são um só.
  *
  * "Cobre" é: fica na frente de um tile do cômodo (na ordem de desenho) e, na
  * tela, tampa um pedaço da coluna desse tile, do piso até a altura do avatar.
@@ -151,25 +152,53 @@ export function coversTiles(box: DepthBox, shape: readonly Point[], tiles: reado
   );
 }
 
+/** Um cômodo entre paredes: as áreas da planta que se juntam sem parede no meio. */
+export type Zone = ReadonlySet<AreaKind>;
+
+/**
+ * O cômodo entre paredes de cada área da planta. Áreas ligadas por uma borda
+ * aberta (a sala e a cozinha americana) dão o mesmo objeto.
+ */
+export function roomZones(room: Room): Map<AreaKind, Zone> {
+  const zones = new Map<AreaKind, Set<AreaKind>>();
+  for (const area of room.areas) if (!zones.has(area)) zones.set(area, new Set([area]));
+  for (const edge of room.open) {
+    const front = zones.get(areaAt(room, edge)!)!;
+    const back = zones.get(areaAt(room, behindEdge(edge))!)!;
+    if (front === back) continue;
+    for (const area of back) {
+      front.add(area);
+      zones.set(area, front);
+    }
+  }
+  return zones;
+}
+
+/** O tile é do cômodo? */
+export function inZone(room: Room, zone: Zone, tile: Tile): boolean {
+  const area = areaAt(room, tile);
+  return area !== null && zone.has(area);
+}
+
 /** Os tiles do cômodo. */
-export function areaTiles(room: Room, area: AreaKind): Tile[] {
+export function zoneTiles(room: Room, zone: Zone): Tile[] {
   const tiles: Tile[] = [];
   for (let y = 0; y < room.depth; y++) {
-    for (let x = 0; x < room.width; x++)
-      if (room.areas[y * room.width + x] === area) tiles.push({ x, y });
+    for (let x = 0; x < room.width; x++) if (inZone(room, zone, { x, y })) tiles.push({ x, y });
   }
   return tiles;
 }
 
 /**
  * As paredes de dentro que abaixam com o cômodo em foco: as que encostam nele
- * pela frente e as que, mais para a frente, cobrem ele na tela.
+ * pela frente (também as do meio dele, como a da cozinha com o corredor, que
+ * tampam o próprio cômodo) e as que, mais para a frente, cobrem ele na tela.
  */
-export function wallsCovering(room: Room, area: AreaKind, edges: readonly Edge[]): Edge[] {
-  const tiles = areaTiles(room, area);
+export function wallsCovering(room: Room, zone: Zone, edges: readonly Edge[]): Edge[] {
+  const tiles = zoneTiles(room, zone);
   return edges.filter(
     (edge) =>
-      areaAt(room, behindEdge(edge)) === area || coversTiles(wallBox(edge), wallFace(edge), tiles),
+      inZone(room, zone, behindEdge(edge)) || coversTiles(wallBox(edge), wallFace(edge), tiles),
   );
 }
 

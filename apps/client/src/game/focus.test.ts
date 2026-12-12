@@ -1,20 +1,49 @@
-import { edgeKey, isOuterEdge, KITNET, wallEdges, type Edge } from '@inquilinos/shared';
+import {
+  edgeKey,
+  isOuterEdge,
+  KITNET,
+  wallEdges,
+  type AreaKind,
+  type Edge,
+} from '@inquilinos/shared';
 import { describe, expect, it } from 'vitest';
 import {
-  areaTiles,
   coversTiles,
   overlapDepth,
   paintedBounds,
   paintedPolygon,
   rectPolygon,
+  roomZones,
   shadePolygons,
   tileColumn,
   wallFace,
   wallsCovering,
+  zoneTiles,
 } from './focus';
 
 const inner = wallEdges(KITNET).filter((e) => !isOuterEdge(e));
 const keys = (edges: Edge[]) => edges.map(edgeKey).sort();
+const zones = roomZones(KITNET);
+const zone = (area: AreaKind) => zones.get(area)!;
+
+describe('cômodos entre paredes', () => {
+  it('a sala e a cozinha americana, sem parede no meio, são um cômodo só', () => {
+    expect(zone('sala')).toBe(zone('cozinha'));
+    expect([...zone('sala')].sort()).toEqual(['cozinha', 'sala']);
+    expect([...zone('quarto')]).toEqual(['quarto']);
+    expect(zone('banheiro')).not.toBe(zone('servico'));
+    expect(zoneTiles(KITNET, zone('cozinha'))).toHaveLength(38 + 12);
+  });
+
+  it('a parede do meio do cômodo (cozinha com o corredor) não tampa ele', () => {
+    const low = keys(wallsCovering(KITNET, zone('cozinha'), inner));
+    expect(low).toContain('6,3,1');
+    expect(low).toContain('6,4,1');
+    // As do fundo da cozinha ficam altas, para ver quadros e portas.
+    expect(low).not.toContain('7,2,0');
+    expect(low).not.toContain('6,2,1');
+  });
+});
 
 describe('o que cobre o cômodo em foco', () => {
   it('mede quanto dois polígonos convexos se cruzam', () => {
@@ -26,7 +55,7 @@ describe('o que cobre o cômodo em foco', () => {
   });
 
   it('no banheiro, baixa também a parede da área com a cozinha que tampa ele na tela', () => {
-    const low = keys(wallsCovering(KITNET, 'banheiro', inner));
+    const low = keys(wallsCovering(KITNET, zone('banheiro'), inner));
     // As que encostam no banheiro pela frente: corredor (4,3), (5,3) e área/cozinha (6, 0..2).
     for (const key of ['4,3,0', '5,3,0', '6,0,1', '6,1,1', '6,2,1']) expect(low).toContain(key);
     // A da área com a cozinha, nos dois trechos da ponta, fica na frente do banheiro.
@@ -47,7 +76,7 @@ describe('o que cobre o cômodo em foco', () => {
         [{ x: 3, y: 2 }],
       ),
     ).toBe(false);
-    expect(keys(wallsCovering(KITNET, 'quarto', inner))).not.toContain('6,4,1');
+    expect(keys(wallsCovering(KITNET, zone('quarto'), inner))).not.toContain('6,4,1');
   });
 
   it('o que fica atrás do cômodo não cobre, mesmo cruzando na tela', () => {
@@ -60,7 +89,7 @@ describe('o que cobre o cômodo em foco', () => {
   });
 
   it('a sombra cobre o piso de cada tile escurecido e as paredes de fora atrás dele', () => {
-    const quarto = areaTiles(KITNET, 'quarto');
+    const quarto = zoneTiles(KITNET, zone('quarto'));
     expect(quarto).toHaveLength(16);
     const dim = (t: { x: number; y: number }) => t.x === 0 && t.y === 0;
     // O canto: piso, a parede de cada lado com o topo dela, e o topo do canto.
