@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { furnitureArt } from '../furniture/art';
-import { createRoom, type PlacedFurniture } from '@inquilinos/shared';
+import { createRoom, KITNET, type PlacedFurniture } from '@inquilinos/shared';
 import {
   dropTarget,
   furnitureLift,
@@ -126,14 +126,22 @@ describe('quadro arrastado', () => {
     expect(left(0).x).toBeLessThan(0);
   });
 
-  it('à direita do canto do fundo vai para a parede da direita, no tile embaixo do ponto', () => {
+  it('à direita do canto do fundo vai para a parede da direita, no lugar mais perto do ponto', () => {
     expect(wallTarget(picture, wallSpot({ ...picture, x: 4 }), room)).toEqual({ ...picture, x: 4 });
-    // Longe da parede, só conta a posição na horizontal.
-    const far = wallSpot({ ...picture, x: 3 });
-    expect(wallTarget(picture, { x: far.x + 15, y: far.y + 200 }, room)).toEqual({
+    const near = wallSpot({ ...picture, x: 3 });
+    expect(wallTarget(picture, { x: near.x + 10, y: near.y + 10 }, room)).toEqual({
       ...picture,
       x: 3,
     });
+  });
+
+  it('vai para a parede de dentro mais perto, do lado do cômodo da frente, e não no vão', () => {
+    // Na sala, perto da parede do quarto (bordas (0..2, 3, 0); o vão é a (1, 3)).
+    const wall = { ...picture, x: 2, y: 3 };
+    expect(wallTarget(picture, wallSpot(wall), KITNET)).toEqual(wall);
+    const door = wallSpot({ ...picture, x: 1, y: 3 });
+    const target = wallTarget(picture, door, KITNET);
+    expect(target.y === 3 && target.x === 1 && target.direction === 0).toBe(false);
   });
 
   it('à esquerda vai para a parede da esquerda, espelhado', () => {

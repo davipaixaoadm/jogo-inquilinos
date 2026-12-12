@@ -25,7 +25,7 @@ function toolHint(kind: FinishKind, tool: RenovationTool | null): string {
   if (tool === null) {
     return kind === 'piso'
       ? 'Escolha um piso e pinte o chão.'
-      : 'Escolha uma parede e pinte as paredes.';
+      : 'Escolha uma parede. Toque num cômodo para vê-lo.';
   }
   if (tool.id === null) {
     return tool.kind === 'piso'
@@ -59,25 +59,24 @@ export function RenovationBar({
   renovation: RenovationUi;
   money: number;
 }) {
-  const { tool, cost } = renovation;
+  const { kind, tool, cost } = renovation;
   const chosen = tool?.id ? finishType(tool.id) : null;
-  const [kind, setKind] = useState<FinishKind>(tool?.kind ?? 'piso');
   const [use, setUse] = useState<FinishUse>(chosen?.use ?? 'comum');
   const types = Object.values(FINISH_TYPES).filter((t) => t.kind === kind && t.use === use);
   const isChosen = (id: string | null) => tool?.kind === kind && tool.id === id;
   const choose = (id: string | null) => game.chooseFinish(isChosen(id) ? null : { kind, id });
-  const switchKind = (next: FinishKind) => {
-    setKind(next);
-    // A ferramenta do outro tipo sairia pintando o que não aparece nas amostras.
-    if (tool && tool.kind !== next) game.chooseFinish(null);
-  };
 
   return (
     <footer className="bottombar" aria-label="Reforma">
       <div className="renovation-head">
         <div className="chips" role="group" aria-label="Piso ou parede">
           {KINDS.map((k) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => switchKind(k)}>
+            <button
+              key={k}
+              type="button"
+              aria-pressed={kind === k}
+              onClick={() => game.setRenovationKind(k)}
+            >
               {KIND_NAMES[k]}
             </button>
           ))}

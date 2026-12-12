@@ -1,4 +1,4 @@
-import { createRoom, FINISH_TYPES } from '@inquilinos/shared';
+import { createRoom, FINISH_TYPES, type Edge } from '@inquilinos/shared';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_FLOOR,
@@ -10,11 +10,14 @@ import {
   type SurfaceArt,
 } from '../surfaces/art';
 import {
+  DOOR_GAP,
   floorSurface,
+  hitsWall,
+  LOW_WALL,
   roomSurfaces,
   tileHash,
   variantIndex,
-  wallSegmentAt,
+  wallPiece,
   wallSurface,
 } from './surfaces';
 
@@ -94,7 +97,7 @@ describe('paredes montadas', () => {
   });
 
   it('cada trecho usa a textura dele, contado do canto', () => {
-    const wall = (side: 0 | 1, index: number) => plain('wall', side === 1 && index === 2 ? 9 : 4);
+    const wall = (edge: Edge) => plain('wall', edge.direction === 1 && edge.y === 2 ? 9 : 4);
     const left = wallSurface(room, 1, wall);
     expect(painted(left.bitmap.pixels.map((c) => (c === 9 ? 1 : 0)))).toBe(16 * WALL_ART_HEIGHT);
     const right = wallSurface(room, 0, wall);
@@ -110,22 +113,81 @@ describe('paredes montadas', () => {
   });
 });
 
+describe('trecho de parede de dentro', () => {
+  const edge: Edge = { x: 2, y: 3, direction: 0 };
+
+  it('alta tem 16 colunas de 36 px; baixa, de 6 px', () => {
+    expect(painted(wallPiece(edge, plain('wall', 4), WALL_ART_HEIGHT, false).bitmap.pixels)).toBe(
+      16 * WALL_ART_HEIGHT,
+    );
+    expect(painted(wallPiece(edge, plain('wall', 4), LOW_WALL, false).bitmap.pixels)).toBe(
+      16 * LOW_WALL,
+    );
+    const left = wallPiece({ ...edge, direction: 1 }, plain('wall', 4), WALL_ART_HEIGHT, false);
+    expect(painted(left.bitmap.pixels)).toBe(16 * WALL_ART_HEIGHT);
+    expect(left.shade).toBe(true);
+  });
+
+  it('o vão é um buraco no meio, do chão até a altura da porta', () => {
+    const { bitmap } = wallPiece(edge, plain('wall', 4), WALL_ART_HEIGHT, true);
+    const hole = (DOOR_GAP.to - DOOR_GAP.from) * DOOR_GAP.height;
+    expect(painted(bitmap.pixels)).toBe(16 * WALL_ART_HEIGHT - hole);
+  });
+
+  it('na borda de trás do tile, igual à parede de fora no mesmo lugar', () => {
+    const art = surfaceArt(DEFAULT_WALL);
+    const outer = wallSurface(room, 0, () => art);
+    const piece = wallPiece({ x: 2, y: 0, direction: 0 }, art, WALL_ART_HEIGHT, false);
+    const dx = (piece.origin.x - outer.origin.x) / 2;
+    const dy = (piece.origin.y - outer.origin.y) / 2;
+    let compared = 0;
+    for (let j = 0; j < piece.bitmap.rows; j++) {
+      for (let i = 0; i < piece.bitmap.width; i++) {
+        const color = piece.bitmap.pixels[j * piece.bitmap.width + i]!;
+        if (color === 0) continue;
+        expect(outer.bitmap.pixels[(j + dy) * outer.bitmap.width + i + dx]).toBe(color);
+        compared++;
+      }
+    }
+    expect(compared).toBe(16 * WALL_ART_HEIGHT);
+    // Contorno: pé e topo no começo (o canto de trás do tile) e no fim, em px de mundo.
+    expect(piece.outline).toEqual([
+      { x: 64, y: 16 },
+      { x: 64, y: 16 - 72 },
+      { x: 96, y: 32 - 72 },
+      { x: 96, y: 32 },
+    ]);
+  });
+});
+
 describe('toque na parede', () => {
-  it('acha o trecho de cada lado pelo ponto, e nada fora da parede', () => {
-    // Pé da parede da direita no meio do trecho i, em px de mundo: o trecho vai
-    // de x = 32i a 32(i + 1), e o pé desce 16 px por trecho a partir do canto.
-    const foot = (i: number) => ({ x: (i + 0.5) * 32, y: (i + 0.5 - 1) * 16 });
-    expect(wallSegmentAt(room, { x: foot(2).x, y: foot(2).y - 10 })).toEqual({ side: 0, index: 2 });
-    expect(wallSegmentAt(room, { x: foot(2).x, y: foot(2).y - 70 })).toEqual({ side: 0, index: 2 });
+  // Pé da parede da direita no meio do trecho i, em px de mundo: o trecho vai
+  // de x = 32i a 32(i + 1), e o pé desce 16 px por trecho a partir do canto.
+  const foot = (i: number) => ({ x: (i + 0.5) * 32, y: (i + 0.5 - 1) * 16 });
+  const right = (i: number): Edge => ({ x: i, y: 0, direction: 0 });
+
+  it('acerta o trecho pelo ponto, e nada fora dele', () => {
+    const at = (dy: number) => ({ x: foot(2).x, y: foot(2).y + dy });
+    expect(hitsWall(right(2), WALL_ART_HEIGHT, at(-10))).toBe(true);
+    expect(hitsWall(right(2), WALL_ART_HEIGHT, at(-70))).toBe(true);
+    expect(hitsWall(right(3), WALL_ART_HEIGHT, at(-10))).toBe(false);
+    // Acima do topo (72 px de mundo) e embaixo do pé (no piso).
+    expect(hitsWall(right(2), WALL_ART_HEIGHT, at(-80))).toBe(false);
+    expect(hitsWall(right(2), WALL_ART_HEIGHT, at(20))).toBe(false);
+    // Baixa: só os 12 px de baixo.
+    expect(hitsWall(right(2), LOW_WALL, at(-10))).toBe(true);
+    expect(hitsWall(right(2), LOW_WALL, at(-20))).toBe(false);
     // A da esquerda é o espelho.
-    expect(wallSegmentAt(room, { x: -foot(7).x, y: foot(7).y - 30 })).toEqual({
-      side: 1,
-      index: 7,
-    });
-    // Acima do topo (72 px de mundo), embaixo do pé (no piso) e depois do fim da parede.
-    expect(wallSegmentAt(room, { x: foot(2).x, y: foot(2).y - 80 })).toBeNull();
-    expect(wallSegmentAt(room, { x: foot(2).x, y: foot(2).y + 20 })).toBeNull();
-    expect(wallSegmentAt(room, { x: foot(6).x, y: foot(6).y - 10 })).toBeNull();
+    expect(
+      hitsWall({ x: 0, y: 7, direction: 1 }, WALL_ART_HEIGHT, { x: -foot(7).x, y: foot(7).y - 30 }),
+    ).toBe(true);
+  });
+
+  it('no vão, o toque passa', () => {
+    const middle = { x: foot(2).x, y: foot(2).y - 20 };
+    expect(hitsWall(right(2), WALL_ART_HEIGHT, middle, true)).toBe(false);
+    // Acima da porta ainda é parede.
+    expect(hitsWall(right(2), WALL_ART_HEIGHT, { ...middle, y: foot(2).y - 66 }, true)).toBe(true);
   });
 });
 

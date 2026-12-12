@@ -1,4 +1,4 @@
-import { isWallSegment, type Room, type Tile, type WallSegment } from '@inquilinos/shared';
+import type { Edge, Room, Tile } from '@inquilinos/shared';
 import type { Bitmap } from '../art/sprite';
 import { ART_TILE_HEIGHT, ART_TILE_WIDTH } from '../art/sprite';
 import { WALL_ART_HEIGHT, WALL_SEGMENT, type SurfaceArt } from '../surfaces/art';
@@ -24,10 +24,10 @@ export interface RoomSurface {
   shade: boolean;
 }
 
-/** Qual textura vai em cada tile do piso e em cada trecho de parede (`index` a partir do canto). */
+/** Qual textura vai em cada tile do piso e em cada trecho de parede (a borda de trás de um tile). */
 export interface SurfaceChoice {
   floor: (tile: Tile) => SurfaceArt;
-  wall: (side: 0 | 1, index: number) => SurfaceArt;
+  wall: (edge: Edge) => SurfaceArt;
 }
 
 const HALF_W = ART_TILE_WIDTH / 2;
@@ -76,10 +76,45 @@ export function floorSurface(room: Room, floor: SurfaceChoice['floor']): RoomSur
   return { id: 'piso', bitmap: image, origin: toWorld(origin), shade: false };
 }
 
+/** Vão da porta num trecho de parede, em px da arte: colunas (do começo do trecho) e altura. */
+export const DOOR_GAP = { from: 3, to: 13, height: 27 } as const;
+/** Altura da parede de dentro abaixada, em px da arte: um rodapé, para ver o que tem atrás. */
+export const LOW_WALL = 6;
+
+/** Canto de trás do tile da borda, em px da arte: onde o trecho de parede começa. */
+function edgeStart(edge: Edge): Point {
+  return { x: (edge.x - edge.y) * HALF_W, y: (edge.x + edge.y) * HALF_H - HALF_H };
+}
+
 /**
- * Uma parede inteira: um trecho por tile, cada um com as colunas da faixa da
- * textura na posição dele (o desenho atravessa os trechos). A parede da
- * esquerda começa no meio da faixa, para o canto não ficar igual dos dois lados.
+ * Ponto (px da arte) no trecho de parede da borda: `t` ao longo dele (0 a 16,
+ * a partir do canto de trás do tile) e `h` a altura acima do pé.
+ */
+function wallLocal(edge: Edge, ax: number, ay: number): { t: number; h: number } {
+  const start = edgeStart(edge);
+  const t = edge.direction === 0 ? ax - start.x : start.x - ax;
+  return { t, h: start.y + t / 2 - ay };
+}
+
+const inDoorGap = (t: number, h: number) =>
+  t >= DOOR_GAP.from && t < DOOR_GAP.to && h < DOOR_GAP.height;
+
+/**
+ * Cor do pixel da parede: a coluna da faixa da textura na posição ao longo da
+ * linha da parede (o desenho atravessa os trechos vizinhos), e a linha pela
+ * altura. As paredes da direção 1 começam no meio da faixa, para o canto não
+ * ficar igual dos dois lados.
+ */
+function wallPixel(edge: Edge, art: SurfaceArt, t: number, h: number): number {
+  const along = (edge.direction === 0 ? edge.x : edge.y) * WALL_SEGMENT + t;
+  const column = (Math.floor(along) + (edge.direction === 0 ? 0 : art.width / 2)) % art.width;
+  const row = WALL_ART_HEIGHT - 1 - Math.floor(h);
+  return art.variants[0]![row * art.width + column]!;
+}
+
+/**
+ * Uma parede de fora inteira: um trecho por tile. A da direita (lado 0) são
+ * as bordas (x, 0, 0); a da esquerda (lado 1), as (0, y, 1).
  */
 export function wallSurface(room: Room, side: 0 | 1, wall: SurfaceChoice['wall']): RoomSurface {
   const length = side === 0 ? room.width : room.depth;
@@ -91,34 +126,82 @@ export function wallSurface(room: Room, side: 0 | 1, wall: SurfaceChoice['wall']
       const ax = origin.x + i + 0.5;
       const ay = origin.y + j + 0.5;
       // Distância ao longo da parede, em px da faixa, a partir do canto.
-      const along = side === 0 ? ax : -ax;
-      const h = (along / WALL_SEGMENT - 1) * HALF_H - ay;
-      if (h < 0 || h >= WALL_ART_HEIGHT || along >= width) continue;
-      const index = Math.floor(along / WALL_SEGMENT);
-      const art = wall(side, index);
-      const start = side === 0 ? 0 : art.width / 2;
-      const column = (Math.floor(along) + start) % art.width;
-      const row = WALL_ART_HEIGHT - 1 - Math.floor(h);
-      image.pixels[j * image.width + i] = art.variants[0]![row * art.width + column]!;
+      const index = Math.floor((side === 0 ? ax : -ax) / WALL_SEGMENT);
+      if (index >= length) continue;
+      const edge: Edge =
+        side === 0 ? { x: index, y: 0, direction: 0 } : { x: 0, y: index, direction: 1 };
+      const { t, h } = wallLocal(edge, ax, ay);
+      if (h < 0 || h >= WALL_ART_HEIGHT) continue;
+      image.pixels[j * image.width + i] = wallPixel(edge, wall(edge), t, h);
     }
   }
   return { id: `parede-${side}`, bitmap: image, origin: toWorld(origin), shade: side === 1 };
 }
 
+/** Um trecho de parede de dentro pronto para desenhar. */
+export interface WallPiece {
+  bitmap: Bitmap;
+  /** Canto de cima à esquerda da imagem, em px de mundo. */
+  origin: Point;
+  /** Parede da direção 1: mais escura, como a parede de fora da esquerda. */
+  shade: boolean;
+  /** Contorno: o pé no começo, o topo no começo, o topo no fim e o pé no fim (px de mundo). */
+  outline: [Point, Point, Point, Point];
+}
+
+/**
+ * Trecho de parede de dentro, na borda `edge`, com `height` px da arte de
+ * altura (a parede inteira ou abaixada) e o vão da porta, se tiver. Os pixels
+ * caem na mesma grade do piso e das paredes de fora.
+ */
+export function wallPiece(
+  edge: Edge,
+  art: SurfaceArt,
+  height: number,
+  opening: boolean,
+): WallPiece {
+  const start = edgeStart(edge);
+  const origin = {
+    x: edge.direction === 0 ? start.x : start.x - WALL_SEGMENT,
+    y: start.y - height,
+  };
+  const image = bitmap(WALL_SEGMENT, height + HALF_H);
+  for (let j = 0; j < image.rows; j++) {
+    for (let i = 0; i < image.width; i++) {
+      const { t, h } = wallLocal(edge, origin.x + i + 0.5, origin.y + j + 0.5);
+      if (h < 0 || h >= height || (opening && inDoorGap(t, h))) continue;
+      image.pixels[j * image.width + i] = wallPixel(edge, art, t, h);
+    }
+  }
+  const end = {
+    x: start.x + (edge.direction === 0 ? WALL_SEGMENT : -WALL_SEGMENT),
+    y: start.y + HALF_H,
+  };
+  const up = (p: Point) => toWorld({ x: p.x, y: p.y - height });
+  return {
+    bitmap: image,
+    origin: toWorld(origin),
+    shade: edge.direction === 1,
+    outline: [toWorld(start), up(start), up(end), toWorld(end)],
+  };
+}
+
 /** Folga embaixo da parede (px da arte) para o toque no pé dela ainda contar. */
 const WALL_HIT_MARGIN = 2;
 
-/** Trecho de parede no ponto (px de mundo), ou null se o ponto não está numa parede. */
-export function wallSegmentAt(room: Room, world: Point): WallSegment | null {
-  const ax = world.x / ART_SCALE;
-  const ay = world.y / ART_SCALE;
-  // À direita do canto do fundo é a parede da direita; à esquerda, a outra.
-  const side = ax >= 0 ? 0 : 1;
-  const along = side === 0 ? ax : -ax;
-  const h = (along / WALL_SEGMENT - 1) * HALF_H - ay;
-  if (h < -WALL_HIT_MARGIN || h >= WALL_ART_HEIGHT) return null;
-  const segment: WallSegment = { side, index: Math.floor(along / WALL_SEGMENT) };
-  return isWallSegment(room, segment) ? segment : null;
+/**
+ * O ponto (px de mundo) cai no trecho de parede da borda, com `height` px da
+ * arte de altura? O vão da porta não conta: ali se vê o que está atrás.
+ */
+export function hitsWall(edge: Edge, height: number, world: Point, opening = false): boolean {
+  const { t, h } = wallLocal(edge, world.x / ART_SCALE, world.y / ART_SCALE);
+  return (
+    t >= 0 &&
+    t < WALL_SEGMENT &&
+    h >= -WALL_HIT_MARGIN &&
+    h < height &&
+    !(opening && inDoorGap(t, h))
+  );
 }
 
 /** As duas paredes e o piso, na ordem de desenho. */

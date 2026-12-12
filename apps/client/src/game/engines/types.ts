@@ -1,6 +1,6 @@
 import type { Room, Tile } from '@inquilinos/shared';
 import type { Sprite } from '../../art/sprite';
-import type { RoomSurface } from '../surfaces';
+import type { RoomSurface, WallPiece } from '../surfaces';
 import type { Camera } from '../camera';
 import type { ImageRect } from '../furniture';
 import type { Point } from '../iso';
@@ -19,8 +19,16 @@ export interface FurnitureSprite {
   tint?: number;
   /** Item do piso (tapete): fica numa camada embaixo do destaque e dos objetos. */
   floor?: boolean;
-  /** Item da parede (quadro): fica numa camada logo acima das paredes, atrás de tudo. */
+  /**
+   * Item numa parede de fora (quadro): fica numa camada logo acima delas, atrás
+   * de tudo. Numa parede de dentro, fica com os objetos, logo depois do trecho.
+   */
   wall?: boolean;
+}
+
+/** Trecho de parede de dentro para desenhar. */
+export interface WallSprite extends WallPiece {
+  id: string;
 }
 
 /** Destaque no piso: móvel selecionado, lugar válido ou inválido ao arrastar. */
@@ -61,6 +69,11 @@ export interface SceneView {
   setHighlight(tiles: readonly Tile[], kind: HighlightKind, options?: HighlightOptions): void;
   /** Troca o piso e as paredes (imagens montadas em `game/surfaces.ts`). */
   setSurfaces(surfaces: readonly RoomSurface[]): void;
+  /**
+   * Troca os trechos de parede de dentro. Ficam na camada dos objetos e entram
+   * na ordem de desenho (`setDepthOrder`) pelo id.
+   */
+  setWalls(pieces: readonly WallSprite[]): void;
   /** Troca os móveis da sala. */
   setFurniture(items: readonly FurnitureSprite[]): void;
   /** Ordem de desenho dos móveis e do avatar (`AVATAR_ID`), de trás para frente (os tapetes, na camada deles). */

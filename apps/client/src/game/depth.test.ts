@@ -1,7 +1,7 @@
 import type { PlacedFurniture } from '@inquilinos/shared';
 import { describe, expect, it } from 'vitest';
 import { depthOrder } from './depth';
-import { avatarBox, furnitureBox } from './furniture';
+import { avatarBox, furnitureBox, wallBox } from './furniture';
 
 const bed = (x: number, y: number, direction: 0 | 1 = 0): PlacedFurniture => ({
   id: 'cama-1',
@@ -50,5 +50,35 @@ describe('ordem de desenho', () => {
       avatarBox({ x: 2, y: 2 }),
     ];
     expect(depthOrder(boxes).sort()).toEqual([0, 1, 2]);
+  });
+});
+
+describe('paredes de dentro na ordem', () => {
+  // Parede entre o quarto (y ≤ 2) e a sala (y ≥ 3): borda de trás do tile (1, 3).
+  const wall = wallBox({ x: 1, y: 3, direction: 0 });
+  /** Quem é desenhado primeiro: a parede ou o avatar. */
+  const before = (avatar: { x: number; y: number }) =>
+    depthOrder([wall, avatarBox(avatar)])[0] === 0 ? 'parede' : 'avatar';
+
+  it('avatar na sala fica na frente; no quarto, atrás', () => {
+    expect(before({ x: 1, y: 3 })).toBe('parede');
+    expect(before({ x: 1, y: 2 })).toBe('avatar');
+    // Do lado, depois do fim da parede, também.
+    expect(before({ x: 2, y: 3 })).toBe('parede');
+  });
+
+  it('móvel encostado dos dois lados da parede', () => {
+    const order = (x: number, y: number) =>
+      depthOrder([wall, furnitureBox(bed(x, y))])[0] === 0 ? 'parede' : 'cama';
+    expect(order(0, 3)).toBe('parede');
+    expect(order(0, 1)).toBe('cama');
+  });
+
+  it('parede da outra direção: a borda do lado x − 1', () => {
+    const side = wallBox({ x: 3, y: 1, direction: 1 });
+    const first = (x: number) =>
+      depthOrder([side, avatarBox({ x, y: 1 })])[0] === 0 ? 'parede' : 'avatar';
+    expect(first(3)).toBe('parede');
+    expect(first(2)).toBe('avatar');
   });
 });

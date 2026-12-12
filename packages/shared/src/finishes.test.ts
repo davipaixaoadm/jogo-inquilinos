@@ -12,7 +12,7 @@ import {
   setWall,
   wallAt,
 } from './finishes';
-import { createRoom } from './room';
+import { createRoom, KITNET } from './room';
 
 const room = createRoom(6, 8);
 const paint = (tiles: [number, number][], id: string | null, from = NO_FINISHES) =>
@@ -109,31 +109,47 @@ describe('reforma do piso', () => {
 });
 
 describe('reforma da parede', () => {
-  it('põe e tira a parede de um trecho, em cada lado', () => {
-    const right = setWall(room, NO_FINISHES, { side: 0, index: 5 }, 'parede-f1-4')!;
-    expect(wallAt(right, { side: 0, index: 5 })).toBe('parede-f1-4');
-    expect(wallAt(right, { side: 1, index: 5 })).toBeNull();
-    const both = setWall(room, right, { side: 1, index: 7 }, 'parede-banheiro-f1-2')!;
-    expect(both.walls).toEqual({ '0:5': 'parede-f1-4', '1:7': 'parede-banheiro-f1-2' });
-    expect(setWall(room, both, { side: 0, index: 5 }, 'parede-f1-4')).toBe(both);
-    expect(wallAt(setWall(room, both, { side: 0, index: 5 }, null)!, { side: 0, index: 5 })).toBe(
-      null,
+  const kitnet = (edges: [number, number, 0 | 1][], id: string | null, from = NO_FINISHES) =>
+    edges.reduce((f, [x, y, direction]) => setWall(KITNET, f, { x, y, direction }, id)!, from);
+
+  it('põe e tira a parede de um trecho, de fora ou de dentro', () => {
+    const one = kitnet([[5, 0, 0]], 'parede-f1-4');
+    expect(wallAt(one, { x: 5, y: 0, direction: 0 })).toBe('parede-f1-4');
+    expect(wallAt(one, { x: 0, y: 5, direction: 1 })).toBeNull();
+    // A parede do quarto, vista da sala (3,2), e o trecho com o vão da porta do banheiro.
+    const inside = kitnet(
+      [
+        [3, 2, 1],
+        [4, 2, 0],
+      ],
+      'parede-banheiro-f1-2',
+      one,
     );
+    expect(inside.walls).toEqual({
+      '5,0,0': 'parede-f1-4',
+      '3,2,1': 'parede-banheiro-f1-2',
+      '4,2,0': 'parede-banheiro-f1-2',
+    });
+    expect(setWall(KITNET, inside, { x: 5, y: 0, direction: 0 }, 'parede-f1-4')).toBe(inside);
+    expect(wallAt(kitnet([[5, 0, 0]], null, inside), { x: 5, y: 0, direction: 0 })).toBeNull();
   });
 
-  it('não põe fora da parede nem piso na parede (nem parede no chão)', () => {
-    // A da direita tem 6 trechos (a largura); a da esquerda, 8 (a profundidade).
-    expect(setWall(room, NO_FINISHES, { side: 0, index: 6 }, 'parede-f1-1')).toBeNull();
-    expect(setWall(room, NO_FINISHES, { side: 1, index: 7 }, 'parede-f1-1')).not.toBeNull();
-    expect(setWall(room, NO_FINISHES, { side: 0, index: 0 }, 'piso-f1-1')).toBeNull();
-    expect(setFloor(room, NO_FINISHES, { x: 0, y: 0 }, 'parede-f1-1')).toBeNull();
+  it('não põe onde não tem parede, nem piso na parede (nem parede no chão)', () => {
+    const wall = (x: number, y: number, direction: 0 | 1, id = 'parede-f1-1') =>
+      setWall(KITNET, NO_FINISHES, { x, y, direction }, id);
+    expect(wall(8, 0, 0)).toBeNull(); // fora da sala
+    expect(wall(1, 1, 0)).toBeNull(); // dentro do quarto
+    expect(wall(5, 3, 1)).toBeNull(); // cozinha aberta para a sala
+    expect(wall(0, 6, 1)).not.toBeNull();
+    expect(wall(0, 0, 0, 'piso-f1-1')).toBeNull();
+    expect(setFloor(KITNET, NO_FINISHES, { x: 0, y: 0 }, 'parede-f1-1')).toBeNull();
   });
 
   it('o orçamento soma o piso e a parede, cada um pelo preço dele', () => {
-    const before = setWall(room, NO_FINISHES, { side: 1, index: 0 }, 'parede-f1-2')!;
-    let after = paint([[0, 0]], 'piso-f1-1', before);
-    after = setWall(room, after, { side: 0, index: 0 }, 'parede-banheiro-f1-5')!;
-    after = setWall(room, after, { side: 1, index: 0 }, null)!;
+    const before = kitnet([[0, 0, 1]], 'parede-f1-2');
+    let after = setFloor(KITNET, before, { x: 0, y: 0 }, 'piso-f1-1')!;
+    after = kitnet([[0, 0, 0]], 'parede-banheiro-f1-5', after);
+    after = kitnet([[0, 0, 1]], null, after);
     expect(renovationEstimate(before, after)).toEqual({
       area: 1,
       walls: 1,
@@ -142,15 +158,20 @@ describe('reforma da parede', () => {
     });
   });
 
-  it('o salvo só guarda parede de verdade num trecho que existe', () => {
-    const saved = sanitizeFinishes(room, {
+  it('o salvo só guarda parede de verdade num trecho que existe, e lê o jeito antigo', () => {
+    const saved = sanitizeFinishes(KITNET, {
       walls: {
-        '0:2': 'parede-f1-3',
-        '0:6': 'parede-f1-3',
-        '1:1': 'piso-f1-1',
+        '3,2,1': 'parede-f1-3',
+        '1,1,0': 'parede-f1-3',
+        '0,2,1': 'piso-f1-1',
+        '0:2': 'parede-f1-1',
+        '1:6': 'parede-f1-2',
         '2:0': 'parede-f1-1',
       },
     });
-    expect(saved).toEqual({ floors: {}, walls: { '0:2': 'parede-f1-3' } });
+    expect(saved).toEqual({
+      floors: {},
+      walls: { '3,2,1': 'parede-f1-3', '2,0,0': 'parede-f1-1', '0,6,1': 'parede-f1-2' },
+    });
   });
 });

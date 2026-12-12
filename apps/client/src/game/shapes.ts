@@ -25,7 +25,8 @@ const WALL_BASE = 0xc9bea9;
 const WALL_BASE_SHADE = 0xa39a8d;
 const FLOOR_SIDE_LEFT = 0x6a655d;
 const FLOOR_SIDE_RIGHT = 0x57534c;
-const WALL_LINE = 0x8c806b;
+/** Contorno das paredes (de fora e de dentro). */
+export const WALL_LINE = 0x8c806b;
 /** Sombra do piso junto das paredes: dá fundo ao canto. */
 const WALL_SHADOW = { color: 0x000000, alpha: 0.14, depth: 6 };
 

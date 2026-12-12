@@ -55,6 +55,9 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Piso de cimento queimado e parede de reboco com tijolos à mostra como padrão, desenhados de texturas (sem o piso quadriculado).
 - [x] Reforma: modo sem os móveis, pisos comum e de banheiro em 5 níveis, preço por m², paga ao concluir.
 - [x] Reforma: paredes comum e de banheiro em 5 níveis, preço por metro de parede.
+- [x] Kitnet com cômodos: planta fixa de 8×7 (quarto, banheiro, sala, cozinha americana e área de serviço), paredes de dentro que abaixam quando tampam o cômodo do avatar e botão para baixar todas.
+- [ ] Portas em 5 níveis, nos vãos da planta.
+- [ ] Janelas em 5 níveis, nas paredes de fora.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
