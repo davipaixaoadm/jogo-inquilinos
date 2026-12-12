@@ -69,6 +69,37 @@ body,
   opacity: 0.7;
 }
 
+/* O palco e, por cima dele, os botões que não fazem parte do jogo. */
+.stage-area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.stage-button {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #3a4560;
+  border-radius: 22px;
+  background: rgba(42, 51, 71, 0.92);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stage-button[aria-pressed='true'] {
+  border-color: #4f7cff;
+  background: #4f7cff;
+  color: #fff;
+}
+
 .stage {
   position: relative;
   flex: 1;

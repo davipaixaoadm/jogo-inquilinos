@@ -1,8 +1,13 @@
 import {
   blockedTiles,
   buyFurniture,
+  AREA_NAMES,
+  areaAt,
+  behindEdge,
   canPlace,
-  createRoom,
+  canStep,
+  edgeKey,
+  edgeKind,
   findFreeSpot,
   findPath,
   floorAt,
@@ -11,11 +16,12 @@ import {
   furnitureType,
   isFloorItem,
   isInsideRoom,
+  isOuterEdge,
   isWallItem,
   itemsOn,
+  KITNET,
   nextDirections,
   occupiedTiles,
-  otherWall,
   putFurniture,
   renovate,
   renovationEstimate,
@@ -25,7 +31,11 @@ import {
   setWall,
   wallAt,
   storeFurniture,
+  wallEdges,
+  wallTurns,
   withMoved,
+  type AreaKind,
+  type Edge,
   type PlacedFurniture,
   type Estimate,
   type FinishKind,
@@ -46,12 +56,13 @@ import {
   zoomLimits,
   type Camera,
 } from './camera';
-import { depthOrder } from './depth';
+import { depthOrder, type DepthBox } from './depth';
 import {
   ART_SCALE,
   avatarBox,
   dropTarget,
   furnitureBox,
+  wallBox,
   furnitureLift,
   furnitureRect,
   hitFurniture,
@@ -60,14 +71,27 @@ import {
   type TopSurface,
 } from './furniture';
 import { distance, listenGestures } from './gestures';
-import { roomSurfaces, wallSegmentAt, type SurfaceChoice } from './surfaces';
-import { DEFAULT_FLOOR, DEFAULT_WALL, surfaceArt } from '../surfaces/art';
+import {
+  hitsWall,
+  LOW_WALL,
+  roomSurfaces,
+  wallPiece,
+  type SurfaceChoice,
+  type WallPiece,
+} from './surfaces';
+import { DEFAULT_FLOOR, DEFAULT_WALL, surfaceArt, WALL_ART_HEIGHT } from '../surfaces/art';
 import { tileToWorld, worldToTile, type Point } from './iso';
 import { loadFinishes, saveFinishes } from './finishStorage';
 import { loadLayout, saveLayout } from './layoutStorage';
 import { loadWallet, saveWallet } from './walletStorage';
 import { Walker } from './walker';
-import { AVATAR_ID, type CreateView, type FurnitureSprite, type SceneView } from './engines/types';
+import {
+  AVATAR_ID,
+  type CreateView,
+  type FurnitureSprite,
+  type SceneView,
+  type WallSprite,
+} from './engines/types';
 
 export interface GameStats {
   fps: number;
@@ -96,6 +120,8 @@ export interface RenovationTool {
 
 /** Reforma aberta, como a interface mostra: a ferramenta e o orçamento até agora. */
 export interface RenovationUi extends Estimate {
+  /** A aba: piso (as paredes de dentro ficam baixas) ou parede. */
+  kind: FinishKind;
   /** Null: nada escolhido (um dedo move a câmera). */
   tool: RenovationTool | null;
 }
@@ -111,6 +137,8 @@ export interface GameUiState {
   message: string | null;
   /** Reforma aberta (a casa sem móveis), ou null. */
   renovation: RenovationUi | null;
+  /** O jogador baixou todas as paredes de dentro (botão). */
+  wallsDown: boolean;
 }
 
 /** Jogo rodando: estado para a interface e ações dos botões. */
@@ -126,8 +154,12 @@ export interface Game {
   rotateSelected(): void;
   storeSelected(): void;
   deselect(): void;
+  /** Baixa todas as paredes de dentro, ou volta a subir. */
+  toggleWalls(): void;
   /** Abre a reforma: a casa sem móveis, para pôr e tirar pisos e paredes. */
   startRenovation(): void;
+  /** Troca a aba da reforma (piso ou parede); solta a ferramenta da outra aba. */
+  setRenovationKind(kind: FinishKind): void;
   /** Escolhe o que pintar (null: nada). */
   chooseFinish(tool: RenovationTool | null): void;
   /** Desfaz o rascunho e fecha a reforma, sem custo. */
@@ -137,10 +169,8 @@ export interface Game {
   destroy(): void;
 }
 
-/** Kitnet: 6 tiles no eixo x e 8 no eixo y (ver docs/GDD.md). */
-const KITNET_WIDTH = 6;
-const KITNET_DEPTH = 8;
-const AVATAR_START: Tile = { x: 1, y: 1 };
+/** O avatar começa na sala da kitnet. */
+const AVATAR_START: Tile = { x: 3, y: 5 };
 const MESSAGE_MS = 2500;
 /** Opacidade do móvel enquanto é arrastado, para ver o piso embaixo. */
 const DRAG_ALPHA = 0.6;
@@ -183,24 +213,38 @@ interface Selection {
 /** Reforma aberta: o rascunho dos pisos, que só vale ao concluir. */
 interface RenovationDraft {
   draft: RoomFinishes;
+  kind: FinishKind;
   tool: RenovationTool | null;
+  /** Na aba da parede: o cômodo que aparece inteiro (as paredes de dentro na frente dele abaixam). */
+  focus: AreaKind | null;
   /** O rascunho antes da pincelada: se encostar um segundo dedo, volta para ele. */
   strokeStart: RoomFinishes | null;
   /** Último ponto da pincelada, em px de mundo. */
   last: Point | null;
 }
 
+/** Trecho de parede de dentro como está desenhado agora. */
+interface ShownWall {
+  id: string;
+  edge: Edge;
+  height: number;
+  opening: boolean;
+  box: DepthBox;
+}
+
 /**
- * Kitnet: tocar no piso para andar (desviando dos móveis), arrastar para
- * mover a câmera, pinça para zoom. Toque longo num móvel seleciona e arrasta;
- * com ele selecionado, dá para girar e guardar pelos botões.
+ * Kitnet: tocar no piso para andar (desviando dos móveis e das paredes),
+ * arrastar para mover a câmera, pinça para zoom. Toque longo num móvel
+ * seleciona e arrasta; com ele selecionado, dá para girar e guardar pelos
+ * botões. As paredes de dentro que tampam o cômodo do avatar (ou do móvel
+ * selecionado) abaixam.
  */
 export async function startGame(
   host: HTMLElement,
   createView: CreateView,
   onStats?: (stats: GameStats) => void,
 ): Promise<Game> {
-  const room = createRoom(KITNET_WIDTH, KITNET_DEPTH);
+  const room = KITNET;
   let layout = loadLayout(room);
   let wallet: Wallet = loadWallet(layout);
   saveWallet(wallet);
@@ -210,12 +254,16 @@ export async function startGame(
   };
   updateBlocked();
   const isWalkable = (tile: Tile) => isInsideRoom(room, tile) && !blocked.has(tileKey(tile));
+  /** O avatar só passa de um cômodo para o outro pelos vãos. */
+  const step = (from: Tile, to: Tile) => canStep(room, from, to);
   const walker = new Walker(nearestWalkable(room, AVATAR_START, isWalkable));
   let marker: Tile | null = null;
   let view: SceneView | null = null;
   let selection: Selection | null = null;
   let finishes = loadFinishes(room);
   let renovation: RenovationDraft | null = null;
+  /** O jogador baixou todas as paredes de dentro. */
+  let wallsDown = false;
 
   // Estado da interface.
   let message: string | null = null;
@@ -241,9 +289,11 @@ export async function startGame(
       selected: selection ? label(selection.id, selection.preview.type) : null,
       message,
       renovation: renovation && {
+        kind: renovation.kind,
         tool: renovation.tool,
         ...renovationEstimate(finishes, renovation.draft),
       },
+      wallsDown,
     };
   };
   let uiState = buildUiState();
@@ -262,23 +312,92 @@ export async function startGame(
     }, MESSAGE_MS);
   };
 
-  // Desenho dos móveis e ordem com o avatar.
+  // Piso e paredes: os da reforma (o rascunho, enquanto ela está aberta), ou o cimento e o reboco.
+  const surfaceChoice: SurfaceChoice = {
+    floor: (tile) => surfaceArt(floorAt(renovation?.draft ?? finishes, tile) ?? DEFAULT_FLOOR),
+    wall: (edge) => surfaceArt(wallAt(renovation?.draft ?? finishes, edge) ?? DEFAULT_WALL),
+  };
+
+  // Paredes de dentro: altas, ou baixas quando tampam o cômodo que importa agora.
+  const outerEdges = wallEdges(room).filter(isOuterEdge);
+  const innerEdges = wallEdges(room).filter((edge) => !isOuterEdge(edge));
+  const wallId = (edge: Edge) => `parede:${edgeKey(edge)}`;
+  /**
+   * O cômodo que tem que aparecer inteiro: as paredes de dentro na frente dele
+   * abaixam ('all': todas). Na reforma do piso, arrastando um móvel ou com o
+   * botão, todas; com um quadro selecionado, o cômodo dele; senão, o do avatar.
+   */
+  const focusArea = (): AreaKind | 'all' | null => {
+    if (renovation) return renovation.kind === 'piso' ? 'all' : renovation.focus;
+    if (wallsDown) return 'all';
+    if (selection) return isWallItem(selection.preview) ? areaAt(room, selection.preview) : 'all';
+    const { x, y } = walker.position;
+    return areaAt(room, { x: Math.round(x), y: Math.round(y) });
+  };
+  let shownFocus: AreaKind | 'all' | null = null;
+  let shownWalls: ShownWall[] = [];
+  let wallsKey = '';
+  const pieces = new Map<string, WallPiece>();
+  /** Monta os trechos de parede de dentro (só manda para o motor se mudar). */
+  const drawWalls = () => {
+    const focus = focusArea();
+    shownFocus = focus;
+    shownWalls = innerEdges.map((edge) => {
+      const low = focus === 'all' || (focus !== null && areaAt(room, behindEdge(edge)) === focus);
+      return {
+        id: wallId(edge),
+        edge,
+        height: low ? LOW_WALL : WALL_ART_HEIGHT,
+        opening: edgeKind(room, edge) === 'opening',
+        box: wallBox(edge),
+      };
+    });
+    const keys = shownWalls.map(
+      ({ edge, height }) => `${edgeKey(edge)}|${surfaceChoice.wall(edge).name}|${height}`,
+    );
+    const key = keys.join(',');
+    if (key === wallsKey || !view) return false;
+    wallsKey = key;
+    view?.setWalls(
+      shownWalls.map(({ id, edge, height, opening }, i): WallSprite => {
+        let piece = pieces.get(keys[i]!);
+        if (!piece) {
+          piece = wallPiece(edge, surfaceChoice.wall(edge), height, opening);
+          pieces.set(keys[i]!, piece);
+        }
+        return { id, ...piece };
+      }),
+    );
+    return true;
+  };
+
+  // Desenho dos móveis e ordem com o avatar e as paredes de dentro.
   let sprites: FurnitureSprite[] = [];
-  let depthIds: string[] = [];
-  let furnitureBoxes: ReturnType<typeof furnitureBox>[] = [];
+  let objectIds: string[] = [];
+  let furnitureBoxes: DepthBox[] = [];
   let lastOrder: string[] = [];
-  /** Quadros e tapetes: cada um na camada dele (não entram na ordem com os objetos). */
+  /** Quadros das paredes de fora e tapetes: cada um na camada dele (não entram na ordem com os objetos). */
   let wallIds: string[] = [];
   let floorIds: string[] = [];
   /** Itens em cima de cada tampo, de trás para frente: desenhados logo depois do móvel. */
   let topIds = new Map<string, string[]>();
-  /** Reordena móveis e avatar (só manda para o motor se mudar). */
+  /** Quadros das paredes de dentro: desenhados logo depois do último trecho de parede deles. */
+  let hungIds = new Map<string, string[]>();
+  /** Reordena móveis, paredes de dentro e avatar (só manda para o motor se mudar). */
   const updateDepth = (force = false) => {
-    const boxes = [...furnitureBoxes, avatarBox(walker.position)];
+    const boxes = [...furnitureBoxes, ...shownWalls.map((w) => w.box), avatarBox(walker.position)];
+    const ids = [...objectIds, ...shownWalls.map((w) => w.id), AVATAR_ID];
+    const base = depthOrder(boxes).map((i) => ids[i]!);
+    const rank = new Map(base.map((id, i) => [id, i]));
+    const after = new Map<string, string[]>();
+    for (const [id, walls] of hungIds) {
+      const last = walls.reduce((a, b) => ((rank.get(b) ?? 0) > (rank.get(a) ?? 0) ? b : a));
+      after.set(last, [...(after.get(last) ?? []), id]);
+    }
     const order = [
       ...wallIds,
       ...floorIds,
-      ...depthOrder(boxes).flatMap((i) => [depthIds[i]!, ...(topIds.get(depthIds[i]!) ?? [])]),
+      ...base.flatMap((id) => [id, ...(topIds.get(id) ?? []), ...(after.get(id) ?? [])]),
     ];
     if (!force && order.join(',') === lastOrder.join(',')) return;
     lastOrder = order;
@@ -288,13 +407,27 @@ export async function startGame(
   const shownFurniture = () =>
     selection ? withMoved(layout.placed, selection.preview) : layout.placed;
   const render = () => {
+    drawWalls();
     // Na reforma, a casa aparece vazia.
     const shown = renovation ? [] : shownFurniture();
     // O que está em cima do móvel arrastado vai junto, do mesmo jeito.
     const dragged = new Set(
       selection?.grab ? [selection.id, ...itemsOn(shown, selection.id).map((p) => p.id)] : [],
     );
-    sprites = shown.map((placed) => {
+    // Quadro em parede baixa some (menos o selecionado).
+    const low = new Set(
+      shownWalls.filter((w) => w.height < WALL_ART_HEIGHT).map((w) => edgeKey(w.edge)),
+    );
+    const edgesOf = (item: PlacedFurniture): Edge[] =>
+      occupiedTiles(item).map((t) => ({ ...t, direction: item.direction === 0 ? 0 : 1 }));
+    const visible = shown.filter(
+      (p) =>
+        !isWallItem(p) ||
+        p.id === selection?.id ||
+        !edgesOf(p).some((edge) => low.has(edgeKey(edge))),
+    );
+    const outside = (p: PlacedFurniture) => isWallItem(p) && edgesOf(p).every(isOuterEdge);
+    sprites = visible.map((placed) => {
       const art = furnitureArt(placed.type, placed.direction);
       const dragging = dragged.has(placed.id);
       return {
@@ -304,13 +437,18 @@ export async function startGame(
         alpha: dragging ? DRAG_ALPHA : 1,
         tint: dragging && !selection?.valid ? INVALID_TINT : undefined,
         floor: isFloorItem(placed),
-        wall: isWallItem(placed),
+        wall: outside(placed),
       };
     });
     const objects = shown.filter(
       (p) => furnitureType(p.type).layer === 'object' && p.on === undefined,
     );
-    wallIds = shown.filter(isWallItem).map((p) => p.id);
+    wallIds = visible.filter(outside).map((p) => p.id);
+    hungIds = new Map(
+      visible
+        .filter((p) => isWallItem(p) && !outside(p))
+        .map((p) => [p.id, edgesOf(p).map(wallId)]),
+    );
     floorIds = shown.filter(isFloorItem).map((p) => p.id);
     topIds = new Map(
       objects.map((base) => [
@@ -321,7 +459,7 @@ export async function startGame(
       ]),
     );
     furnitureBoxes = objects.map(furnitureBox);
-    depthIds = [...objects.map((p) => p.id), AVATAR_ID];
+    objectIds = objects.map((p) => p.id);
     view?.setFurniture(sprites);
     updateDepth(true);
     if (!selection) {
@@ -337,14 +475,21 @@ export async function startGame(
     }
   };
 
-  // Piso e paredes: os da reforma (o rascunho, enquanto ela está aberta), ou o cimento e o reboco.
-  const surfaceChoice: SurfaceChoice = {
-    floor: (tile) => surfaceArt(floorAt(renovation?.draft ?? finishes, tile) ?? DEFAULT_FLOOR),
-    wall: (side, index) =>
-      surfaceArt(wallAt(renovation?.draft ?? finishes, { side, index }) ?? DEFAULT_WALL),
+  /** Piso, paredes de fora e paredes de dentro (estas voltam para a ordem com os móveis). */
+  const drawSurfaces = () => {
+    view?.setSurfaces(roomSurfaces(room, surfaceChoice));
+    if (drawWalls()) updateDepth(true);
   };
-  const drawSurfaces = () => view?.setSurfaces(roomSurfaces(room, surfaceChoice));
 
+  /** Trecho de parede desenhado no ponto de mundo: as de dentro, da frente para trás, e depois as de fora. */
+  const wallAtPoint = (world: Point): Edge | null => {
+    const rank = new Map(lastOrder.map((id, i) => [id, i]));
+    const inner = [...shownWalls]
+      .sort((a, b) => (rank.get(b.id) ?? 0) - (rank.get(a.id) ?? 0))
+      .find((w) => hitsWall(w.edge, w.height, world, w.opening));
+    if (inner) return inner.edge;
+    return outerEdges.find((edge) => hitsWall(edge, WALL_ART_HEIGHT, world)) ?? null;
+  };
   /** Põe (ou tira) no rascunho o escolhido, no tile ou trecho de parede do ponto de mundo. */
   const paintAt = (world: Point): boolean => {
     if (!renovation?.tool) return false;
@@ -354,8 +499,8 @@ export async function startGame(
     if (kind === 'piso') {
       next = setFloor(room, draft, worldToTile(world), id);
     } else {
-      const segment = wallSegmentAt(room, world);
-      next = segment && setWall(room, draft, segment, id);
+      const edge = wallAtPoint(world);
+      next = edge && setWall(room, draft, edge, id);
     }
     if (!next || next === draft) return false;
     renovation.draft = next;
@@ -388,13 +533,18 @@ export async function startGame(
     emit();
   };
 
-  /** Móvel desenhado no ponto da tela (o da frente ganha). */
+  /** Móvel desenhado no ponto da tela (o da frente ganha; uma parede na frente tampa). */
   const hit = (point: Point): string | null => {
+    const world = screenToWorld(camera, point);
     const byId = new Map(sprites.map((s) => [s.id, s]));
-    const frontToBack = [...lastOrder]
-      .reverse()
-      .flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
-    return hitFurniture(screenToWorld(camera, point), frontToBack);
+    const walls = new Map(shownWalls.map((w) => [w.id, w]));
+    for (const id of [...lastOrder].reverse()) {
+      const wall = walls.get(id);
+      if (wall && hitsWall(wall.edge, wall.height, world, wall.opening)) return null;
+      const sprite = byId.get(id);
+      if (sprite && hitFurniture(world, [sprite])) return id;
+    }
+    return null;
   };
 
   // Regras de onde o móvel pode ficar: as da sala (shared) e não em cima do avatar.
@@ -427,7 +577,7 @@ export async function startGame(
     saveLayout(layout);
     updateBlocked();
     if (walker.isWalking) {
-      const path = findPath(walker.pathStart, walker.destination, isWalkable);
+      const path = findPath(walker.pathStart, walker.destination, isWalkable, step);
       walker.follow(path ?? []);
       if (!path) marker = null;
     }
@@ -484,7 +634,9 @@ export async function startGame(
     if (!walker.isWalking) marker = null;
     view?.setAvatar(tileToWorld(walker.position));
     view?.setMarker(renovation ? null : marker);
-    updateDepth();
+    // O avatar mudou de cômodo: as paredes que tampam o novo abaixam.
+    if (focusArea() !== shownFocus) render();
+    else updateDepth();
 
     frames++;
     elapsed += dtMs;
@@ -503,7 +655,19 @@ export async function startGame(
   const stopGestures = listenGestures(host, {
     onTap: (point) => {
       if (renovation) {
-        // Com um piso escolhido, o toque vira pincelada (onPress).
+        // Na aba da parede, tocar no piso de um cômodo baixa as paredes na frente dele.
+        const area = areaAt(room, worldToTile(screenToWorld(camera, point)));
+        if (renovation.kind === 'parede' && area && area !== renovation.focus) {
+          renovation.focus = area;
+          render();
+          showMessage(
+            shownWalls.some((w) => w.height < WALL_ART_HEIGHT)
+              ? `${AREA_NAMES[area]}: paredes da frente baixas.`
+              : 'Paredes de dentro levantadas.',
+          );
+          return;
+        }
+        // Com um acabamento escolhido, encostar no piso ou na parede já pinta (onPress).
         if (!renovation.tool) showMessage('Escolha um piso ou uma parede embaixo.');
         return;
       }
@@ -524,7 +688,7 @@ export async function startGame(
       const tile = worldToTile(screenToWorld(camera, point));
       if (sameTile(tile, walker.destination)) return;
       // Tile bloqueado, fora da sala ou sem caminho: o avatar não sai do lugar.
-      const path = findPath(walker.pathStart, tile, isWalkable);
+      const path = findPath(walker.pathStart, tile, isWalkable, step);
       if (!path) return;
       walker.follow(path);
       marker = tile;
@@ -533,8 +697,15 @@ export async function startGame(
     onZoom: (center, factor) => moveCamera(zoomCameraAt(camera, center, factor, limits)),
     onPress: (point) => {
       if (renovation) {
-        // Com um piso escolhido, um dedo pinta (dois dedos movem a câmera).
+        // Com um acabamento escolhido, um dedo pinta (dois dedos movem a câmera). Fora
+        // do piso (ou da parede), um dedo move a câmera.
         if (!renovation.tool) return false;
+        const world = screenToWorld(camera, point);
+        const onTarget =
+          renovation.tool.kind === 'piso'
+            ? isInsideRoom(room, worldToTile(world))
+            : wallAtPoint(world) !== null;
+        if (!onTarget) return false;
         renovation.strokeStart = renovation.draft;
         renovation.last = null;
         paintTo(point);
@@ -661,7 +832,7 @@ export async function startGame(
           return;
         }
       }
-      showMessage('Não tem espaço livre na sala.');
+      showMessage('Não tem espaço livre na casa.');
     },
     buy: (typeId) => {
       const result = buyFurniture(layout, wallet, typeId);
@@ -697,16 +868,16 @@ export async function startGame(
       const current = placedNow(selection.id);
       if (!current) return;
       if (isWallItem(current)) {
-        // Na parede, girar é ir para a outra parede, na mesma distância do canto.
-        const moved = otherWall(current);
-        const next = fits(moved) ? putFurniture(room, layout, moved) : null;
-        if (!next) {
-          showMessage('Na outra parede não cabe. Arraste o quadro antes.');
+        // Na parede, girar é ir para a outra parede do canto, ou para a do outro lado.
+        for (const moved of wallTurns(current)) {
+          const next = fits(moved) ? putFurniture(room, layout, moved) : null;
+          if (!next) continue;
+          commit(next);
+          selection.preview = moved;
+          render();
           return;
         }
-        commit(next);
-        selection.preview = moved;
-        render();
+        showMessage('Na outra parede não cabe. Arraste o item antes.');
         return;
       }
       // Gira 90° por vez; se a próxima posição não cabe, tenta a seguinte
@@ -735,15 +906,34 @@ export async function startGame(
       if (carried) showMessage('O que estava em cima foi guardado junto.');
     },
     deselect,
+    toggleWalls: () => {
+      wallsDown = !wallsDown;
+      render();
+      emit();
+    },
     startRenovation: () => {
       if (renovation || selection?.grab) return;
       selection = null;
       marker = null;
-      renovation = { draft: finishes, tool: null, strokeStart: null, last: null };
+      renovation = {
+        draft: finishes,
+        kind: 'piso',
+        tool: null,
+        focus: null,
+        strokeStart: null,
+        last: null,
+      };
       view?.setAvatarVisible(false);
       render();
       emit();
       showMessage('Pinte com um dedo. Dois dedos movem a câmera.');
+    },
+    setRenovationKind: (kind) => {
+      if (!renovation || renovation.kind === kind) return;
+      renovation.kind = kind;
+      if (renovation.tool?.kind !== kind) renovation.tool = null;
+      render();
+      emit();
     },
     chooseFinish: (tool) => {
       if (!renovation) return;

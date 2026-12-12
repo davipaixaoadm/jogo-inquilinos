@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findPath, type IsWalkable } from './path';
-import { createRoom, isInsideRoom, type Tile } from './room';
+import { canStep, createRoom, isInsideRoom, KITNET, type Tile } from './room';
 
 /** Sala desenhada em texto: `#` bloqueado, `.` livre. Linha = y, coluna = x. */
 function grid(rows: string[]): IsWalkable {
@@ -65,7 +65,7 @@ describe('findPath', () => {
     expect(findPath({ x: 0, y: 0 }, { x: 3, y: 2 }, walkable)).toBeNull();
   });
 
-  it('é o menor caminho na kitnet 6×8 com barreira no meio', () => {
+  it('é o menor caminho numa sala 6×8 com barreira no meio', () => {
     const walkable = grid([
       '......',
       '......',
@@ -82,5 +82,29 @@ describe('findPath', () => {
     expect(path.at(-1)).toEqual({ x: 2, y: 6 });
     expect(path.every(walkable)).toBe(true);
     expect(path).toHaveLength(6);
+  });
+
+  it('passa pelos vãos das paredes, sem cortar a quina do batente', () => {
+    const inside = (t: { x: number; y: number }) => isInsideRoom(KITNET, t);
+    const step = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+      canStep(KITNET, a, b);
+    // Do quarto até o banheiro: sai pela porta do quarto (1,2)→(1,3) e entra pela do banheiro (4,2)→(4,1).
+    const path = findPath({ x: 0, y: 0 }, { x: 3, y: 0 }, inside, step)!;
+    expect(path.at(-1)).toEqual({ x: 3, y: 0 });
+    const route = [{ x: 0, y: 0 }, ...path];
+    for (let i = 1; i < route.length; i++) {
+      const [a, b] = [route[i - 1]!, route[i]!];
+      const diagonal = a.x !== b.x && a.y !== b.y;
+      // Cada passo lado com lado passa sem parede; na diagonal, os dois caminhos em L também.
+      if (!diagonal) expect(step(a, b)).toBe(true);
+      else {
+        expect(step(a, { x: b.x, y: a.y }) && step({ x: b.x, y: a.y }, b)).toBe(true);
+        expect(step(a, { x: a.x, y: b.y }) && step({ x: a.x, y: b.y }, b)).toBe(true);
+      }
+    }
+    expect(route).toContainEqual({ x: 1, y: 3 });
+    expect(route).toContainEqual({ x: 4, y: 1 });
+    // Sem o vão, não chega.
+    expect(findPath({ x: 0, y: 0 }, { x: 3, y: 0 }, inside, () => false)).toBeNull();
   });
 });

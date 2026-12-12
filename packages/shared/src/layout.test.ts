@@ -3,14 +3,14 @@ import {
   blockedTiles,
   canPlace,
   findFreeSpot,
-  otherWall,
   putFurniture,
   sanitizeLayout,
   storeFurniture,
+  wallTurns,
   type RoomLayout,
 } from './layout';
 import type { Direction, PlacedFurniture } from './furniture';
-import { createRoom } from './room';
+import { createPlan, createRoom, KITNET } from './room';
 
 const room = createRoom(6, 8);
 const bed = (id: string, x: number, y: number, direction: Direction = 0) => ({
@@ -200,11 +200,12 @@ describe('layout dos móveis', () => {
     expect(canPlace(room, [], picture('q', 3, 0, 2))).toBe(false);
   });
 
-  it('o Girar do quadro troca de parede, na mesma distância do canto', () => {
-    expect(otherWall(picture('q', 3, 0))).toEqual(picture('q', 0, 3, 1));
-    expect(otherWall(picture('q', 0, 3, 1))).toEqual(picture('q', 3, 0));
-    // A sala tem 6 de x e 8 de y: da esquerda (0,7) para a direita (7,0) não cabe.
-    expect(canPlace(room, [], otherWall(picture('q', 0, 7, 1)))).toBe(false);
+  it('o Girar do quadro tenta a outra parede do mesmo tile, depois o espelho', () => {
+    expect(wallTurns(picture('q', 3, 0))).toEqual([picture('q', 3, 0, 1), picture('q', 0, 3, 1)]);
+    expect(wallTurns(picture('q', 0, 3, 1))).toEqual([picture('q', 0, 3), picture('q', 3, 0)]);
+    // Numa sala sem paredes dentro, o mesmo tile só tem a outra parede no canto.
+    expect(canPlace(room, [], wallTurns(picture('q', 3, 0))[0]!)).toBe(false);
+    expect(canPlace(room, [], wallTurns(picture('q', 0, 0))[0]!)).toBe(true);
   });
 
   it('acha um lugar livre na parede para o quadro', () => {
@@ -272,5 +273,39 @@ describe('layout dos móveis', () => {
       ],
     });
     expect(sanitizeLayout(room, 'lixo')).toEqual({ placed: [], stored: [] });
+  });
+});
+
+describe('móveis e paredes de dentro', () => {
+  // Quarto 2×2 no canto, com vão em (1,2) para a sala.
+  const plan = createPlan({
+    rows: ['QQS', 'QQS', 'SSS'],
+    legend: { Q: 'quarto', S: 'sala' },
+    openings: [{ x: 1, y: 2, direction: 0 }],
+  });
+
+  it('móvel do chão não fica em cima de parede nem de vão', () => {
+    // Cama 1×2 (de y a y + 1).
+    expect(canPlace(plan, [], bed('c', 0, 0))).toBe(true);
+    expect(canPlace(plan, [], bed('c', 0, 1))).toBe(false); // (0,1) quarto, (0,2) sala
+    expect(canPlace(plan, [], bed('c', 1, 1))).toBe(false); // em cima do vão
+    expect(canPlace(plan, [], bed('c', 1, 1, 1))).toBe(false); // (1,1) quarto, (2,1) sala
+    expect(canPlace(plan, [], bed('c', 2, 0))).toBe(true);
+    // O tapete 2×3 também.
+    expect(canPlace(plan, [], rug('t', 0, 0))).toBe(false);
+  });
+
+  it('na cozinha aberta, o móvel pode ficar entre ela e a sala', () => {
+    // (5,4) cozinha e (5,5) sala, sem parede entre eles.
+    expect(canPlace(KITNET, [], bed('c', 5, 4))).toBe(true);
+    expect(canPlace(KITNET, [], bed('c', 3, 1))).toBe(false); // banheiro → sala, com parede
+  });
+
+  it('quadro vai em parede de dentro, no lado do cômodo da frente, mas não no vão', () => {
+    expect(canPlace(plan, [], picture('q', 0, 2))).toBe(true); // parede do quarto, lado da sala
+    expect(canPlace(plan, [], picture('q', 2, 1, 1))).toBe(true); // parede do quarto, lado da sala
+    expect(canPlace(plan, [], picture('q', 1, 2))).toBe(false); // o vão
+    expect(canPlace(plan, [], picture('q', 1, 1))).toBe(false); // sem parede (dentro do quarto)
+    expect(canPlace(plan, [], wide('q', 0, 2))).toBe(false); // passa pelo vão
   });
 });

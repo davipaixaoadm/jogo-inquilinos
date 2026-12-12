@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { createRoom, isInsideRoom, sameTile } from './room';
+import {
+  areaAt,
+  canStep,
+  createPlan,
+  createRoom,
+  edgeBetween,
+  edgeKind,
+  isInsideRoom,
+  KITNET,
+  sameTile,
+  wallEdges,
+  type AreaKind,
+} from './room';
 
 describe('createRoom', () => {
   it('cria uma sala válida', () => {
-    expect(createRoom(4, 4)).toEqual({ width: 4, depth: 4 });
+    const room = createRoom(4, 4);
+    expect(room).toMatchObject({ width: 4, depth: 4, openings: [], open: [] });
+    expect(room.areas.every((a) => a === 'sala')).toBe(true);
   });
 
   it('recusa tamanhos inválidos', () => {
@@ -32,5 +46,77 @@ describe('sameTile', () => {
   it('compara as coordenadas', () => {
     expect(sameTile({ x: 1, y: 2 }, { x: 1, y: 2 })).toBe(true);
     expect(sameTile({ x: 1, y: 2 }, { x: 2, y: 1 })).toBe(false);
+  });
+});
+
+describe('planta com cômodos', () => {
+  const plan = createPlan({
+    rows: ['QQS', 'QQS', 'SSS'],
+    legend: { Q: 'quarto', S: 'sala' },
+    openings: [{ x: 1, y: 2, direction: 0 }],
+  });
+
+  it('parede entre cômodos diferentes e nas bordas de fora; nada dentro do cômodo', () => {
+    expect(edgeKind(plan, { x: 0, y: 0, direction: 0 })).toBe('wall'); // de fora
+    expect(edgeKind(plan, { x: 0, y: 1, direction: 0 })).toBe('none'); // dentro do quarto
+    expect(edgeKind(plan, { x: 2, y: 0, direction: 1 })).toBe('wall'); // quarto | sala
+    expect(edgeKind(plan, { x: 0, y: 2, direction: 0 })).toBe('wall');
+    expect(edgeKind(plan, { x: 1, y: 2, direction: 0 })).toBe('opening');
+    expect(edgeKind(plan, { x: 3, y: 0, direction: 1 })).toBeNull(); // fora da sala
+  });
+
+  it('o avatar passa pelo vão, não pela parede', () => {
+    expect(canStep(plan, { x: 1, y: 1 }, { x: 1, y: 2 })).toBe(true);
+    expect(canStep(plan, { x: 0, y: 1 }, { x: 0, y: 2 })).toBe(false);
+    expect(canStep(plan, { x: 1, y: 0 }, { x: 2, y: 0 })).toBe(false);
+    expect(canStep(plan, { x: 2, y: 0 }, { x: 2, y: 1 })).toBe(true);
+    expect(canStep(plan, { x: 0, y: 0 }, { x: 1, y: 1 })).toBe(false); // só lado com lado
+  });
+
+  it('a borda entre vizinhos é a de trás do tile da frente', () => {
+    expect(edgeBetween({ x: 1, y: 1 }, { x: 1, y: 2 })).toEqual({ x: 1, y: 2, direction: 0 });
+    expect(edgeBetween({ x: 2, y: 1 }, { x: 1, y: 1 })).toEqual({ x: 2, y: 1, direction: 1 });
+  });
+
+  it('recusa linha torta, letra sem cômodo e vão fora de parede de dentro', () => {
+    expect(() => createPlan({ rows: ['SS', 'S'], legend: { S: 'sala' } })).toThrow('linha 1');
+    expect(() => createPlan({ rows: ['SX'], legend: { S: 'sala' } })).toThrow('letra');
+    expect(() =>
+      createPlan({ rows: ['SS'], legend: { S: 'sala' }, openings: [{ x: 1, y: 0, direction: 1 }] }),
+    ).toThrow('vão');
+    expect(() =>
+      createPlan({ rows: ['SS'], legend: { S: 'sala' }, openings: [{ x: 0, y: 0, direction: 0 }] }),
+    ).toThrow('vão');
+  });
+});
+
+describe('a kitnet', () => {
+  it('tem 56 m² em 5 cômodos', () => {
+    const count = (area: AreaKind) => KITNET.areas.filter((a) => a === area).length;
+    expect(KITNET.width * KITNET.depth).toBe(56);
+    expect([
+      count('quarto'),
+      count('banheiro'),
+      count('servico'),
+      count('cozinha'),
+      count('sala'),
+    ]).toEqual([9, 4, 6, 9, 28]);
+  });
+
+  it('dá para chegar em todos os cômodos pela sala, e a cozinha é aberta', () => {
+    expect(canStep(KITNET, { x: 1, y: 3 }, { x: 1, y: 2 })).toBe(true); // porta do quarto
+    expect(canStep(KITNET, { x: 4, y: 2 }, { x: 4, y: 1 })).toBe(true); // porta do banheiro
+    expect(canStep(KITNET, { x: 6, y: 2 }, { x: 6, y: 1 })).toBe(true); // porta da área
+    expect(canStep(KITNET, { x: 4, y: 3 }, { x: 5, y: 3 })).toBe(true); // sala → cozinha
+    expect(canStep(KITNET, { x: 6, y: 5 }, { x: 6, y: 4 })).toBe(true);
+    expect(canStep(KITNET, { x: 3, y: 2 }, { x: 3, y: 1 })).toBe(false); // parede do banheiro
+    expect(areaAt(KITNET, { x: 4, y: 2 })).toBe('sala');
+  });
+
+  it('as paredes: as de fora primeiro, depois as de dentro, com os 3 vãos', () => {
+    const edges = wallEdges(KITNET);
+    expect(edges.slice(0, 15).every((e) => (e.direction === 0 ? e.y === 0 : e.x === 0))).toBe(true);
+    expect(edges).toHaveLength(15 + 13);
+    expect(edges.filter((e) => edgeKind(KITNET, e) === 'opening')).toHaveLength(3);
   });
 });

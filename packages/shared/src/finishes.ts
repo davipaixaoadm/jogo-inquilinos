@@ -1,6 +1,6 @@
 import type { Wallet } from './economy';
 import type { Stars } from './furniture';
-import { isInsideRoom, type Room, type Tile } from './room';
+import { edgeKey, edgeKind, isInsideRoom, type Edge, type Room, type Tile } from './room';
 
 /**
  * Pisos e paredes da reforma (acabamentos). Não são móveis: ficam fora do
@@ -93,15 +93,10 @@ export function finishType(id: string): FinishType {
   return type;
 }
 
-/** Trecho de parede: `side` 0 é a parede da direita (y = 0, ao longo do x), 1 a da esquerda (x = 0, ao longo do y); `index` conta do canto. */
-export interface WallSegment {
-  side: 0 | 1;
-  index: number;
-}
-
 /**
- * Pisos e paredes da sala: tile (`"x,y"`) → id do piso, trecho (`"lado:índice"`)
- * → id da parede. O que está fora da lista tem o cimento ou o reboco.
+ * Pisos e paredes da sala: tile (`"x,y"`) → id do piso, e trecho de parede
+ * (a borda de trás de um tile, `"x,y,direção"`, ver `Edge`) → id da parede. O
+ * que está fora da lista tem o cimento ou o reboco.
  */
 export interface RoomFinishes {
   floors: Readonly<Record<string, string>>;
@@ -111,30 +106,14 @@ export interface RoomFinishes {
 export const NO_FINISHES: RoomFinishes = { floors: {}, walls: {} };
 
 export const finishKey = (tile: Tile): string => `${tile.x},${tile.y}`;
-export const wallKey = (segment: WallSegment): string => `${segment.side}:${segment.index}`;
-
-/** Quantos trechos tem a parede: a da direita vai ao longo do x, a da esquerda ao longo do y. */
-export function wallLength(room: Room, side: 0 | 1): number {
-  return side === 0 ? room.width : room.depth;
-}
-
-export function isWallSegment(room: Room, segment: WallSegment): boolean {
-  return (
-    (segment.side === 0 || segment.side === 1) &&
-    Number.isInteger(segment.index) &&
-    segment.index >= 0 &&
-    segment.index < wallLength(room, segment.side)
-  );
-}
-
 /** O piso do tile, ou null se é o cimento. */
 export function floorAt(finishes: RoomFinishes, tile: Tile): string | null {
   return finishes.floors[finishKey(tile)] ?? null;
 }
 
 /** A parede do trecho, ou null se é o reboco. */
-export function wallAt(finishes: RoomFinishes, segment: WallSegment): string | null {
-  return finishes.walls[wallKey(segment)] ?? null;
+export function wallAt(finishes: RoomFinishes, edge: Edge): string | null {
+  return finishes.walls[edgeKey(edge)] ?? null;
 }
 
 /** Troca um item do mapa (null tira); devolve o mesmo mapa se nada muda. */
@@ -167,18 +146,21 @@ export function setFloor(
 }
 
 /**
- * Põe a parede `id` no trecho, ou volta ao reboco com null. Devolve o mesmo
- * objeto se nada muda, e null se o trecho não existe ou `id` não é uma parede.
+ * Põe a parede `id` no trecho (a parede da borda `edge`, vista do lado do tile
+ * dela), ou volta ao reboco com null. O trecho com vão de porta também vale.
+ * Devolve o mesmo objeto se nada muda, e null se não tem parede ali ou `id`
+ * não é uma parede.
  */
 export function setWall(
   room: Room,
   finishes: RoomFinishes,
-  segment: WallSegment,
+  edge: Edge,
   id: string | null,
 ): RoomFinishes | null {
-  if (!isWallSegment(room, segment)) return null;
+  const kind = edgeKind(room, edge);
+  if (kind !== 'wall' && kind !== 'opening') return null;
   if (id !== null && FINISH_TYPES[id]?.kind !== 'parede') return null;
-  const walls = put(finishes.walls, wallKey(segment), id);
+  const walls = put(finishes.walls, edgeKey(edge), id);
   return walls === finishes.walls ? finishes : { ...finishes, walls };
 }
 
@@ -242,6 +224,21 @@ export function renovate(
   return { wallet: { ...wallet, money: wallet.money - cost }, finishes: after, cost };
 }
 
+/**
+ * A borda do trecho salvo: `"x,y,direção"`, ou o jeito antigo, de antes dos
+ * cômodos (`"lado:índice"`: lado 0 a parede y = 0, 1 a x = 0).
+ */
+function savedEdge(key: string): Edge | null {
+  const edge = /^(\d+),(\d+),([01])$/.exec(key);
+  if (edge) {
+    return { x: Number(edge[1]), y: Number(edge[2]), direction: Number(edge[3]) as 0 | 1 };
+  }
+  const old = /^([01]):(\d+)$/.exec(key);
+  if (!old) return null;
+  const index = Number(old[2]);
+  return old[1] === '0' ? { x: index, y: 0, direction: 0 } : { x: 0, y: index, direction: 1 };
+}
+
 /** Lê o salvo: fica só o que é um piso num tile da sala ou uma parede num trecho dela. */
 export function sanitizeFinishes(room: Room, data: unknown): RoomFinishes {
   const record = typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
@@ -259,10 +256,9 @@ export function sanitizeFinishes(room: Room, data: unknown): RoomFinishes {
       setFloor(room, finishes, { x: Number(match[1]), y: Number(match[2]) }, id) ?? finishes;
   }
   for (const [key, id] of entries('walls')) {
-    const match = /^([01]):(\d+)$/.exec(key);
-    if (!match || typeof id !== 'string') continue;
-    const segment = { side: Number(match[1]) as 0 | 1, index: Number(match[2]) };
-    finishes = setWall(room, finishes, segment, id) ?? finishes;
+    const edge = savedEdge(key);
+    if (!edge || typeof id !== 'string') continue;
+    finishes = setWall(room, finishes, edge, id) ?? finishes;
   }
   return finishes;
 }

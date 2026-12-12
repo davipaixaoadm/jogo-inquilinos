@@ -13,6 +13,7 @@ import {
   roomPolygons,
   type Polygon,
   WALL_HEIGHT,
+  WALL_LINE,
 } from '../shapes';
 import { AVATAR_ID, type CreateView, type SceneView } from './types';
 
@@ -110,6 +111,10 @@ export const createPixiView: CreateView = async (options) => {
     return texture;
   };
   const byId = new Map<string, Container>([[AVATAR_ID, avatar]]);
+  const furnitureIds = new Set<string>();
+  // Trechos de parede de dentro: na camada dos objetos, na ordem com eles.
+  const pieceIds = new Set<string>();
+  const pieceTextures = new Map<Bitmap, Texture>();
 
   app.ticker.add((ticker) => options.onFrame(ticker.deltaMS));
 
@@ -174,12 +179,44 @@ export const createPixiView: CreateView = async (options) => {
         sprite.tint = shade ? SHADE_TINT : 0xffffff;
       }
     },
-    setFurniture: (items) => {
-      for (const [id, child] of byId) {
-        if (id === AVATAR_ID) continue;
-        child.destroy();
+    setWalls: (pieces) => {
+      for (const id of pieceIds) {
+        byId.get(id)?.destroy({ children: true });
         byId.delete(id);
       }
+      pieceIds.clear();
+      const used = new Set(pieces.map((p) => p.bitmap));
+      for (const [bitmap, texture] of pieceTextures) {
+        if (used.has(bitmap)) continue;
+        texture.destroy(true);
+        pieceTextures.delete(bitmap);
+      }
+      for (const { id, bitmap, origin, shade, outline } of pieces) {
+        let texture = pieceTextures.get(bitmap);
+        if (!texture) {
+          texture = artTexture(bitmap);
+          pieceTextures.set(bitmap, texture);
+        }
+        const sprite = new Sprite(texture);
+        sprite.position.set(origin.x, origin.y);
+        sprite.scale.set(ART_SCALE);
+        sprite.tint = shade ? SHADE_TINT : 0xffffff;
+        const line = new Graphics()
+          .poly(flatten(outline), false)
+          .stroke({ width: 1, color: WALL_LINE });
+        const piece = new Container();
+        piece.addChild(sprite, line);
+        objects.addChild(piece);
+        byId.set(id, piece);
+        pieceIds.add(id);
+      }
+    },
+    setFurniture: (items) => {
+      for (const id of furnitureIds) {
+        byId.get(id)?.destroy();
+        byId.delete(id);
+      }
+      furnitureIds.clear();
       for (const { id, art, rect, alpha = 1, tint = 0xffffff, floor: onFloor, wall } of items) {
         const sprite = new Sprite(textureOf(art));
         sprite.alpha = alpha;
@@ -190,6 +227,7 @@ export const createPixiView: CreateView = async (options) => {
         sprite.position.set(rect.mirrored ? rect.x + rect.width : rect.x, rect.y);
         (wall ? wallItems : onFloor ? rugs : objects).addChild(sprite);
         byId.set(id, sprite);
+        furnitureIds.add(id);
       }
     },
     setDepthOrder: (ids) => {
@@ -202,6 +240,7 @@ export const createPixiView: CreateView = async (options) => {
       for (const sprite of surfaceById.values()) sprite.texture.destroy(true);
       app.destroy({ removeView: true }, { children: true });
       for (const texture of textures.values()) texture.destroy(true);
+      for (const texture of pieceTextures.values()) texture.destroy(true);
     },
   };
   view.setCamera(options.camera);

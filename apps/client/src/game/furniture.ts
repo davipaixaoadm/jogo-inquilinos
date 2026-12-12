@@ -1,7 +1,9 @@
 import {
+  edgeKind,
   furnitureType,
   occupiedTiles,
   placedFootprint,
+  type Edge,
   type PlacedFurniture,
   type Room,
   type Tile,
@@ -104,8 +106,8 @@ export function dropTarget(
 
 /**
  * Ponto do quadro na parede (px de mundo): o meio da borda de trás do primeiro
- * tile dele. Na parede da direita fica à direita do canto do fundo (x > 0); na
- * da esquerda, à esquerda (x < 0). É o ponto que o dedo arrasta.
+ * tile dele, a da direção (0: a do lado y − 1, à direita do centro do tile;
+ * 1: a do lado x − 1, à esquerda). É o ponto que o dedo arrasta.
  */
 export function wallSpot(item: PlacedFurniture): Point {
   const center = tileToWorld(item);
@@ -114,18 +116,31 @@ export function wallSpot(item: PlacedFurniture): Point {
 }
 
 /**
- * Onde cai o quadro arrastado: na parede do lado do dedo (à direita do canto
- * do fundo, a parede y = 0; à esquerda, a x = 0), no tile de parede embaixo
- * do ponto e sem passar do fim da parede. `spot` é o ponto do quadro na parede
- * (ver `wallSpot`); só conta a posição na horizontal.
+ * Onde cai o quadro arrastado: no lugar de parede (de fora ou de dentro, sem
+ * vão) cujo ponto (`wallSpot`) fica mais perto de `spot`, com o quadro todo
+ * na parede. Não confere se o lugar está livre (isso é com `canPlace`).
  */
 export function wallTarget(item: PlacedFurniture, spot: Point, room: Room): PlacedFurniture {
-  const { width } = furnitureType(item.type).footprint;
-  const slot = Math.floor(Math.abs(spot.x) / (TILE_WIDTH / 2));
-  const clamp = (n: number, length: number) => Math.min(Math.max(n, 0), length - width);
-  return spot.x >= 0
-    ? { ...item, x: clamp(slot, room.width), y: 0, direction: 0 }
-    : { ...item, x: 0, y: clamp(slot, room.depth), direction: 1 };
+  let best = item;
+  let bestDistance = Infinity;
+  for (let y = 0; y < room.depth; y++) {
+    for (let x = 0; x < room.width; x++) {
+      for (const direction of [0, 1] as const) {
+        const candidate: PlacedFurniture = { ...item, x, y, direction };
+        const onWall = occupiedTiles(candidate).every(
+          (tile) => edgeKind(room, { ...tile, direction }) === 'wall',
+        );
+        if (!onWall) continue;
+        const at = wallSpot(candidate);
+        const distance = Math.hypot(at.x - spot.x, at.y - spot.y);
+        if (distance < bestDistance) {
+          best = candidate;
+          bestDistance = distance;
+        }
+      }
+    }
+  }
+  return best;
 }
 
 /** Caixa do móvel no piso, para a ordem de desenho. */
@@ -137,6 +152,14 @@ export function furnitureBox(placed: PlacedFurniture): DepthBox {
     minY: placed.y - 0.5,
     maxY: placed.y + depth - 0.5,
   };
+}
+
+/** Caixa do trecho de parede de dentro, para a ordem de desenho: uma linha na borda de trás do tile. */
+export function wallBox(edge: Edge): DepthBox {
+  const { x, y } = edge;
+  return edge.direction === 0
+    ? { minX: x - 0.5, maxX: x + 0.5, minY: y - 0.5, maxY: y - 0.5 }
+    : { minX: x - 0.5, maxX: x - 0.5, minY: y - 0.5, maxY: y + 0.5 };
 }
 
 /** Caixa do avatar: um tile em volta da posição (com frações no meio do passo). */

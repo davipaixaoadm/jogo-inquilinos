@@ -7,7 +7,7 @@ import {
   type Footprint,
   type PlacedFurniture,
 } from './furniture';
-import { isInsideRoom, type Room, type Tile } from './room';
+import { edgeKind, isInsideRoom, type Room, type Tile } from './room';
 
 /**
  * Móveis de uma sala: os colocados e os guardados. As mudanças são funções
@@ -45,12 +45,13 @@ export function itemsOn(placed: readonly PlacedFurniture[], id: string): PlacedF
 /**
  * O móvel cabe ali (ele mesmo e o que está em cima dele não contam).
  *
- * No chão: todo dentro da sala e sem encostar em outro da mesma camada.
- * Tapete fica embaixo de objeto, e objeto em cima de tapete; tapete em cima
- * de tapete, não. Em cima de um tampo (`on`): o item é pequeno, o de baixo
- * tem tampo e está no chão, e o item fica todo dentro dos tiles dele, sem
- * encostar em outro item do mesmo tampo. Na parede: os tiles ficam encostados
- * na parede da direção (0: y = 0; 1: x = 0), sem outro item da mesma parede.
+ * No chão: todo dentro da sala, sem passar por cima de uma parede (nem de um
+ * vão) e sem encostar em outro da mesma camada. Tapete fica embaixo de
+ * objeto, e objeto em cima de tapete; tapete em cima de tapete, não. Em cima
+ * de um tampo (`on`): o item é pequeno, o de baixo tem tampo e está no chão, e
+ * o item fica todo dentro dos tiles dele, sem encostar em outro item do mesmo
+ * tampo. Na parede: cada tile tem parede (sem vão) na borda de trás da
+ * direção (0: a do lado y − 1; 1: a do lado x − 1), sem outro item ali.
  */
 export function canPlace(
   room: Room,
@@ -70,7 +71,16 @@ export function canPlace(
   const layer = furnitureType(candidate.type).layer;
   const wall = layer === 'wall';
   if (wall && candidate.direction > 1) return false;
-  const onWall = (tile: Tile) => (candidate.direction === 0 ? tile.y === 0 : tile.x === 0);
+  const onWall = (tile: Tile) =>
+    edgeKind(room, { ...tile, direction: candidate.direction as 0 | 1 }) === 'wall';
+  const tiles = occupiedTiles(candidate);
+  const mine = new Set(tiles.map(tileKey));
+  // Um móvel do chão não fica em cima de uma parede: entre dois tiles dele não pode ter nada.
+  const crossesWall = (tile: Tile) =>
+    ([0, 1] as const).some((direction) => {
+      const behind = direction === 0 ? { x: tile.x, y: tile.y - 1 } : { x: tile.x - 1, y: tile.y };
+      return mine.has(tileKey(behind)) && edgeKind(room, { ...tile, direction }) !== 'none';
+    });
   const taken = new Set(
     others
       .filter(
@@ -82,8 +92,11 @@ export function canPlace(
       .flatMap(occupiedTiles)
       .map(tileKey),
   );
-  return occupiedTiles(candidate).every(
-    (tile) => isInsideRoom(room, tile) && (!wall || onWall(tile)) && !taken.has(tileKey(tile)),
+  return tiles.every(
+    (tile) =>
+      isInsideRoom(room, tile) &&
+      (wall ? onWall(tile) : !crossesWall(tile)) &&
+      !taken.has(tileKey(tile)),
   );
 }
 
@@ -98,13 +111,17 @@ export function blockedTiles(placed: readonly PlacedFurniture[]): Tile[] {
 }
 
 /**
- * O mesmo item de parede na outra parede, na mesma distância do canto:
- * o Girar do quadro troca de parede.
+ * Para onde o Girar leva um item de parede, na ordem de tentar: a outra
+ * parede de trás do mesmo tile (no canto de um cômodo, a parede do lado), e
+ * depois a parede do outro lado da sala, na mesma distância do canto (o
+ * espelho). Quem chama confere qual cabe.
  */
-export function otherWall(item: PlacedFurniture): PlacedFurniture {
-  return item.direction === 0
-    ? { ...item, x: 0, y: item.x, direction: 1 }
-    : { ...item, x: item.y, y: 0, direction: 0 };
+export function wallTurns(item: PlacedFurniture): PlacedFurniture[] {
+  const direction: Direction = item.direction === 0 ? 1 : 0;
+  return [
+    { ...item, direction },
+    { ...item, x: item.y, y: item.x, direction },
+  ];
 }
 
 /** Tile relativo ao canto do móvel, na direção dada, para o tile da direção 0. */

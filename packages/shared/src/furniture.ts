@@ -27,9 +27,10 @@ export const CATEGORY_NAMES: Readonly<Record<FurnitureCategory, string>> = {
  * Camada do item na sala. `object` é o normal: ocupa os tiles, o avatar não
  * passa e nenhum outro objeto fica ali. `floor` é o que fica no piso, como o
  * tapete: o avatar anda por cima e objetos ficam em cima dele, mas um item do
- * piso não fica em cima de outro. `wall` fica pendurado numa das duas paredes
- * do fundo, um por tile de parede: na direção 0, na parede da direita (y = 0);
- * na 1, na da esquerda (x = 0). Não ocupa o piso (ver docs/GDD.md).
+ * piso não fica em cima de outro. `wall` fica pendurado numa parede, um por
+ * tile de parede: na borda de trás do tile, na direção 0 a do lado y − 1 (como
+ * a parede da direita, y = 0), na 1 a do lado x − 1 (como a da esquerda,
+ * x = 0). Não ocupa o piso (ver docs/GDD.md).
  */
 export type FurnitureLayer = 'object' | 'floor' | 'wall';
 
