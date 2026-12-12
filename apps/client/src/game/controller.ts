@@ -93,7 +93,7 @@ import { DEFAULT_FLOOR, DEFAULT_WALL, surfaceArt, WALL_ART_HEIGHT } from '../sur
 import { tileToWorld, worldToTile, type Point } from './iso';
 import { loadFinishes, saveFinishes } from './finishStorage';
 import { loadLayout, saveLayout } from './layoutStorage';
-import { loadWallet, saveWallet } from './walletStorage';
+import { loadTestMoney, loadWallet, saveWallet, withTestMoney } from './walletStorage';
 import { Walker } from './walker';
 import {
   AVATAR_ID,
@@ -261,8 +261,11 @@ export async function startGame(
 ): Promise<Game> {
   const room = KITNET;
   let layout = loadLayout(room);
-  let wallet: Wallet = loadWallet(layout);
-  saveWallet(wallet);
+  const saved = loadWallet(layout);
+  saveWallet(saved);
+  /** Dinheiro infinito para testar: o salvo fica com o dinheiro de verdade. */
+  const testMoney = loadTestMoney();
+  let wallet: Wallet = withTestMoney(saved, testMoney);
   let blocked = new Set<string>();
   const updateBlocked = () => {
     blocked = new Set(blockedTiles(layout.placed).map(tileKey));
@@ -645,8 +648,8 @@ export async function startGame(
     }
   };
   const commitWallet = (next: Wallet) => {
-    wallet = next;
-    saveWallet(wallet);
+    wallet = withTestMoney(next, testMoney);
+    saveWallet(testMoney ? { ...next, money: saved.money } : next);
   };
   const placedNow = (id: string) => layout.placed.find((p) => p.id === id) ?? null;
 
