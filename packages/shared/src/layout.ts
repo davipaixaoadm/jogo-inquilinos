@@ -7,7 +7,7 @@ import {
   type Footprint,
   type PlacedFurniture,
 } from './furniture';
-import { edgeKind, isInsideRoom, type Edge, type Room, type Tile } from './room';
+import { edgeKind, isInsideRoom, isOuterEdge, type Edge, type Room, type Tile } from './room';
 
 /**
  * Móveis de uma sala: os colocados e os guardados. As mudanças são funções
@@ -103,10 +103,14 @@ export function canPlace(
 
 /**
  * O item da camada da parede cabe nesta borda? O quadro, numa parede sem vão;
- * a porta, num vão (de dentro ou a entrada).
+ * a porta, num vão (de dentro ou a entrada); a janela, numa parede de fora
+ * sem vão.
  */
 export function fitsEdge(room: Room, typeId: string, edge: Edge): boolean {
-  return edgeKind(room, edge) === (furnitureType(typeId).mount === 'opening' ? 'opening' : 'wall');
+  const { mount } = furnitureType(typeId);
+  const kind = edgeKind(room, edge);
+  if (mount === 'opening') return kind === 'opening';
+  return kind === 'wall' && (mount === 'wall' || isOuterEdge(edge));
 }
 
 /**

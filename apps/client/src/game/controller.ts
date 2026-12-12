@@ -907,10 +907,13 @@ export async function startGame(
           return;
         }
       }
+      const { mount, layer } = furnitureType(item.type);
       showMessage(
-        isDoor({ ...item, x: 0, y: 0, direction: 0 })
-          ? 'Todos os vãos já têm porta.'
-          : 'Não tem espaço livre na casa.',
+        layer !== 'wall' || mount === 'wall'
+          ? 'Não tem espaço livre na casa.'
+          : mount === 'opening'
+            ? 'Todos os vãos já têm porta.'
+            : 'Não tem parede de fora livre.',
       );
     },
     buy: (typeId) => {

@@ -110,7 +110,7 @@ describe('móveis', () => {
     expect(search('cama box')).toEqual(['cama-f1-4', 'cama-f1-5']);
     expect(search('frigobar')).toEqual(['geladeira-f1-1']);
     expect(search('cozinha')).toHaveLength(40);
-    expect(search('estrutura')).toHaveLength(30);
+    expect(search('estrutura')).toHaveLength(35);
     expect(search('banheiro')).toHaveLength(15);
     // "tv" e "televisão" acham as 5 TVs.
     const tvs = [1, 2, 3, 4, 5].map((s) => `tv-f1-${s}`);
@@ -141,6 +141,13 @@ describe('móveis', () => {
     expect(search('ar condicionado')).toEqual(acs);
     expect(search('ar-condicionados')).toEqual(acs);
     expect(search('ar de janela')).toEqual(['ar-condicionado-f1-1', 'ar-condicionado-f1-2']);
+    // Palavra curta só no começo: "ar" não acha "estar" (as janelas são da Sala de estar).
+    expect(search('janelas')).toEqual([
+      ...[1, 2, 3, 4, 5].map((s) => `janela-f1-${s}`),
+      'ar-condicionado-f1-1',
+      'ar-condicionado-f1-2',
+    ]);
+    expect(search('basculante')).toEqual(['janela-f1-1']);
     expect(search('pote de sorvete')).toEqual(['ar-condicionado-f1-1']);
     expect(search('ventiladores')).toEqual([1, 2, 3, 4, 5].map((s) => `ventilador-f1-${s}`));
     expect(search('ventilador de coluna')).toHaveLength(3);

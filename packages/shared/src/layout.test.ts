@@ -330,6 +330,26 @@ describe('móveis e paredes de dentro', () => {
     expect(fitsEdge(KITNET, 'quadro-f1-1', { x: 4, y: 2, direction: 0 })).toBe(false);
   });
 
+  it('a janela só vai numa parede de fora, sem vão', () => {
+    const win = (x: number, y: number, direction: Direction, type = 'janela-f1-2') => ({
+      id: 'j',
+      type,
+      x,
+      y,
+      direction,
+    });
+    expect(isDoor(win(1, 0, 0))).toBe(false);
+    expect(canPlace(plan, [], win(1, 0, 0))).toBe(true); // parede de fora da direita
+    expect(canPlace(plan, [], win(0, 1, 1))).toBe(true); // a da esquerda
+    expect(canPlace(plan, [], win(2, 0, 1))).toBe(false); // parede de dentro
+    expect(canPlace(plan, [], picture('q', 2, 0, 1))).toBe(true);
+    expect(canPlace(plan, [picture('q', 1, 0)], win(1, 0, 0))).toBe(false); // já tem quadro
+    // A larga não passa pela entrada da kitnet.
+    expect(canPlace(KITNET, [], win(0, 3, 1, 'janela-f1-3'))).toBe(false);
+    expect(canPlace(KITNET, [], win(0, 5, 1, 'janela-f1-3'))).toBe(true);
+    expect(fitsEdge(KITNET, 'janela-f1-1', { x: 0, y: 4, direction: 1 })).toBe(false);
+  });
+
   it('a porta guardada vai para um vão livre', () => {
     const spot = findFreeSpot(
       plan,
