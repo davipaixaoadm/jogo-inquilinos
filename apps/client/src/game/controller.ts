@@ -3,7 +3,6 @@ import {
   buyFurniture,
   AREA_NAMES,
   areaAt,
-  behindEdge,
   canPlace,
   canStep,
   edgeKey,
@@ -66,6 +65,7 @@ import {
   type Camera,
 } from './camera';
 import { depthOrder, type DepthBox } from './depth';
+import { areaTiles, coversTiles, paintedPolygon, shadePolygons, wallsCovering } from './focus';
 import {
   ART_SCALE,
   avatarBox,
@@ -186,6 +186,10 @@ const MESSAGE_MS = 2500;
 const DRAG_ALPHA = 0.6;
 /** Avermelha o móvel arrastado quando o lugar não serve. */
 const INVALID_TINT = 0xff8080;
+/** Escurece o que é de um cômodo fora de foco (o mesmo tom da sombra do piso). */
+const DIM_TINT = 0x8c8f9a;
+/** Móvel de outro cômodo que cobre o cômodo em foco: quase some. */
+const COVER_ALPHA = 0.15;
 /** Passo da pincelada (px de mundo, menos que meio tile): o arrastar rápido não pula tiles. */
 const PAINT_STEP = 8;
 
@@ -245,6 +249,8 @@ interface ShownWall {
   height: number;
   opening: boolean;
   box: DepthBox;
+  /** De um cômodo fora de foco: escurece. */
+  dim: boolean;
 }
 
 /**
@@ -366,21 +372,32 @@ export async function startGame(
     return areaAt(room, { x: Math.round(x), y: Math.round(y) });
   };
   let shownFocus: AreaKind | 'all' | null = null;
+  /** O cômodo que fica destacado (os outros escurecem): o do foco, menos na reforma. */
+  const highlightedArea = (): AreaKind | null =>
+    renovation || shownFocus === 'all' ? null : shownFocus;
   let shownWalls: ShownWall[] = [];
   let wallsKey = '';
+  /** Cômodo destacado da sombra desenhada ('' sem sombra). */
+  let shadedArea = '';
   const pieces = new Map<string, WallPiece>();
   /** Monta os trechos de parede de dentro (só manda para o motor se mudar). */
   const drawWalls = () => {
     const focus = focusArea();
     shownFocus = focus;
+    // Baixam as que encostam no cômodo em foco e as que cobrem ele na tela.
+    const covering = new Set(
+      focus === null || focus === 'all' ? [] : wallsCovering(room, focus, innerEdges).map(edgeKey),
+    );
+    const bright = highlightedArea();
     shownWalls = innerEdges.map((edge) => {
-      const low = focus === 'all' || (focus !== null && areaAt(room, behindEdge(edge)) === focus);
+      const low = focus === 'all' || covering.has(edgeKey(edge));
       return {
         id: wallId(edge),
         edge,
         height: low ? LOW_WALL : WALL_ART_HEIGHT,
         opening: edgeKind(room, edge) === 'opening',
         box: wallBox(edge),
+        dim: bright !== null && areaAt(room, edge) !== bright,
       };
     });
     // A ponta de cada trecho aparece acima da parede que encosta nela.
@@ -395,17 +412,24 @@ export async function startGame(
       ({ edge, height }, i) =>
         `${edgeKey(edge)}|${surfaceChoice.wall(edge).name}|${height}|${ends[i]}`,
     );
-    const key = keys.join(',');
+    // Sombra dos outros cômodos no piso e nas paredes de fora.
+    if (view && (bright ?? '') !== shadedArea) {
+      shadedArea = bright ?? '';
+      view.setShade(
+        bright === null ? [] : shadePolygons(room, (tile) => areaAt(room, tile) !== bright),
+      );
+    }
+    const key = [...keys, ...shownWalls.map((w) => (w.dim ? 'd' : ''))].join(',');
     if (key === wallsKey || !view) return false;
     wallsKey = key;
     view?.setWalls(
-      shownWalls.map(({ id, edge, height, opening }, i): WallSprite => {
+      shownWalls.map(({ id, edge, height, opening, dim }, i): WallSprite => {
         let piece = pieces.get(keys[i]!);
         if (!piece) {
           piece = wallPiece(edge, surfaceChoice.wall(edge), height, opening, ends[i]!);
           pieces.set(keys[i]!, piece);
         }
-        return { id, ...piece };
+        return { id, ...piece, ...(dim ? { tint: DIM_TINT } : {}) };
       }),
     );
     return true;
@@ -413,6 +437,8 @@ export async function startGame(
 
   // Desenho dos móveis e ordem com o avatar e as paredes de dentro.
   let sprites: FurnitureSprite[] = [];
+  /** Móveis de outros cômodos que cobrem o destacado: quase somem e não pegam o toque. */
+  let coveringIds = new Set<string>();
   let objectIds: string[] = [];
   let furnitureBoxes: DepthBox[] = [];
   let lastOrder: string[] = [];
@@ -489,15 +515,50 @@ export async function startGame(
                 ),
           )
         : furnitureArt(placed.type, placed.direction);
+    const drawn = new Map(
+      visible.map((placed) => {
+        const art = artOf(placed);
+        return [placed.id, { art, rect: furnitureRect(placed, art, furnitureLift(placed, shown)) }];
+      }),
+    );
+    // Cômodo destacado: o que é dos outros escurece, e o móvel deles que cobre o
+    // destacado na tela quase some (com o que está em cima dele).
+    const bright = highlightedArea();
+    const brightTiles = bright === null ? [] : areaTiles(room, bright);
+    const dimmed = (p: PlacedFurniture) =>
+      bright !== null &&
+      !(isWallItem(p) ? itemEdges(p) : occupiedTiles(p)).some((t) => areaAt(room, t) === bright);
+    coveringIds = new Set();
+    for (const base of shown) {
+      if (base.on !== undefined || furnitureType(base.type).layer !== 'object' || !dimmed(base)) {
+        continue;
+      }
+      const group = [base, ...itemsOn(shown, base.id)];
+      const box = furnitureBox(base);
+      const covers = group.some((p) => {
+        const art = drawn.get(p.id);
+        return (
+          art !== undefined && coversTiles(box, paintedPolygon(art.art, art.rect), brightTiles)
+        );
+      });
+      if (covers) for (const p of group) coveringIds.add(p.id);
+    }
     sprites = visible.map((placed) => {
-      const art = artOf(placed);
+      const { art, rect } = drawn.get(placed.id)!;
       const dragging = dragged.has(placed.id);
+      // Quadros de fora e tapetes ficam embaixo da sombra: escurecem com ela.
+      const shaded = outside(placed) || isFloorItem(placed);
       return {
         id: placed.id,
         art,
-        rect: furnitureRect(placed, art, furnitureLift(placed, shown)),
-        alpha: dragging ? DRAG_ALPHA : 1,
-        tint: dragging && !selection?.valid ? INVALID_TINT : undefined,
+        rect,
+        alpha: dragging ? DRAG_ALPHA : coveringIds.has(placed.id) ? COVER_ALPHA : 1,
+        tint:
+          dragging && !selection?.valid
+            ? INVALID_TINT
+            : dimmed(placed) && !shaded
+              ? DIM_TINT
+              : undefined,
         floor: isFloorItem(placed),
         wall: outside(placed),
       };
@@ -607,7 +668,7 @@ export async function startGame(
       const wall = walls.get(id);
       if (wall && hitsWall(wall.edge, wall.height, world, wall.opening)) return null;
       const sprite = byId.get(id);
-      if (sprite && hitFurniture(world, [sprite])) return id;
+      if (sprite && !coveringIds.has(id) && hitFurniture(world, [sprite])) return id;
     }
     return null;
   };
