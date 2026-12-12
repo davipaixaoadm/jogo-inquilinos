@@ -58,6 +58,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Kitnet com cômodos: planta fixa de 8×7 (quarto, banheiro, sala, cozinha americana e área de serviço), paredes de dentro que abaixam quando tampam o cômodo do avatar e botão para baixar todas.
 - [x] Portas em 5 níveis, nos vãos da planta, que abrem sozinhas quando o avatar passa; porta de entrada na parede de fora (o avatar chega por ela).
 - [x] Janelas em 5 níveis, nas paredes de fora, com a rua aparecendo pelo vidro.
+- [x] Paredes com espessura (só no desenho): 1/4 de tile nas de fora e 1/8 nas de dentro, com topo, pontas e batente dos vãos.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 

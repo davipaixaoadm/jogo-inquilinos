@@ -1,4 +1,4 @@
-import { createRoom, FINISH_TYPES, KITNET, type Edge } from '@inquilinos/shared';
+import { createRoom, edgeKind, FINISH_TYPES, KITNET, type Edge } from '@inquilinos/shared';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_FLOOR,
@@ -16,10 +16,14 @@ import {
   hitsWall,
   LOW_WALL,
   roomSurfaces,
+  SILL_COLOR,
   tileHash,
   variantIndex,
+  WALL_TOP_COLOR,
+  wallEndFrom,
   wallPiece,
   wallSurface,
+  wallThickness,
 } from './surfaces';
 
 const room = createRoom(6, 8);
@@ -38,6 +42,7 @@ function plain(kind: 'floor' | 'wall', color: number, width = 32): SurfaceArt {
 }
 
 const painted = (pixels: Uint8Array) => pixels.filter((c) => c !== 0).length;
+const count = (pixels: Uint8Array, color: number) => pixels.filter((c) => c === color).length;
 
 describe('piso montado', () => {
   it('cada tile ganha um losango de 256 px, sem buraco nem sobreposição', () => {
@@ -120,54 +125,131 @@ describe('paredes montadas', () => {
       floor: () => plain('floor', 3),
       wall: () => plain('wall', 4),
     });
-    expect(all.map((s) => s.id)).toEqual(['parede-0', 'parede-1', 'piso']);
+    expect(all.map((s) => s.id)).toEqual([
+      'parede-0',
+      'parede-1',
+      'paredes-topo',
+      'paredes-lado',
+      'piso',
+    ]);
+  });
+
+  it('as de fora têm 1/4 de tile de espessura, para fora da casa', () => {
+    const [top, side] = wallThickness(room, () => plain('wall', 4));
+    expect(top.shade).toBe(false);
+    expect(side.shade).toBe(true);
+    // Topo: 4 px de fundo ao longo das duas, e o canto fechado (4 × 4).
+    expect(count(top.bitmap.pixels, WALL_TOP_COLOR)).toBe((6 + 8) * 16 * 4 + 4 * 4);
+    // Pontas na frente da casa: a da esquerda olha para +y (sem sombra), a da direita para +x.
+    expect(count(top.bitmap.pixels, 4)).toBe(4 * WALL_ART_HEIGHT);
+    expect(count(side.bitmap.pixels, 4)).toBe(4 * WALL_ART_HEIGHT);
+  });
+
+  it('na entrada, o batente e a soleira na espessura', () => {
+    const [top, side] = wallThickness(KITNET, () => plain('wall', 4));
+    // A entrada é na da esquerda: o batente olha para +y, sem sombra. Em cima,
+    // atrás, a verga tampa um triângulo dele (4 × 4 / 2).
+    expect(count(top.bitmap.pixels, 4)).toBe(4 * WALL_ART_HEIGHT + 4 * DOOR_GAP.height - 8);
+    // Soleira: 10 × 4, menos o triângulo que o trecho depois do vão tampa (uns 8 px).
+    expect(count(top.bitmap.pixels, SILL_COLOR)).toBe(33);
+    expect(count(side.bitmap.pixels, 4)).toBe(4 * WALL_ART_HEIGHT);
   });
 });
 
 describe('trecho de parede de dentro', () => {
   const edge: Edge = { x: 2, y: 3, direction: 0 };
+  const art = plain('wall', 4);
 
-  it('alta tem 16 colunas de 36 px; baixa, de 6 px', () => {
-    expect(painted(wallPiece(edge, plain('wall', 4), WALL_ART_HEIGHT, false).bitmap.pixels)).toBe(
-      16 * WALL_ART_HEIGHT,
-    );
-    expect(painted(wallPiece(edge, plain('wall', 4), LOW_WALL, false).bitmap.pixels)).toBe(
-      16 * LOW_WALL,
-    );
-    const left = wallPiece({ ...edge, direction: 1 }, plain('wall', 4), WALL_ART_HEIGHT, false);
-    expect(painted(left.bitmap.pixels)).toBe(16 * WALL_ART_HEIGHT);
-    expect(left.shade).toBe(true);
+  it('alta tem 16 colunas de 36 px; baixa, de 6 px; com o topo de 1/8 de tile', () => {
+    const high = wallPiece(edge, art, WALL_ART_HEIGHT, false, WALL_ART_HEIGHT);
+    expect(count(high.bitmap.pixels, 4)).toBe(16 * WALL_ART_HEIGHT);
+    expect(count(high.bitmap.pixels, WALL_TOP_COLOR)).toBe(16 * 2);
+    expect(painted(high.shaded.pixels)).toBe(0);
+    const low = wallPiece(edge, art, LOW_WALL, false, LOW_WALL);
+    expect(count(low.bitmap.pixels, 4)).toBe(16 * LOW_WALL);
+    // Na direção 1 a frente fica na sombra; o topo, não.
+    const left = wallPiece({ ...edge, direction: 1 }, art, WALL_ART_HEIGHT, false, WALL_ART_HEIGHT);
+    expect(count(left.shaded.pixels, 4)).toBe(16 * WALL_ART_HEIGHT);
+    expect(count(left.bitmap.pixels, WALL_TOP_COLOR)).toBe(16 * 2);
   });
 
-  it('o vão é um buraco no meio, do chão até a altura da porta', () => {
-    const { bitmap } = wallPiece(edge, plain('wall', 4), WALL_ART_HEIGHT, true);
+  it('a ponta aparece acima da parede que encosta nela', () => {
+    const end = (from: number, direction: 0 | 1 = 0) =>
+      wallPiece({ ...edge, direction }, art, WALL_ART_HEIGHT, false, from);
+    // Direção 0: a ponta olha para +x, na sombra.
+    expect(count(end(0).shaded.pixels, 4)).toBe(2 * WALL_ART_HEIGHT);
+    expect(count(end(LOW_WALL).shaded.pixels, 4)).toBe(2 * (WALL_ART_HEIGHT - LOW_WALL));
+    expect(count(end(WALL_ART_HEIGHT).shaded.pixels, 4)).toBe(0);
+    // Direção 1: olha para +y, sem sombra.
+    expect(count(end(0, 1).bitmap.pixels, 4)).toBe(2 * WALL_ART_HEIGHT);
+  });
+
+  it('o vão é um buraco no meio, do chão até a altura da porta, com o batente', () => {
     const hole = (DOOR_GAP.to - DOOR_GAP.from) * DOOR_GAP.height;
-    expect(painted(bitmap.pixels)).toBe(16 * WALL_ART_HEIGHT - hole);
+    const high = wallPiece(edge, art, WALL_ART_HEIGHT, true, WALL_ART_HEIGHT);
+    expect(count(high.bitmap.pixels, 4)).toBe(16 * WALL_ART_HEIGHT - hole);
+    expect(count(high.bitmap.pixels, WALL_TOP_COLOR)).toBe(16 * 2); // a verga tem topo
+    // O batente, menos o triângulo que a verga tampa em cima, atrás (2 × 2 / 2).
+    expect(count(high.shaded.pixels, 4)).toBe(2 * DOOR_GAP.height - 2);
+    // Baixa: o vão corta o topo, e o batente só tem a altura dela.
+    const low = wallPiece(edge, art, LOW_WALL, true, LOW_WALL);
+    expect(count(low.bitmap.pixels, WALL_TOP_COLOR)).toBe((16 - 10) * 2);
+    expect(count(low.shaded.pixels, 4)).toBe(2 * LOW_WALL);
   });
 
   it('na borda de trás do tile, igual à parede de fora no mesmo lugar', () => {
-    const art = surfaceArt(DEFAULT_WALL);
-    const outer = wallSurface(room, 0, () => art);
-    const piece = wallPiece({ x: 2, y: 0, direction: 0 }, art, WALL_ART_HEIGHT, false);
+    const texture = surfaceArt(DEFAULT_WALL);
+    const outer = wallSurface(room, 0, () => texture);
+    const at = { x: 2, y: 0, direction: 0 } as const;
+    const piece = wallPiece(at, texture, WALL_ART_HEIGHT, false, WALL_ART_HEIGHT);
+    // A frente é onde o mesmo trecho com a textura lisa tem a cor dela.
+    const front = wallPiece(at, art, WALL_ART_HEIGHT, false, WALL_ART_HEIGHT).bitmap.pixels;
     const dx = (piece.origin.x - outer.origin.x) / 2;
     const dy = (piece.origin.y - outer.origin.y) / 2;
     let compared = 0;
     for (let j = 0; j < piece.bitmap.rows; j++) {
       for (let i = 0; i < piece.bitmap.width; i++) {
-        const color = piece.bitmap.pixels[j * piece.bitmap.width + i]!;
-        if (color === 0) continue;
-        expect(outer.bitmap.pixels[(j + dy) * outer.bitmap.width + i + dx]).toBe(color);
+        const k = j * piece.bitmap.width + i;
+        if (front[k] !== 4) continue;
+        expect(outer.bitmap.pixels[(j + dy) * outer.bitmap.width + i + dx]).toBe(
+          piece.bitmap.pixels[k],
+        );
         compared++;
       }
     }
     expect(compared).toBe(16 * WALL_ART_HEIGHT);
-    // Contorno: pé e topo no começo (o canto de trás do tile) e no fim, em px de mundo.
+    // Contorno em px de mundo: o canto do começo, a borda de trás do topo
+    // (1/8 de tile para trás: 4 px para a direita e 2 para cima), a borda da
+    // frente do topo e o canto do fim.
     expect(piece.outline).toEqual([
-      { x: 64, y: 16 },
-      { x: 64, y: 16 - 72 },
-      { x: 96, y: 32 - 72 },
-      { x: 96, y: 32 },
+      [
+        { x: 64, y: 16 },
+        { x: 64, y: 16 - 72 },
+        { x: 68, y: 14 - 72 },
+        { x: 100, y: 30 - 72 },
+      ],
+      [
+        { x: 64, y: 16 - 72 },
+        { x: 96, y: 32 - 72 },
+        { x: 96, y: 32 },
+      ],
     ]);
+  });
+
+  it('a ponta fica tampada pela parede que continua ou que encosta de frente', () => {
+    const full = (e: Edge) => {
+      const kind = edgeKind(KITNET, e);
+      return kind === 'wall' || kind === 'opening' ? WALL_ART_HEIGHT : 0;
+    };
+    // O fim da parede do quarto com a sala encosta na parede do quarto com o banheiro.
+    expect(wallEndFrom({ x: 2, y: 3, direction: 0 }, full)).toBe(WALL_ART_HEIGHT);
+    expect(wallEndFrom({ x: 3, y: 2, direction: 1 }, full)).toBe(WALL_ART_HEIGHT);
+    // A da área de serviço com a cozinha acaba na frente da casa: ponta inteira.
+    expect(wallEndFrom({ x: 7, y: 2, direction: 0 }, full)).toBe(0);
+    // No meio da parede, a seguinte tampa; se ela está baixa, a ponta aparece acima dela.
+    expect(wallEndFrom({ x: 5, y: 2, direction: 0 }, full)).toBe(WALL_ART_HEIGHT);
+    const lowNext = (e: Edge) => (e.x === 6 && e.y === 2 ? LOW_WALL : full(e));
+    expect(wallEndFrom({ x: 5, y: 2, direction: 0 }, lowNext)).toBe(LOW_WALL);
   });
 });
 
