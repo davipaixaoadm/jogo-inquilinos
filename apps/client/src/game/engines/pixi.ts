@@ -58,7 +58,7 @@ export const createPixiView: CreateView = async (options) => {
   const drawPolygons = (polygons: readonly Polygon[]) => {
     const graphics = new Graphics();
     for (const polygon of polygons) {
-      graphics.poly(flatten(polygon.points));
+      graphics.poly(flatten(polygon.points), !polygon.open);
       if (polygon.fill !== undefined)
         graphics.fill({ color: polygon.fill, alpha: polygon.alpha ?? 1 });
       if (polygon.stroke !== undefined) graphics.stroke({ width: 1, color: polygon.stroke });
@@ -185,13 +185,13 @@ export const createPixiView: CreateView = async (options) => {
         byId.delete(id);
       }
       pieceIds.clear();
-      const used = new Set(pieces.map((p) => p.bitmap));
+      const used = new Set(pieces.flatMap((p) => [p.bitmap, p.shaded]));
       for (const [bitmap, texture] of pieceTextures) {
         if (used.has(bitmap)) continue;
         texture.destroy(true);
         pieceTextures.delete(bitmap);
       }
-      for (const { id, bitmap, origin, shade, outline } of pieces) {
+      const spriteOf = (bitmap: Bitmap, origin: Point, tint: number) => {
         let texture = pieceTextures.get(bitmap);
         if (!texture) {
           texture = artTexture(bitmap);
@@ -200,12 +200,19 @@ export const createPixiView: CreateView = async (options) => {
         const sprite = new Sprite(texture);
         sprite.position.set(origin.x, origin.y);
         sprite.scale.set(ART_SCALE);
-        sprite.tint = shade ? SHADE_TINT : 0xffffff;
-        const line = new Graphics()
-          .poly(flatten(outline), false)
-          .stroke({ width: 1, color: WALL_LINE });
+        sprite.tint = tint;
+        return sprite;
+      };
+      for (const { id, bitmap, shaded, origin, outline } of pieces) {
+        const line = new Graphics();
+        for (const points of outline) line.poly(flatten(points), false);
+        line.stroke({ width: 1, color: WALL_LINE });
         const piece = new Container();
-        piece.addChild(sprite, line);
+        piece.addChild(
+          spriteOf(bitmap, origin, 0xffffff),
+          spriteOf(shaded, origin, SHADE_TINT),
+          line,
+        );
         objects.addChild(piece);
         byId.set(id, piece);
         pieceIds.add(id);

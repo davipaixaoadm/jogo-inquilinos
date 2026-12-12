@@ -84,6 +84,7 @@ import {
   hitsWall,
   LOW_WALL,
   roomSurfaces,
+  wallEndFrom,
   wallPiece,
   type SurfaceChoice,
   type WallPiece,
@@ -379,8 +380,17 @@ export async function startGame(
         box: wallBox(edge),
       };
     });
+    // A ponta de cada trecho aparece acima da parede que encosta nela.
+    const heights = new Map(shownWalls.map(({ edge, height }) => [edgeKey(edge), height]));
+    const heightOf = (edge: Edge) => {
+      const kind = edgeKind(room, edge);
+      if (kind !== 'wall' && kind !== 'opening') return 0;
+      return heights.get(edgeKey(edge)) ?? WALL_ART_HEIGHT;
+    };
+    const ends = shownWalls.map(({ edge }) => wallEndFrom(edge, heightOf));
     const keys = shownWalls.map(
-      ({ edge, height }) => `${edgeKey(edge)}|${surfaceChoice.wall(edge).name}|${height}`,
+      ({ edge, height }, i) =>
+        `${edgeKey(edge)}|${surfaceChoice.wall(edge).name}|${height}|${ends[i]}`,
     );
     const key = keys.join(',');
     if (key === wallsKey || !view) return false;
@@ -389,7 +399,7 @@ export async function startGame(
       shownWalls.map(({ id, edge, height, opening }, i): WallSprite => {
         let piece = pieces.get(keys[i]!);
         if (!piece) {
-          piece = wallPiece(edge, surfaceChoice.wall(edge), height, opening);
+          piece = wallPiece(edge, surfaceChoice.wall(edge), height, opening, ends[i]!);
           pieces.set(keys[i]!, piece);
         }
         return { id, ...piece };

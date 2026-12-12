@@ -1,5 +1,5 @@
 import type { Room, Tile } from '@inquilinos/shared';
-import { tileCorners, type Point } from './iso';
+import { tileCorners, tileToWorld, type Point } from './iso';
 
 /**
  * Geometria da cena descrita sem depender do motor.
@@ -11,6 +11,13 @@ import { tileCorners, type Point } from './iso';
 export const BACKGROUND = 0x1d2433;
 export const WALL_HEIGHT = 72;
 export const FLOOR_THICKNESS = 10;
+/**
+ * Espessura das paredes em tiles (decidido em dezembro de 2026): só no
+ * desenho. A borda do tile continua sendo a frente da parede; a espessura vai
+ * para trás: nas de fora, para fora da casa; nas de dentro, para o cômodo de
+ * trás.
+ */
+export const WALL_THICKNESS = { outer: 1 / 4, inner: 1 / 8 } as const;
 
 export interface Polygon {
   points: Point[];
@@ -18,11 +25,15 @@ export interface Polygon {
   /** Opacidade do preenchimento (1 se não disser). */
   alpha?: number;
   stroke?: number;
+  /** Só a linha, sem fechar (o contorno não volta ao primeiro ponto). */
+  open?: boolean;
 }
 
 const FLOOR_BASE = 0x7d776e;
 const WALL_BASE = 0xc9bea9;
 const WALL_BASE_SHADE = 0xa39a8d;
+/** Topo das paredes: a cor `WALL_TOP_COLOR` da paleta. */
+const WALL_TOP = 0xdcd3c2;
 const FLOOR_SIDE_LEFT = 0x6a655d;
 const FLOOR_SIDE_RIGHT = 0x57534c;
 /** Contorno das paredes (de fora e de dentro). */
@@ -32,6 +43,27 @@ const WALL_SHADOW = { color: 0x000000, alpha: 0.14, depth: 6 };
 
 function raise(p: Point, dy: number): Point {
   return { x: p.x, y: p.y + dy };
+}
+
+/** Ponto da grade (o canto de trás do tile (x, y) é (x, y)) a `h` px de mundo do chão. */
+function gridPoint(x: number, y: number, h = 0): Point {
+  const p = tileToWorld({ x: x - 0.5, y: y - 0.5 });
+  return { x: p.x, y: p.y - h };
+}
+
+/**
+ * Pontos da espessura das paredes de fora (px de mundo): o canto de trás do
+ * topo e as pontas de trás do topo na frente da casa, à direita e à esquerda.
+ */
+function outerTop(room: Room) {
+  const t = WALL_THICKNESS.outer;
+  return {
+    corner: gridPoint(-t, -t, WALL_HEIGHT),
+    right: gridPoint(room.width, -t, WALL_HEIGHT),
+    left: gridPoint(-t, room.depth, WALL_HEIGHT),
+    rightFoot: gridPoint(room.width, -t, -FLOOR_THICKNESS),
+    leftFoot: gridPoint(-t, room.depth, -FLOOR_THICKNESS),
+  };
 }
 
 function roomCorners(room: Room) {
@@ -51,9 +83,21 @@ function roomCorners(room: Room) {
 export function roomBackdrop(room: Room): Polygon[] {
   const { top, backLeft, backRight, front } = roomCorners(room);
   const up = (p: Point) => raise(p, -WALL_HEIGHT);
+  const thick = outerTop(room);
+  // Pé das pontas das paredes de fora: descem até o fundo do piso.
+  const down = (p: Point) => raise(p, FLOOR_THICKNESS);
   return [
     { points: [top, backLeft, up(backLeft), up(top)], fill: WALL_BASE_SHADE },
     { points: [top, backRight, up(backRight), up(top)], fill: WALL_BASE },
+    {
+      points: [up(top), up(backRight), thick.right, thick.corner, thick.left, up(backLeft)],
+      fill: WALL_TOP,
+    },
+    {
+      points: [up(backRight), thick.right, thick.rightFoot, down(backRight)],
+      fill: WALL_BASE_SHADE,
+    },
+    { points: [up(backLeft), thick.left, thick.leftFoot, down(backLeft)], fill: WALL_BASE },
     { points: [top, backRight, front, backLeft], fill: FLOOR_BASE },
     {
       points: [backLeft, front, raise(front, FLOOR_THICKNESS), raise(backLeft, FLOOR_THICKNESS)],
@@ -61,6 +105,25 @@ export function roomBackdrop(room: Room): Polygon[] {
     },
     {
       points: [front, backRight, raise(backRight, FLOOR_THICKNESS), raise(front, FLOOR_THICKNESS)],
+      fill: FLOOR_SIDE_RIGHT,
+    },
+    // Embaixo das pontas das paredes de fora, o piso continua até o fim da espessura.
+    {
+      points: [
+        backLeft,
+        gridPoint(-WALL_THICKNESS.outer, room.depth),
+        thick.leftFoot,
+        down(backLeft),
+      ],
+      fill: FLOOR_SIDE_LEFT,
+    },
+    {
+      points: [
+        backRight,
+        gridPoint(room.width, -WALL_THICKNESS.outer),
+        thick.rightFoot,
+        down(backRight),
+      ],
       fill: FLOOR_SIDE_RIGHT,
     },
   ];
@@ -76,11 +139,20 @@ export function roomPolygons(room: Room): Polygon[] {
   const inCorner = { x: top.x, y: top.y + depth };
   const shadow = { fill: WALL_SHADOW.color, alpha: WALL_SHADOW.alpha };
   const up = (p: Point) => raise(p, -WALL_HEIGHT);
+  const thick = outerTop(room);
   return [
     { points: [top, backLeft, inLeft(backLeft), inCorner], ...shadow },
     { points: [top, backRight, inRight(backRight), inCorner], ...shadow },
     { points: [top, backLeft, up(backLeft), up(top)], stroke: WALL_LINE },
     { points: [top, backRight, up(backRight), up(top)], stroke: WALL_LINE },
+    // Topo e pontas: a borda de trás do topo e a quina de trás de cada ponta.
+    {
+      points: [thick.rightFoot, thick.right, thick.corner, thick.left, thick.leftFoot],
+      stroke: WALL_LINE,
+      open: true,
+    },
+    { points: [up(backRight), thick.right], stroke: WALL_LINE, open: true },
+    { points: [up(backLeft), thick.left], stroke: WALL_LINE, open: true },
   ];
 }
 

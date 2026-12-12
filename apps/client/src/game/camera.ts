@@ -1,6 +1,6 @@
 import type { Room } from '@inquilinos/shared';
 import { tileCorners, tileToWorld, worldToTilePosition, type Point } from './iso';
-import { FLOOR_THICKNESS, WALL_HEIGHT } from './shapes';
+import { FLOOR_THICKNESS, WALL_HEIGHT, WALL_THICKNESS } from './shapes';
 
 /** Tela = mundo × zoom + (x, y). Tudo em px CSS. */
 export interface Camera {
@@ -16,16 +16,18 @@ export interface Bounds {
   maxY: number;
 }
 
-/** Retângulo da sala no mundo, com paredes e espessura do piso. */
+/** Retângulo da sala no mundo, com as paredes (e a espessura delas) e a espessura do piso. */
 export function roomBounds(room: Room): Bounds {
   const [top] = tileCorners({ x: 0, y: 0 });
   const [, , , left] = tileCorners({ x: 0, y: room.depth - 1 });
   const [, right] = tileCorners({ x: room.width - 1, y: 0 });
   const [, , bottom] = tileCorners({ x: room.width - 1, y: room.depth - 1 });
+  // A espessura das paredes de fora vai para fora: as pontas saem dos lados e o canto sobe.
+  const out = tileToWorld({ x: WALL_THICKNESS.outer, y: 0 });
   return {
-    minX: left.x,
-    maxX: right.x,
-    minY: top.y - WALL_HEIGHT,
+    minX: left.x - out.x,
+    maxX: right.x + out.x,
+    minY: top.y - WALL_HEIGHT - 2 * out.y,
     maxY: bottom.y + FLOOR_THICKNESS,
   };
 }
