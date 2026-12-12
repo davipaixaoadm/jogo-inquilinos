@@ -128,6 +128,7 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - Sem renda offline (tendência). O tempo do jogo só passa com o jogador online.
 - Compra e venda de móveis (decidido na fase 1): compra pelo preço da loja; o móvel entra no inventário, guardado. Vende de volta para a loja pela **metade do que pagou** (arredondado para baixo), da sala ou dos guardados, com um segundo toque para confirmar.
 - Dinheiro do começo: **$ 100.000**, provisório, só para testar a loja.
+- Dinheiro infinito (decidido para testar a casa completa, provisório): com `?dinheiro=infinito` no link, o dinheiro fica sempre em $ 999.999.999; `?dinheiro=normal` volta ao dinheiro de verdade. Sai quando a economia for para o servidor.
 - Preços provisórios do fabricante 1 (moeda do jogo):
   - Cama: $ 80, $ 300, $ 600, $ 1.400, $ 2.800.
   - Geladeira: $ 200, $ 900, $ 1.900, $ 3.800, $ 7.000.
