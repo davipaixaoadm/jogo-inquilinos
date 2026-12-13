@@ -49,8 +49,3 @@ export const PALETTE: readonly string[] = [
   '#a04b31',
   '#c06843',
 ];
-
-/** Cor `index` da paleta (1 = primeira). 0 é transparente. */
-export function paletteColor(index: number): string | null {
-  return index === 0 ? null : (PALETTE[index - 1] ?? null);
-}

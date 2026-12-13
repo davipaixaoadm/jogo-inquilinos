@@ -195,7 +195,6 @@ export interface PointerTarget {
 
 /**
  * Liga um PointerTarget aos eventos de ponteiro do elemento, e a roda do mouse a `onWheelZoom`.
- * Usado pelo jogo e pelo editor de móveis.
  */
 export function bindPointerEvents(
   element: HTMLElement,

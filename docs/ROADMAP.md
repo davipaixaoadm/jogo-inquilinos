@@ -62,6 +62,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Kitnet maior, de 10×8, para caber um de cada móvel ★★★★★ sem aperto (vãos nas pontas das paredes, corredorzinho para o quarto e o banheiro).
 - [x] Destacar o cômodo do avatar: baixam todas as paredes que tampam ele na tela, os outros cômodos escurecem e os móveis deles que tampam somem.
 - [x] Paredes livres na reforma (aba Obra, paga): levantar e derrubar paredes de dentro, abrir e fechar vãos, mudar a entrada de lugar.
+- [x] Sem o editor de móveis (a arte é toda por código) e sem o botão "Baixar paredes" (o destaque do cômodo basta).
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
