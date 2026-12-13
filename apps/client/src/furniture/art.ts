@@ -7,7 +7,7 @@ import {
 } from '../art/sprite';
 
 /**
- * Arte dos móveis: um arquivo (formato do editor) por item do catálogo, com o
+ * Arte dos móveis: um arquivo (`inquilinos-movel`) por item do catálogo, com o
  * mesmo id (`cama-f1-3.json` é a arte de `cama-f1-3`). Entra no build do jogo.
  * O arquivo tem o desenho de frente e, se o móvel gira nas 4 direções, o de
  * costas, o móvel com tampo diz a altura dele (`surface`), e a porta traz os

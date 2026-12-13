@@ -167,8 +167,6 @@ export interface GameUiState {
   message: string | null;
   /** Reforma aberta (a casa sem móveis), ou null. */
   renovation: RenovationUi | null;
-  /** O jogador baixou todas as paredes de dentro (botão). */
-  wallsDown: boolean;
 }
 
 /** Jogo rodando: estado para a interface e ações dos botões. */
@@ -184,8 +182,6 @@ export interface Game {
   rotateSelected(): void;
   storeSelected(): void;
   deselect(): void;
-  /** Baixa todas as paredes de dentro, ou volta a subir. */
-  toggleWalls(): void;
   /** Abre a reforma: a casa sem móveis, para pôr e tirar pisos e paredes. */
   startRenovation(): void;
   /** Troca a aba da reforma (piso, parede ou obra); solta a ferramenta da outra aba. */
@@ -320,8 +316,6 @@ export async function startGame(
   let selection: Selection | null = null;
   let finishes = loadFinishes(room);
   let renovation: RenovationDraft | null = null;
-  /** O jogador baixou todas as paredes de dentro. */
-  let wallsDown = false;
 
   // Estado da interface.
   let message: string | null = null;
@@ -347,7 +341,6 @@ export async function startGame(
       selected: selection ? label(selection.id, selection.preview.type) : null,
       message,
       renovation: renovation && renovationUi(renovation),
-      wallsDown,
     };
   };
   /** A casa como está gravada. */
@@ -406,12 +399,11 @@ export async function startGame(
   const zoneAt = (tile: Tile): Zone | null => zoneOf(room, tile);
   /**
    * O cômodo que tem que aparecer inteiro: as paredes de dentro na frente dele
-   * abaixam ('all': todas). Na reforma do piso, arrastando um móvel ou com o
-   * botão, todas; com um quadro selecionado, o cômodo dele; senão, o do avatar.
+   * abaixam ('all': todas). Na reforma do piso e da obra e mexendo num móvel,
+   * todas; com um quadro selecionado, o cômodo dele; senão, o do avatar.
    */
   const focusArea = (): Zone | 'all' | null => {
     if (renovation) return renovation.kind === 'parede' ? renovation.focus : 'all';
-    if (wallsDown) return 'all';
     if (selection) return isWallItem(selection.preview) ? zoneAt(selection.preview) : 'all';
     const { x, y } = walker.position;
     return zoneAt({ x: Math.round(x), y: Math.round(y) });
@@ -1149,11 +1141,6 @@ export async function startGame(
       if (carried) showMessage('O que estava em cima foi guardado junto.');
     },
     deselect,
-    toggleWalls: () => {
-      wallsDown = !wallsDown;
-      render();
-      emit();
-    },
     startRenovation: () => {
       if (renovation || selection?.grab) return;
       selection = null;

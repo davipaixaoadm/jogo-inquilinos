@@ -43,18 +43,10 @@ export function App() {
     <div className="app">
       <header className="topbar">
         {game ? <Money game={game} /> : <span className="money">…</span>}
-        <span className="topbar-end">
-          <a className="topbar-link" href="./editor.html">
-            Editor
-          </a>
-          <span className="fps">{fps === null ? '…' : `${fps} fps`}</span>
-        </span>
+        <span className="fps">{fps === null ? '…' : `${fps} fps`}</span>
       </header>
 
-      <div className="stage-area">
-        <div className="stage" ref={stageRef} />
-        {game && <WallsButton game={game} />}
-      </div>
+      <div className="stage" ref={stageRef} />
 
       {error && <p className="error">Erro ao iniciar: {error}</p>}
 
@@ -66,26 +58,6 @@ export function App() {
         </footer>
       )}
     </div>
-  );
-}
-
-/**
- * Botão em cima do jogo: baixa todas as paredes de dentro (para ver a casa
- * inteira) ou volta a deixar só as que tampam o cômodo do avatar baixas. Fora
- * do palco, para o toque nele não virar um passo do avatar.
- */
-function WallsButton({ game }: { game: Game }) {
-  const { wallsDown, renovation } = useSyncExternalStore(game.subscribe, game.getState);
-  if (renovation) return null;
-  return (
-    <button
-      type="button"
-      className="stage-button"
-      aria-pressed={wallsDown}
-      onClick={game.toggleWalls}
-    >
-      {wallsDown ? 'Subir paredes' : 'Baixar paredes'}
-    </button>
   );
 }
 
