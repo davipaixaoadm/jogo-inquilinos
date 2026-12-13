@@ -28,6 +28,12 @@ function photo(typeId: string): Photo {
   return cached;
 }
 
+/** Só a imagem do item, sem a moldura (cabe na amostra da reforma). */
+export function ItemImage({ typeId, scale = PHOTO_SCALE }: { typeId: string; scale?: number }) {
+  const { url, width, height } = photo(typeId);
+  return <img src={url} alt="" width={width * scale} height={height * scale} />;
+}
+
 /** Foto do item do catálogo, em pixel art nítida. */
 export function ItemPhoto({ typeId }: { typeId: string }) {
   const { url, width, height } = photo(typeId);

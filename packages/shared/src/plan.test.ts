@@ -5,10 +5,12 @@ import {
   closedTiles,
   homeEstimate,
   isValidPlan,
+  moveEntrance,
   planData,
   renovateHome,
   sanitizePlan,
   setInnerWall,
+  setOpening,
   workEstimate,
   WORK_PRICES,
 } from './plan';
@@ -48,10 +50,42 @@ describe('levantar e derrubar parede de dentro', () => {
     expect(workEstimate(KITNET, room)).toEqual({
       built: 1,
       demolished: 2,
+      doors: 0,
       cost: WORK_PRICES.build + 2 * WORK_PRICES.demolish,
     });
     // Desfazer no mesmo rascunho não custa.
     expect(workEstimate(KITNET, KITNET).cost).toBe(0);
+  });
+});
+
+describe('vãos e a entrada', () => {
+  it('abre e fecha vão só em parede de dentro', () => {
+    // A parede do quarto com a sala.
+    const open = setOpening(KITNET, edge(1, 4, 0), true)!;
+    expect(edgeKind(open, edge(1, 4, 0))).toBe('opening');
+    expect(setOpening(open, edge(1, 4, 0), true)).toBe(open);
+    expect(edgeKind(setOpening(open, edge(1, 4, 0), false)!, edge(1, 4, 0))).toBe('wall');
+    expect(setOpening(KITNET, edge(2, 6, 0), true)).toBeNull(); // sem parede
+    expect(setOpening(KITNET, edge(3, 0, 0), true)).toBeNull(); // de fora
+  });
+
+  it('a entrada muda de lugar e continua uma só', () => {
+    const moved = moveEntrance(KITNET, edge(5, 0, 0))!;
+    expect(edgeKind(moved, edge(5, 0, 0))).toBe('opening');
+    expect(edgeKind(moved, edge(0, 5, 1))).toBe('wall');
+    expect(moved.openings.filter((e) => e.direction === 0 && e.y === 0)).toHaveLength(1);
+    expect(isValidPlan(moved)).toBe(true);
+    expect(moveEntrance(KITNET, edge(0, 5, 1))).toBe(KITNET); // já é ali
+    expect(moveEntrance(KITNET, edge(2, 6, 0))).toBeNull(); // não é de fora
+  });
+
+  it('cada vão aberto ou fechado custa; o da parede derrubada sai junto, sem custo', () => {
+    const open = setOpening(KITNET, edge(1, 4, 0), true)!;
+    expect(workEstimate(KITNET, open)).toMatchObject({ doors: 1, cost: WORK_PRICES.door });
+    // Mudar a entrada: abre um e fecha outro.
+    expect(workEstimate(KITNET, moveEntrance(KITNET, edge(5, 0, 0))!).doors).toBe(2);
+    const down = setInnerWall(KITNET, edge(5, 3, 0), false)!;
+    expect(workEstimate(KITNET, down)).toMatchObject({ demolished: 1, doors: 0 });
   });
 });
 
