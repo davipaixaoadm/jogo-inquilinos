@@ -61,6 +61,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Paredes com espessura (só no desenho): 1/4 de tile nas de fora e 1/8 nas de dentro, com topo, pontas e batente dos vãos.
 - [x] Kitnet maior, de 10×8, para caber um de cada móvel ★★★★★ sem aperto (vãos nas pontas das paredes, corredorzinho para o quarto e o banheiro).
 - [x] Destacar o cômodo do avatar: baixam todas as paredes que tampam ele na tela, os outros cômodos escurecem e os móveis deles que tampam somem.
+- [ ] Paredes livres na reforma: a planta vira dado (feito), levantar e derrubar paredes de dentro, vãos e mudar a entrada; obra paga por metro.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 

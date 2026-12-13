@@ -288,7 +288,6 @@ describe('móveis e paredes de dentro', () => {
   // Quarto 2×2 no canto, com vão em (1,2) para a sala.
   const plan = createPlan({
     rows: ['QQS', 'QQS', 'SSS'],
-    legend: { Q: 'quarto', S: 'sala' },
     openings: [{ x: 1, y: 2, direction: 0 }],
   });
 

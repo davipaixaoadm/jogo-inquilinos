@@ -4,9 +4,6 @@ export interface Tile {
   y: number;
 }
 
-/** Tipos de cômodo (os nomes ficam em `AREA_NAMES`, junto com os locais dos móveis). */
-export type AreaKind = 'sala' | 'quarto' | 'banheiro' | 'cozinha' | 'servico';
-
 /**
  * Borda de trás de um tile, onde pode ficar uma parede. `direction` 0 é a
  * borda do lado do tile (x, y − 1), paralela ao eixo x (como a parede da
@@ -20,25 +17,27 @@ export interface Edge {
   direction: 0 | 1;
 }
 
-/** O que tem na borda: nada (dentro do cômodo, ou aberta), parede, ou vão de porta na parede. */
+/** O que tem na borda: nada (dentro do cômodo), parede, ou vão de porta na parede. */
 export type EdgeKind = 'none' | 'wall' | 'opening';
 
 /**
- * Imóvel: uma grade retangular dividida em cômodos. Entre dois cômodos há
- * parede, menos nas bordas abertas (`open`, a cozinha aberta para a sala); nos
- * vãos (`openings`) a parede tem a passagem da porta. As bordas de trás da
- * grade (y = 0 e x = 0) são as paredes de fora; as da frente não são
- * desenhadas (a câmera fica ali). Um vão numa parede de fora é a entrada.
+ * Imóvel: uma grade retangular com paredes. O tamanho não muda. As bordas de
+ * trás da grade (y = 0 e x = 0) são as paredes de fora, sempre; as da frente
+ * não são desenhadas (a câmera fica ali). As de dentro (`walls`) ficam entre
+ * dois tiles, e o jogador vai levantar e derrubar na reforma. Nos vãos
+ * (`openings`) a parede tem a passagem da porta; um vão numa parede de fora é
+ * a entrada. Cômodo é o que fica entre paredes (`zoneAt`): não tem tipo
+ * (decidido com as paredes livres, ver docs/GDD.md).
  */
 export interface Room {
   /** Cresce no eixo x. */
   width: number;
   /** Cresce no eixo y. */
   depth: number;
-  /** Cômodo de cada tile, linha por linha: `areas[y * width + x]`. */
-  areas: readonly AreaKind[];
+  /** As paredes de dentro, com ou sem vão. */
+  walls: readonly Edge[];
+  /** Os vãos de porta: nas paredes de dentro, e a entrada numa de fora. */
   openings: readonly Edge[];
-  open: readonly Edge[];
 }
 
 /** Um cômodo só, sem paredes dentro. */
@@ -46,46 +45,48 @@ export function createRoom(width: number, depth: number): Room {
   if (!Number.isInteger(width) || !Number.isInteger(depth) || width < 1 || depth < 1) {
     throw new Error(`Sala inválida: ${width}×${depth}`);
   }
-  return {
-    width,
-    depth,
-    areas: new Array<AreaKind>(width * depth).fill('sala'),
-    openings: [],
-    open: [],
-  };
+  return { width, depth, walls: [], openings: [] };
 }
 
-/** Planta desenhada em texto: uma letra por tile, e o cômodo de cada letra. */
+/**
+ * Planta desenhada em texto, uma letra por tile: entre letras diferentes tem
+ * parede, menos nas bordas abertas (`open`, sem parede).
+ */
 export interface Plan {
   rows: readonly string[];
-  legend: Readonly<Record<string, AreaKind>>;
   openings?: readonly Edge[];
   open?: readonly Edge[];
 }
 
-export function createPlan({ rows, legend, openings = [], open = [] }: Plan): Room {
+export function createPlan({ rows, openings = [], open = [] }: Plan): Room {
   const width = rows[0]?.length ?? 0;
   const room = createRoom(width, rows.length);
-  const areas = rows.flatMap((row, y) => {
+  rows.forEach((row, y) => {
     if (row.length !== width) throw new Error(`Planta: a linha ${y} não tem ${width} tiles.`);
-    return [...row].map((letter) => {
-      const area = legend[letter];
-      if (!area) throw new Error(`Planta: letra sem cômodo: ${letter}`);
-      return area;
-    });
   });
-  const planned: Room = { ...room, areas, openings: [], open: [] };
+  const letter = ({ x, y }: Tile) => rows[y]![x]!;
+  const walls: Edge[] = [];
+  for (const edge of innerEdges(room)) {
+    if (letter(edge) === letter(behindEdge(edge))) continue;
+    if (open.some((e) => sameEdge(e, edge))) continue;
+    walls.push(edge);
+  }
+  for (const edge of open) {
+    if (
+      isOuterEdge(edge) ||
+      !isInsideRoom(room, edge) ||
+      letter(edge) === letter(behindEdge(edge))
+    ) {
+      throw new Error(`Planta: abertura fora de uma parede de dentro: ${edgeKey(edge)}`);
+    }
+  }
+  const planned: Room = { ...room, walls };
   for (const edge of openings) {
     if (edgeKind(planned, edge) !== 'wall') {
       throw new Error(`Planta: vão fora de uma parede: ${edgeKey(edge)}`);
     }
   }
-  for (const edge of open) {
-    if (edgeKind(planned, edge) !== 'wall' || isOuterEdge(edge)) {
-      throw new Error(`Planta: abertura fora de uma parede de dentro: ${edgeKey(edge)}`);
-    }
-  }
-  return { ...planned, openings, open };
+  return { ...planned, openings };
 }
 
 /** O tile existe dentro da sala? O servidor usa a mesma regra para validar `move`. */
@@ -104,11 +105,6 @@ export function sameTile(a: Tile, b: Tile): boolean {
   return a.x === b.x && a.y === b.y;
 }
 
-/** O cômodo do tile, ou null fora da sala. */
-export function areaAt(room: Room, tile: Tile): AreaKind | null {
-  return isInsideRoom(room, tile) ? room.areas[tile.y * room.width + tile.x]! : null;
-}
-
 export const edgeKey = (edge: Edge): string => `${edge.x},${edge.y},${edge.direction}`;
 
 export function sameEdge(a: Edge, b: Edge): boolean {
@@ -125,15 +121,53 @@ export function isOuterEdge(edge: Edge): boolean {
   return edge.direction === 0 ? edge.y === 0 : edge.x === 0;
 }
 
+/** Borda de dentro da sala: entre dois tiles dela. */
+export function isInnerEdge(room: Room, edge: Edge): boolean {
+  return (
+    (edge.direction === 0 || edge.direction === 1) && isInsideRoom(room, edge) && !isOuterEdge(edge)
+  );
+}
+
+/** Todas as bordas de dentro da sala (entre dois tiles), linha por linha. */
+export function innerEdges(room: Room): Edge[] {
+  const edges: Edge[] = [];
+  for (let y = 0; y < room.depth; y++) {
+    for (let x = 0; x < room.width; x++) {
+      for (const direction of [0, 1] as const) {
+        const edge = { x, y, direction };
+        if (!isOuterEdge(edge)) edges.push(edge);
+      }
+    }
+  }
+  return edges;
+}
+
+interface EdgeIndex {
+  walls: ReadonlySet<string>;
+  openings: ReadonlySet<string>;
+}
+const edgeIndexes = new WeakMap<Room, EdgeIndex>();
+
+/** As paredes e os vãos por chave, para achar rápido (a planta não muda: muda o objeto). */
+function edgeIndex(room: Room): EdgeIndex {
+  let index = edgeIndexes.get(room);
+  if (!index) {
+    index = {
+      walls: new Set(room.walls.map(edgeKey)),
+      openings: new Set(room.openings.map(edgeKey)),
+    };
+    edgeIndexes.set(room, index);
+  }
+  return index;
+}
+
 /** O que tem na borda, ou null se o tile da frente dela está fora da sala. */
 export function edgeKind(room: Room, edge: Edge): EdgeKind | null {
   if ((edge.direction !== 0 && edge.direction !== 1) || !isInsideRoom(room, edge)) return null;
-  const front = areaAt(room, edge)!;
-  const back = areaAt(room, behindEdge(edge));
-  if (back === front) return 'none';
-  if (room.open.some((e) => sameEdge(e, edge))) return 'none';
-  if (room.openings.some((e) => sameEdge(e, edge))) return 'opening';
-  return 'wall';
+  const key = edgeKey(edge);
+  const { walls, openings } = edgeIndex(room);
+  if (!isOuterEdge(edge) && !walls.has(key)) return 'none';
+  return openings.has(key) ? 'opening' : 'wall';
 }
 
 /** Os vãos das paredes de fora: as entradas do imóvel. */
@@ -176,12 +210,54 @@ export function wallEdges(room: Room): Edge[] {
   return [...edges.filter(isOuterEdge), ...edges.filter((e) => !isOuterEdge(e))];
 }
 
+const zoneCache = new WeakMap<Room, readonly number[]>();
+
+/**
+ * O cômodo de cada tile, `zones[y * width + x]`: os tiles ligados sem parede no
+ * meio têm o mesmo número (vão de porta separa). Numerados na ordem em que
+ * aparecem, linha por linha, a partir de 0.
+ */
+export function roomZones(room: Room): readonly number[] {
+  const cached = zoneCache.get(room);
+  if (cached) return cached;
+  const zones = new Array<number>(room.width * room.depth).fill(-1);
+  let next = 0;
+  for (let start = 0; start < zones.length; start++) {
+    if (zones[start] !== -1) continue;
+    const zone = next++;
+    zones[start] = zone;
+    const queue: Tile[] = [{ x: start % room.width, y: Math.floor(start / room.width) }];
+    for (let tile = queue.pop(); tile; tile = queue.pop()) {
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const near = { x: tile.x + dx, y: tile.y + dy };
+        if (!isInsideRoom(room, near) || zones[near.y * room.width + near.x] !== -1) continue;
+        if (edgeKind(room, edgeBetween(tile, near)!) !== 'none') continue;
+        zones[near.y * room.width + near.x] = zone;
+        queue.push(near);
+      }
+    }
+  }
+  zoneCache.set(room, zones);
+  return zones;
+}
+
+/** O cômodo do tile (o número dele em `roomZones`), ou null fora da sala. */
+export function zoneAt(room: Room, tile: Tile): number | null {
+  return isInsideRoom(room, tile) ? roomZones(room)[tile.y * room.width + tile.x]! : null;
+}
+
 /**
  * A kitnet (ver docs/GDD.md): 10 × 8 tiles. Quarto e banheiro abrem para um
  * corredorzinho da sala, a área de serviço abre para a cozinha, e a cozinha é
  * aberta para a sala na frente. A entrada é na parede da esquerda, para a
  * sala. Os vãos ficam nas pontas das paredes, para sobrar trecho inteiro para
- * os móveis. Em cima, a parede da direita; à esquerda, a outra.
+ * os móveis. Em cima, a parede da direita; à esquerda, a outra. É a planta
+ * do começo: Q quarto, B banheiro, A área de serviço, C cozinha, S sala.
  *
  *     Q Q Q Q B B A A A A
  *     Q Q Q Q B B A A A A
@@ -203,7 +279,6 @@ export const KITNET: Room = createPlan({
     'SSSSSSSSSS',
     'SSSSSSSSSS',
   ],
-  legend: { Q: 'quarto', B: 'banheiro', A: 'servico', C: 'cozinha', S: 'sala' },
   openings: [
     { x: 4, y: 3, direction: 1 }, // quarto → corredor
     { x: 5, y: 3, direction: 0 }, // banheiro → corredor
