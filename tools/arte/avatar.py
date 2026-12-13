@@ -509,12 +509,34 @@ def preview(d, path, scale=6):
     img.resize((img.width * scale, img.height * scale), Image.NEAREST).save(path)
 
 
+def dumps(value, indent=0, lead=0):
+    """JSON no jeito do Prettier (largura 100): lista curta numa linha só.
+
+    `lead` é quantos caracteres vêm antes do valor na linha dele."""
+    pad = '  ' * indent
+    if value == {} or value == []:
+        return json.dumps(value)
+    if isinstance(value, dict):
+        items = []
+        for k, v in value.items():
+            key = f'{pad}  {json.dumps(k, ensure_ascii=False)}: '
+            items.append(key + dumps(v, indent + 1, len(key)))
+        return '{\n' + ',\n'.join(items) + f'\n{pad}}}'
+    if isinstance(value, list):
+        flat = '[' + ', '.join(json.dumps(v, ensure_ascii=False) for v in value) + ']'
+        if all(not isinstance(v, (dict, list)) for v in value) and lead + len(flat) + 1 <= 100:
+            return flat
+        items = [f'{pad}  {dumps(v, indent + 1, len(pad) + 2)}' for v in value]
+        return '[\n' + ',\n'.join(items) + f'\n{pad}]'
+    return json.dumps(value, ensure_ascii=False)
+
+
 if __name__ == '__main__':
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     d = data()
     out = os.path.join(root, 'apps', 'client', 'src', 'avatar', 'avatar.json')
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    open(out, 'w').write(json.dumps(d, indent=2, ensure_ascii=False) + '\n')
+    open(out, 'w').write(dumps(d) + '\n')
     print('gravado', out)
     if len(sys.argv) > 2 and sys.argv[1] == '--previa':
         preview(d, sys.argv[2])
