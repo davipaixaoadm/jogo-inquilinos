@@ -170,9 +170,5 @@ export function markerPolygon(tile: Tile): Point[] {
   return tileCorners(tile);
 }
 
-/** Avatar provisório, com origem nos pés (centro do tile). */
-export const AVATAR = {
-  shadow: { x: 0, y: 0, radiusX: 15, radiusY: 7, color: 0x000000, alpha: 0.25 },
-  body: { x: -10, y: -34, width: 20, height: 28, radius: 8, color: 0x3b82f6 },
-  head: { x: 0, y: -42, radius: 9, color: 0xf2c5a0 },
-} as const;
+/** Sombra embaixo do avatar, com origem nos pés (centro do tile). */
+export const AVATAR_SHADOW = { radiusX: 15, radiusY: 7, color: 0x000000, alpha: 0.25 } as const;

@@ -1,0 +1,601 @@
+{
+  "format": "inquilinos-avatar",
+  "version": 1,
+  "width": 15,
+  "height": 30,
+  "feet": {
+    "x": 7.5,
+    "y": 29
+  },
+  "outline": "#1a1c2c",
+  "eye": "#1a1c2c",
+  "poses": {
+    "homem": {
+      "frente": {
+        "parado": {
+          "head": {
+            "x": 0,
+            "y": 2
+          },
+          "rows": [
+            "...............",
+            "...............",
+            ".....FFFFF.....",
+            "....FFFFFFF....",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...fFFFEFFEF...",
+            "...FFFFFFFFFF..",
+            "....FFFFFFFf...",
+            ".....fFFFFf....",
+            "......nNNn.....",
+            "....UUTTTTTu...",
+            "...UUOTTTTTtu..",
+            "...UUOTTTTTtu..",
+            "...AAOTTTTTtu..",
+            "...AAOTTTTTta..",
+            "...AAOTTTTTta..",
+            "...HHOPPPPPph..",
+            "....hPPPPPPp...",
+            ".....LLOll.....",
+            ".....LLOll.....",
+            ".....LLOll.....",
+            ".....SSOss.....",
+            ".....SSOss.....",
+            ".....SSOss.....",
+            ".....SSOss.....",
+            "....KKKOkkk....",
+            "....KKKOkkk....",
+            "..............."
+          ]
+        },
+        "passo1": {
+          "head": {
+            "x": 0,
+            "y": 2
+          },
+          "rows": [
+            "...............",
+            "...............",
+            ".....FFFFF.....",
+            "....FFFFFFF....",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...fFFFEFFEF...",
+            "...FFFFFFFFFF..",
+            "....FFFFFFFf...",
+            ".....fFFFFf....",
+            "......nNNn.....",
+            "....UUTTTTTu...",
+            "...UUOTTTTTtu..",
+            "...UUOTTTTTtu..",
+            "....AAOTTTTta..",
+            "....AAOTTTTta..",
+            "....HHOTTTTth..",
+            ".....OPPPPPp...",
+            ".....PPPPPPp...",
+            ".....LLOll.....",
+            ".....LLOll.....",
+            "....LLO.ll.....",
+            "....SSO.ss.....",
+            "....SSO..ss....",
+            "....SSO..ss....",
+            "...SSO...ss....",
+            "..KKKO...kkk...",
+            ".........kkk...",
+            "..............."
+          ]
+        },
+        "passo2": {
+          "head": {
+            "x": 0,
+            "y": 2
+          },
+          "rows": [
+            "...............",
+            "...............",
+            ".....FFFFF.....",
+            "....FFFFFFF....",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...fFFFEFFEF...",
+            "...FFFFFFFFFF..",
+            "....FFFFFFFf...",
+            ".....fFFFFf....",
+            "......nNNn.....",
+            "....UUTTTTTu...",
+            "...UUOTTTTTtu..",
+            "...UUOTTTTTtu..",
+            "..AAOTTTTTTta..",
+            "..AAOTTTTTTta..",
+            "..HHOTTTTTTth..",
+            ".....PPPPPPp...",
+            ".....PPPPPPp...",
+            ".....LLOll.....",
+            ".....LLOll.....",
+            ".....LLLOll....",
+            "......SSOss....",
+            "......SSSOs....",
+            "......SSSOs....",
+            ".......SSOs....",
+            ".......KKKkk...",
+            ".......KKKO....",
+            "..............."
+          ]
+        }
+      },
+      "costas": {
+        "parado": {
+          "head": {
+            "x": 0,
+            "y": 2
+          },
+          "rows": [
+            "...............",
+            "...............",
+            ".....FFFFF.....",
+            "....FFFFFFF....",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFf...",
+            "...FFFFFFFFf...",
+            "....FFFFFFf....",
+            ".....FFFFf.....",
+            ".....nNNn......",
+            "...uTTTTTUU....",
+            "..utTTTTTOUU...",
+            "..utTTTTTOUU...",
+            "..utTTTTTOAA...",
+            "..atTTTTTOAA...",
+            "..atTTTTTOAA...",
+            "..hpPPPPPOHH...",
+            "...pPPPPPPh....",
+            ".....llOLL.....",
+            ".....llOLL.....",
+            ".....llOLL.....",
+            ".....ssOSS.....",
+            ".....ssOSS.....",
+            ".....ssOSS.....",
+            ".....ssOSS.....",
+            "....kkkOKKK....",
+            "....kkkOKKK....",
+            "..............."
+          ]
+        },
+        "passo1": {
+          "head": {
+            "x": 0,
+            "y": 2
+          },
+          "rows": [
+            "...............",
+            "...............",
+            ".....FFFFF.....",
+            "....FFFFFFF....",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFf...",
+            "...FFFFFFFFf...",
+            "....FFFFFFf....",
+            ".....FFFFf.....",
+            ".....nNNn......",
+            "...uTTTTTUU....",
+            "..utTTTTTOUU...",
+            "..utTTTTTOUU...",
+            "..atTTTTOAA....",
+            "..atTTTTOAA....",
+            "..htTTTTOHH....",
+            "...pPPPPPO.....",
+            "...pPPPPPP.....",
+            ".....llOLL.....",
+            ".....llOLL.....",
+            ".....ll.OLL....",
+            ".....ss.OSS....",
+            "....ss..OSS....",
+            "....ss..OSS....",
+            "....ss...OSS...",
+            "...kkk...KKK...",
+            "...kkk.........",
+            "..............."
+          ]
+        },
+        "passo2": {
+          "head": {
+            "x": 0,
+            "y": 2
+          },
+          "rows": [
+            "...............",
+            "...............",
+            ".....FFFFF.....",
+            "....FFFFFFF....",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFf...",
+            "...FFFFFFFFf...",
+            "....FFFFFFf....",
+            ".....FFFFf.....",
+            ".....nNNn......",
+            "...uTTTTTUU....",
+            "..utTTTTTOUU...",
+            "..utTTTTTOUU...",
+            "..atTTTTTTOAA..",
+            "..atTTTTTTOAA..",
+            "..htTTTTTTOHH..",
+            "...pPPPPPP.....",
+            "...pPPPPPP.....",
+            ".....llOLL.....",
+            ".....llOLL.....",
+            "....llOLLL.....",
+            "....ssOSS......",
+            "....sOSSS......",
+            "....sOSSS......",
+            "....sOSS.......",
+            "...kkKKK.......",
+            "....OKKK.......",
+            "..............."
+          ]
+        }
+      }
+    },
+    "mulher": {
+      "frente": {
+        "parado": {
+          "head": {
+            "x": 0,
+            "y": 2
+          },
+          "rows": [
+            "...............",
+            "...............",
+            ".....FFFFF.....",
+            "....FFFFFFF....",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...fFFFEFFEF...",
+            "...FFFFFFFFFF..",
+            "....FFFFFFFf...",
+            ".....fFFFFf....",
+            "......nNn......",
+            ".....UTTTTu....",
+            "....UUOTTTtu...",
+            "....UUOTTTtu...",
+            "....AAOTTtta...",
+            "....AAOTTta....",
+            "....AAOTTTta...",
+            "....HHOPPPPh...",
+            "....PPPPPPPp...",
+            ".....LLOll.....",
+            ".....LLOll.....",
+            ".....LLOll.....",
+            ".....SSOss.....",
+            ".....SSOss.....",
+            ".....SSOss.....",
+            ".....SSOss.....",
+            "....KKKOkkk....",
+            "....KKKOkkk....",
+            "..............."
+          ]
+        },
+        "passo1": {
+          "head": {
+            "x": 0,
+            "y": 2
+          },
+          "rows": [
+            "...............",
+            "...............",
+            ".....FFFFF.....",
+            "....FFFFFFF....",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...fFFFEFFEF...",
+            "...FFFFFFFFFF..",
+            "....FFFFFFFf...",
+            ".....fFFFFf....",
+            "......nNn......",
+            ".....UTTTTu....",
+            "....UUOTTTtu...",
+            "....UUOTTTtu...",
+            ".....AAOTtta...",
+            ".....AAOTta....",
+            ".....HHOTTta...",
+            ".....OPPPPPh...",
+            "....PPPPPPPp...",
+            ".....LLOll.....",
+            ".....LLOll.....",
+            "....LLO.ll.....",
+            "....SSO.ss.....",
+            "....SSO..ss....",
+            "....SSO..ss....",
+            "...SSO...ss....",
+            "..KKKO...kkk...",
+            ".........kkk...",
+            "..............."
+          ]
+        },
+        "passo2": {
+          "head": {
+            "x": 0,
+            "y": 2
+          },
+          "rows": [
+            "...............",
+            "...............",
+            ".....FFFFF.....",
+            "....FFFFFFF....",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...fFFFEFFEF...",
+            "...FFFFFFFFFF..",
+            "....FFFFFFFf...",
+            ".....fFFFFf....",
+            "......nNn......",
+            ".....UTTTTu....",
+            "....UUOTTTtu...",
+            "....UUOTTTtu...",
+            "...AAOTTTtta...",
+            "...AAOTTTta....",
+            "...HHOTTTTta...",
+            ".....PPPPPPh...",
+            "....PPPPPPPp...",
+            ".....LLOll.....",
+            ".....LLOll.....",
+            ".....LLLOll....",
+            "......SSOss....",
+            "......SSSOs....",
+            "......SSSOs....",
+            ".......SSOs....",
+            ".......KKKkk...",
+            ".......KKKO....",
+            "..............."
+          ]
+        }
+      },
+      "costas": {
+        "parado": {
+          "head": {
+            "x": 0,
+            "y": 2
+          },
+          "rows": [
+            "...............",
+            "...............",
+            ".....FFFFF.....",
+            "....FFFFFFF....",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFf...",
+            "...FFFFFFFFf...",
+            "....FFFFFFf....",
+            ".....FFFFf.....",
+            "......nNn......",
+            "....uTTTTU.....",
+            "...utTTTTOUU...",
+            "...utTTTTOUU...",
+            "...attTTTOAA...",
+            "....atTTTOAA...",
+            "...atTTTTOAA...",
+            "...hPPPPPOHH...",
+            "...pPPPPPPP....",
+            ".....llOLL.....",
+            ".....llOLL.....",
+            ".....llOLL.....",
+            ".....ssOSS.....",
+            ".....ssOSS.....",
+            ".....ssOSS.....",
+            ".....ssOSS.....",
+            "....kkkOKKK....",
+            "....kkkOKKK....",
+            "..............."
+          ]
+        },
+        "passo1": {
+          "head": {
+            "x": 0,
+            "y": 2
+          },
+          "rows": [
+            "...............",
+            "...............",
+            ".....FFFFF.....",
+            "....FFFFFFF....",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFf...",
+            "...FFFFFFFFf...",
+            "....FFFFFFf....",
+            ".....FFFFf.....",
+            "......nNn......",
+            "....uTTTTU.....",
+            "...utTTTTOUU...",
+            "...utTTTTOUU...",
+            "...attTTOAA....",
+            "....atTTOAA....",
+            "...atTTTOHH....",
+            "...hPPPPPO.....",
+            "...pPPPPPPP....",
+            ".....llOLL.....",
+            ".....llOLL.....",
+            ".....ll.OLL....",
+            ".....ss.OSS....",
+            "....ss..OSS....",
+            "....ss..OSS....",
+            "....ss...OSS...",
+            "...kkk...KKK...",
+            "...kkk.........",
+            "..............."
+          ]
+        },
+        "passo2": {
+          "head": {
+            "x": 0,
+            "y": 2
+          },
+          "rows": [
+            "...............",
+            "...............",
+            ".....FFFFF.....",
+            "....FFFFFFF....",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFF...",
+            "...FFFFFFFFf...",
+            "...FFFFFFFFf...",
+            "....FFFFFFf....",
+            ".....FFFFf.....",
+            "......nNn......",
+            "....uTTTTU.....",
+            "...utTTTTOUU...",
+            "...utTTTTOUU...",
+            "...attTTTTOAA..",
+            "....atTTTTOAA..",
+            "...atTTTTTOHH..",
+            "...hPPPPPPP....",
+            "...pPPPPPPP....",
+            ".....llOLL.....",
+            ".....llOLL.....",
+            "....llOLLL.....",
+            "....ssOSS......",
+            "....sOSSS......",
+            "....sOSSS......",
+            "....sOSS.......",
+            "...kkKKK.......",
+            "....OKKK.......",
+            "..............."
+          ]
+        }
+      }
+    }
+  },
+  "hairAt": {
+    "x": 0,
+    "y": -1
+  },
+  "hair": {
+    "careca": {
+      "frente": {},
+      "costas": {}
+    },
+    "curto": {
+      "frente": {
+        "front": [
+          "....RRRRRR.....",
+          "...RRRRRRRR....",
+          "..RRRRRRRRRR...",
+          "..rRRRRRRRRRR..",
+          "..rRRRRRRRRrR..",
+          "..rRR..........",
+          "..rr..........."
+        ]
+      },
+      "costas": {
+        "front": [
+          "....RRRRRR.....",
+          "...RRRRRRRR....",
+          "..RRRRRRRRRR...",
+          "..RRRRRRRRRrr..",
+          "..RRRRRRRRRrr..",
+          "..RRRRRRRRrr...",
+          "..RRRRRRRRrr...",
+          "...RRRRRRrr....",
+          "....rrrrrr....."
+        ]
+      }
+    },
+    "longo": {
+      "frente": {
+        "behind": [
+          "...............",
+          "...............",
+          "...............",
+          "...............",
+          "...............",
+          "...........rr..",
+          "...........rr..",
+          "...........rr..",
+          "..........rrr..",
+          "..........rrr..",
+          "..........rrr..",
+          "..........rrr..",
+          "...........rr.."
+        ],
+        "front": [
+          "....RRRRRR.....",
+          "...RRRRRRRR....",
+          "..RRRRRRRRRR...",
+          "..rRRRRRRRRRR..",
+          "..rRRRRRRRRrR..",
+          "..rRR.......R..",
+          "..rRR..........",
+          "..rRR..........",
+          "..rRR..........",
+          "...RR..........",
+          "...rR..........",
+          "...r..........."
+        ]
+      },
+      "costas": {
+        "front": [
+          "....RRRRRR.....",
+          "...RRRRRRRR....",
+          "..RRRRRRRRRR...",
+          "..RRRRRRRRRrr..",
+          "..RRRRRRRRRrr..",
+          "..RRRRRRRRRrr..",
+          "..RRRRRRRRRrr..",
+          "..RRRRRRRRRrr..",
+          "..RRRRRRRRRr...",
+          "...RRRRRRRrr...",
+          "...RRRRRRRrr...",
+          "...RRRRRRrr....",
+          "....rRRRrr.....",
+          ".....rrrr......"
+        ]
+      }
+    }
+  },
+  "garments": {
+    "camiseta": {
+      "slot": "top",
+      "regions": "TU"
+    },
+    "calca": {
+      "slot": "bottom",
+      "regions": "PLS"
+    },
+    "tenis": {
+      "slot": "shoes",
+      "regions": "K"
+    }
+  },
+  "ramps": {
+    "pele": {
+      "clara": ["#f9dcc0", "#f2c5a0", "#d49a78"],
+      "media": ["#eab88c", "#d79e6e", "#ad744c"],
+      "morena": ["#c98c60", "#ac7048", "#81502f"],
+      "negra": ["#8e5c3c", "#71462b", "#4f2f1c"]
+    },
+    "cabelo": {
+      "preto": ["#4a4e66", "#30334a", "#22243a"],
+      "castanho": ["#b98552", "#6e4532", "#4a2f23"]
+    },
+    "roupa": {
+      "azul": ["#7fb0e8", "#3d6fb6", "#24406e"],
+      "vermelho": ["#f29e86", "#d95b4f", "#a8323a"],
+      "jeans": ["#6b7390", "#3b3f52", "#262838"],
+      "branco": ["#f4f4f4", "#c2c8d6", "#8b93a8"]
+    }
+  }
+}
