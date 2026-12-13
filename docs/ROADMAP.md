@@ -64,6 +64,10 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Paredes livres na reforma (aba Obra, paga): levantar e derrubar paredes de dentro, abrir e fechar vãos, mudar a entrada de lugar.
 - [x] Sem o editor de móveis (a arte é toda por código) e sem o botão "Baixar paredes" (o destaque do cômodo basta).
 - [x] Tocar na porta (ou no vão) de uma parede de dentro leva o avatar para o outro cômodo, até o tile da porta.
+- [x] Avatar em pixel art, no pixel dos móveis: homem e mulher, pele, cabelo e roupa básica, parado e andando nas 4 direções.
+- [ ] Tela de visual: corpo, pele, cabelo, parte de cima, parte de baixo e sapato (grátis).
+- [ ] Chapéus e acessórios (colar, relógio, brinco, óculos).
+- [ ] Sentar na cadeira e no sofá; deitar na cama.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 

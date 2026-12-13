@@ -121,6 +121,13 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 - Um móvel não pode ficar em cima do avatar.
 - Girar (decidido na fase 1): 4 posições, 90° por vez: frente, frente girada, costas e costas girada. Cada móvel tem dois desenhos no mesmo arquivo, frente e costas (de costas, o lado de trás fica virado para a câmera: a cabeceira da cama, a serpentina da geladeira). As posições giradas são esses desenhos espelhados e trocam os eixos (uma cama 1×2 vira 2×1). Se a próxima posição não cabe, o Girar pula para a seguinte. Móvel sem desenho de costas (por exemplo, simétrico) fica só com 2 posições.
 
+## Avatar
+
+- Decidido com o avatar (depois das paredes livres): mesmo pixel dos móveis (uns 28 px de altura na arte, numa imagem de 15×30), 4 direções (de frente e de costas desenhados, espelhados para o outro lado), dois corpos (homem e mulher) e roupas grátis por enquanto. Roupa paga, ou da loja premium, fica para depois.
+- O visual é: corpo, tom de pele, cabelo (estilo e cor), parte de cima, parte de baixo e sapato (cada peça com o modelo e a cor). Para começar: pele clara, média, morena e negra; cabelo careca, curto e longo, preto ou castanho; camiseta, calça e tênis em azul, vermelho, jeans e branco. Mais peças, cores e cabelos entram com a tela de visual.
+- Andando, o avatar vira para o lado do passo e troca de pose a cada 130 ms (passo, parado, outro passo, parado). Parado, fica virado para onde andou por último.
+- Em partes: o avatar em pixel art (feito); a tela de visual; chapéus e acessórios (colar, relógio, brinco, óculos, se couberem no pixel); sentar na cadeira e no sofá; deitar na cama.
+
 ## Economia
 
 - **Moeda do jogo** (nome provisório: moedas): ganha jogando. Não pode ser negociada, e os móveis comprados com ela também não.

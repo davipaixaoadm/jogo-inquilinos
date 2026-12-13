@@ -1,5 +1,6 @@
 import type { Room, Tile } from '@inquilinos/shared';
 import type { Sprite } from '../../art/sprite';
+import type { AvatarImage } from '../../avatar/compose';
 import type { RoomSurface, WallPiece } from '../surfaces';
 import type { Camera } from '../camera';
 import type { ImageRect } from '../furniture';
@@ -24,6 +25,14 @@ export interface FurnitureSprite {
    * de tudo. Numa parede de dentro, fica com os objetos, logo depois do trecho.
    */
   wall?: boolean;
+}
+
+/** Desenho do avatar: a imagem (virada para a direita), se espelha e onde ficam os pés nela. */
+export interface AvatarArt {
+  image: AvatarImage;
+  mirrored: boolean;
+  /** Ponto embaixo dos pés, em px da imagem: fica na posição do avatar. */
+  feet: Point;
 }
 
 /** Trecho de parede de dentro para desenhar. */
@@ -61,6 +70,8 @@ export interface SceneView {
   setCamera(camera: Camera): void;
   /** Pés do avatar em coordenadas de mundo. */
   setAvatar(world: Point): void;
+  /** Troca o desenho do avatar (a direção e o passo). */
+  setAvatarArt(art: AvatarArt): void;
   /** Esconde o avatar (na reforma, a casa aparece vazia). */
   setAvatarVisible(visible: boolean): void;
   setMarker(tile: Tile | null): void;

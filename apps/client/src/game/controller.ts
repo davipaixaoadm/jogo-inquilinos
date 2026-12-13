@@ -57,6 +57,9 @@ import {
   furnitureFrameCount,
   furnitureSurface,
 } from '../furniture/art';
+import { AVATAR_ART, composeAvatar, type AvatarImage } from '../avatar/compose';
+import { DEFAULT_LOOK } from '../avatar/look';
+import { facingFor, walkPose, type Facing } from '../avatar/motion';
 import { CLOSED_DOOR, doorFrame, throughDoor, updateDoor, type DoorState } from './doors';
 import {
   clampCamera,
@@ -885,8 +888,35 @@ export async function startGame(
     }
   };
 
+  // Desenho do avatar: vira para onde anda e alterna os passos; parado, fica virado.
+  const look = DEFAULT_LOOK;
+  const avatarImages = new Map<string, AvatarImage>();
+  let facing: Facing = { view: 'frente', mirrored: false };
+  let walkingMs = 0;
+  let shownAvatar = '';
+  const updateAvatar = (dtMs: number) => {
+    const heading = walker.heading;
+    if (heading) {
+      facing = facingFor(heading.x, heading.y, facing);
+      walkingMs += dtMs;
+    } else {
+      walkingMs = 0;
+    }
+    const pose = heading ? walkPose(walkingMs) : 'parado';
+    const key = `${facing.view}|${pose}`;
+    if (!view || `${key}|${facing.mirrored}` === shownAvatar) return;
+    shownAvatar = `${key}|${facing.mirrored}`;
+    let image = avatarImages.get(key);
+    if (!image) {
+      image = composeAvatar(look, facing.view, pose);
+      avatarImages.set(key, image);
+    }
+    view.setAvatarArt({ image, mirrored: facing.mirrored, feet: AVATAR_ART.feet });
+  };
+
   const onFrame = (dtMs: number) => {
     walker.update(dtMs);
+    updateAvatar(dtMs);
     if (!renovation) updateDoors(dtMs);
     if (!walker.isWalking) marker = null;
     view?.setAvatar(tileToWorld(walker.position));
@@ -907,6 +937,7 @@ export async function startGame(
   view = await createView({ host, room, width, height, camera, onFrame });
   drawSurfaces();
   view.setAvatar(tileToWorld(walker.position));
+  updateAvatar(0);
   render();
 
   const stopGestures = listenGestures(host, {

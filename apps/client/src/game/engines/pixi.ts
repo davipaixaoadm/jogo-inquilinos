@@ -1,10 +1,11 @@
 import { Application, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Tile } from '@inquilinos/shared';
 import { spriteRgba, type Bitmap, type Sprite as Art } from '../../art/sprite';
+import type { AvatarImage } from '../../avatar/compose';
 import { ART_SCALE } from '../furniture';
 import { tileCorners, tileToWorld, type Point } from '../iso';
 import {
-  AVATAR,
+  AVATAR_SHADOW,
   BACKGROUND,
   HIGHLIGHT,
   MARKER,
@@ -29,17 +30,19 @@ const DIM_SHADE = { color: 0x0b0e17, alpha: 0.42 };
 /** Guias da obra: as linhas entre os tiles. */
 const GUIDE = { width: 1, color: 0xffffff, alpha: 0.45 };
 
-/** Textura da arte em 1 px = 1 px, ampliada sem borrar (pixel art). */
-function artTexture(art: Bitmap): Texture {
+/** Textura de pixels RGBA em 1 px = 1 px, ampliada sem borrar (pixel art). */
+function rgbaTexture(rgba: Uint8ClampedArray<ArrayBuffer>, width: number, rows: number): Texture {
   const canvas = document.createElement('canvas');
-  canvas.width = art.width;
-  canvas.height = art.rows;
-  const image = new ImageData(spriteRgba(art), art.width, art.rows);
-  canvas.getContext('2d')!.putImageData(image, 0, 0);
+  canvas.width = width;
+  canvas.height = rows;
+  canvas.getContext('2d')!.putImageData(new ImageData(rgba, width, rows), 0, 0);
   const texture = Texture.from(canvas);
   texture.source.scaleMode = 'nearest';
   return texture;
 }
+
+/** Textura da arte em cores da paleta. */
+const artTexture = (art: Bitmap) => rgbaTexture(spriteRgba(art), art.width, art.rows);
 
 export const createPixiView: CreateView = async (options) => {
   const app = new Application();
@@ -84,14 +87,16 @@ export const createPixiView: CreateView = async (options) => {
     .stroke({ width: 2, color: MARKER.stroke });
   marker.visible = false;
 
-  const { shadow, body, head } = AVATAR;
-  const avatar = new Graphics()
-    .ellipse(shadow.x, shadow.y, shadow.radiusX, shadow.radiusY)
-    .fill({ color: shadow.color, alpha: shadow.alpha })
-    .roundRect(body.x, body.y, body.width, body.height, body.radius)
-    .fill(body.color)
-    .circle(head.x, head.y, head.radius)
-    .fill(head.color);
+  // Avatar: a sombra no chão e, por cima, o desenho (setAvatarArt), com a origem nos pés.
+  const avatar = new Container();
+  const avatarSprite = new Sprite();
+  avatar.addChild(
+    new Graphics()
+      .ellipse(0, 0, AVATAR_SHADOW.radiusX, AVATAR_SHADOW.radiusY)
+      .fill({ color: AVATAR_SHADOW.color, alpha: AVATAR_SHADOW.alpha }),
+    avatarSprite,
+  );
+  const avatarTextures = new Map<AvatarImage, Texture>();
 
   // Móveis e avatar na mesma camada, na ordem que o jogo mandar (zIndex).
   const objects = new Container({ sortableChildren: true });
@@ -133,6 +138,16 @@ export const createPixiView: CreateView = async (options) => {
       root.scale.set(camera.zoom);
     },
     setAvatar: (world) => avatar.position.set(world.x, world.y),
+    setAvatarArt: ({ image, mirrored, feet }) => {
+      let texture = avatarTextures.get(image);
+      if (!texture) {
+        texture = rgbaTexture(image.rgba, image.width, image.rows);
+        avatarTextures.set(image, texture);
+      }
+      avatarSprite.texture = texture;
+      avatarSprite.anchor.set(feet.x / image.width, feet.y / image.rows);
+      avatarSprite.scale.set(mirrored ? -ART_SCALE : ART_SCALE, ART_SCALE);
+    },
     setAvatarVisible: (visible) => {
       avatar.visible = visible;
     },
@@ -270,6 +285,7 @@ export const createPixiView: CreateView = async (options) => {
       app.destroy({ removeView: true }, { children: true });
       for (const texture of textures.values()) texture.destroy(true);
       for (const texture of pieceTextures.values()) texture.destroy(true);
+      for (const texture of avatarTextures.values()) texture.destroy(true);
     },
   };
   view.setCamera(options.camera);

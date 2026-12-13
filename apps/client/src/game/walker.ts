@@ -33,6 +33,11 @@ export class Walker {
     return this.to !== null;
   }
 
+  /** Direção do passo atual em tiles (do tile de onde saiu para o próximo), ou null parado. */
+  get heading(): Tile | null {
+    return this.to ? { x: this.to.x - this.from.x, y: this.to.y - this.from.y } : null;
+  }
+
   /** Tile onde o avatar vai parar. */
   get destination(): Tile {
     return this.queue.at(-1) ?? this.to ?? this.from;
