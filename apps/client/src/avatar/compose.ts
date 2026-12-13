@@ -8,7 +8,8 @@
 export type AvatarBody = 'homem' | 'mulher';
 /** Desenhos virados para a direita: de frente (para baixo) e de costas (para cima). */
 export type AvatarView = 'frente' | 'costas';
-export type AvatarPose = 'parado' | 'passo1' | 'passo2';
+/** Parado e os 4 quadros do andar: contato (passo) e passagem (meio). */
+export type AvatarPose = 'parado' | 'passo1' | 'meio1' | 'passo2' | 'meio2';
 export type GarmentSlot = 'top' | 'bottom' | 'shoes';
 
 /** Uma peça de roupa vestida: o modelo e a cor. */
@@ -92,7 +93,7 @@ export interface AvatarData {
 
 export const BODIES: readonly AvatarBody[] = ['homem', 'mulher'];
 export const VIEWS: readonly AvatarView[] = ['frente', 'costas'];
-export const POSES: readonly AvatarPose[] = ['parado', 'passo1', 'passo2'];
+export const POSES: readonly AvatarPose[] = ['parado', 'passo1', 'meio1', 'passo2', 'meio2'];
 export const SLOTS: readonly GarmentSlot[] = ['top', 'bottom', 'shoes'];
 /** Regiões do corpo nos desenhos (ver `tools/arte/avatar.py`). */
 const REGIONS = 'FNTUAHPLSK';

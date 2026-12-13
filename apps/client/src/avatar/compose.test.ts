@@ -225,8 +225,19 @@ describe('para onde o avatar olha', () => {
     expect(facingFor(0, 0, left)).toBe(left);
   });
 
-  it('o passo alterna as pernas, passando pelo parado', () => {
+  it('o andar alterna as pernas: contato, passagem, o outro contato, a outra passagem', () => {
     const poses = [0, 1, 2, 3, 4].map((i) => walkPose(i * WALK_FRAME_MS));
-    expect(poses).toEqual(['passo1', 'parado', 'passo2', 'parado', 'passo1']);
+    expect(poses).toEqual(['passo1', 'meio1', 'passo2', 'meio2', 'passo1']);
+  });
+
+  it('os 4 quadros do andar são diferentes, e no contato o corpo desce 1 px', () => {
+    for (const view of VIEWS) {
+      const legs = POSES.map((pose) => AVATAR_ART.poses.homem[view][pose].rows.join());
+      expect(new Set(legs).size).toBe(POSES.length);
+      const head = (pose: 'parado' | 'passo1' | 'meio1') =>
+        AVATAR_ART.poses.homem[view][pose].head.y;
+      expect(head('passo1')).toBe(head('parado') + 1);
+      expect(head('meio1')).toBe(head('parado'));
+    }
   });
 });
