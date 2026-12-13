@@ -1,4 +1,12 @@
-import { edgeBetween, sameEdge, type Edge, type Tile } from '@inquilinos/shared';
+import {
+  behindEdge,
+  edgeBetween,
+  sameEdge,
+  zoneAt,
+  type Edge,
+  type Room,
+  type Tile,
+} from '@inquilinos/shared';
 import type { Point } from './iso';
 
 /**
@@ -58,4 +66,33 @@ export function updateDoor(
 /** Qual desenho mostrar (0 fechada, `count - 1` aberta). */
 export function doorFrame(state: DoorState, count: number): number {
   return Math.round(state.open * (count - 1));
+}
+
+/** Os dois tiles do vão: o de trás da borda e o dela (o da frente). */
+export function edgeSides(edge: Edge): [Tile, Tile] {
+  return [behindEdge(edge), { x: edge.x, y: edge.y }];
+}
+
+/**
+ * Tocar na porta (ou no vão) de uma parede de dentro: o avatar atravessa e
+ * para no tile do outro lado, o do outro cômodo. Se os dois lados são do
+ * cômodo dele, ou nenhum é, vai para o mais longe pelo caminho (o que passa
+ * pelo vão). `pathTo` é o caminho de `from` até o tile, ou null se não chega.
+ * Null: o outro lado não tem caminho (um móvel no meio).
+ */
+export function throughDoor(
+  room: Room,
+  edge: Edge,
+  from: Tile,
+  pathTo: (tile: Tile) => Tile[] | null,
+): { tile: Tile; path: Tile[] } | null {
+  const here = zoneAt(room, from);
+  const sides = edgeSides(edge).map((tile) => ({ tile, path: pathTo(tile) }));
+  const other = sides.filter(({ tile }) => zoneAt(room, tile) !== here);
+  const candidates = other.length === 1 ? other : sides;
+  let best: { tile: Tile; path: Tile[] } | null = null;
+  for (const { tile, path } of candidates) {
+    if (path && (!best || path.length > best.path.length)) best = { tile, path };
+  }
+  return best;
 }

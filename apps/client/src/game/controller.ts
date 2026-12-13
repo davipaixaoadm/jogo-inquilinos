@@ -57,7 +57,7 @@ import {
   furnitureFrameCount,
   furnitureSurface,
 } from '../furniture/art';
-import { CLOSED_DOOR, doorFrame, updateDoor, type DoorState } from './doors';
+import { CLOSED_DOOR, doorFrame, throughDoor, updateDoor, type DoorState } from './doors';
 import {
   clampCamera,
   fitCamera,
@@ -270,8 +270,9 @@ interface ShownWall {
 }
 
 /**
- * Kitnet: tocar no piso para andar (desviando dos móveis e das paredes),
- * arrastar para mover a câmera, pinça para zoom. Toque longo num móvel
+ * Kitnet: tocar no piso para andar (desviando dos móveis e das paredes), ou
+ * numa porta de dentro para ir ao outro cômodo; arrastar para mover a câmera,
+ * pinça para zoom. Toque longo num móvel
  * seleciona e arrasta; com ele selecionado, dá para girar e guardar pelos
  * botões. As paredes de dentro que tampam o cômodo do avatar (ou do móvel
  * selecionado) abaixam.
@@ -745,6 +746,43 @@ export async function startGame(
     return null;
   };
 
+  /**
+   * Vão de parede de dentro desenhado no ponto da tela: a porta dele, ou o
+   * trecho de parede inteiro (o buraco, a verga e os lados). Null se outra
+   * coisa está na frente (um móvel, um quadro, outra parede).
+   */
+  const doorAt = (point: Point): Edge | null => {
+    const world = screenToWorld(camera, point);
+    const byId = new Map(sprites.map((s) => [s.id, s]));
+    const walls = new Map(shownWalls.map((w) => [w.id, w]));
+    for (const id of [...lastOrder].reverse()) {
+      const wall = walls.get(id);
+      if (wall) {
+        if (wall.opening && hitsWall(wall.edge, wall.height, world)) return wall.edge;
+        if (hitsWall(wall.edge, wall.height, world, wall.opening)) return null;
+        continue;
+      }
+      const sprite = byId.get(id);
+      if (!sprite || coveringIds.has(id) || !hitFurniture(world, [sprite])) continue;
+      const door = doorIds.includes(id) ? layout.placed.find((p) => p.id === id) : undefined;
+      const edge = door && itemEdges(door)[0]!;
+      return edge && !isOuterEdge(edge) ? edge : null;
+    }
+    return null;
+  };
+  /** Atravessa o vão e para no tile do outro lado (`throughDoor`). */
+  const walkThrough = (edge: Edge) => {
+    const from = walker.pathStart;
+    const target = throughDoor(room, edge, from, (tile) => findPath(from, tile, isWalkable, step));
+    if (!target) {
+      showMessage('Tem móvel no caminho dessa porta.');
+      return;
+    }
+    if (sameTile(target.tile, walker.destination)) return;
+    walker.follow(target.path);
+    marker = target.tile;
+  };
+
   // Regras de onde o móvel pode ficar: as da sala (shared) e não em cima do avatar.
   const avatarTiles = () => {
     const { x, y } = walker.position;
@@ -890,8 +928,14 @@ export async function startGame(
         if (!renovation.tool) showMessage('Escolha um piso ou uma parede embaixo.');
         return;
       }
-      // Tocar no tapete ou na porta é tocar no piso (anda, e passa pela porta); só o
-      // toque longo pega o tapete e a porta.
+      // Tocar na porta (ou no vão) de uma parede de dentro leva para o outro lado dela.
+      const door = selection ? null : doorAt(point);
+      if (door) {
+        walkThrough(door);
+        return;
+      }
+      // Tocar no tapete ou na porta da entrada é tocar no piso; só o toque longo
+      // pega o tapete e a porta.
       const touched = hit(point);
       const walkOver =
         touched !== null && (floorIds.includes(touched) || doorIds.includes(touched));
