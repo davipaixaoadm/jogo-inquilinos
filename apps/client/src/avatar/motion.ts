@@ -24,7 +24,11 @@ export function facingFor(dx: number, dy: number, previous: Facing): Facing {
 
 /** Tempo de cada desenho do passo. */
 export const WALK_FRAME_MS = 130;
-const WALK_CYCLE: readonly AvatarPose[] = ['passo1', 'parado', 'passo2', 'parado'];
+/**
+ * O andar humano: contato (uma perna à frente, a outra atrás), passagem (a de
+ * trás passa com o pé levantado), contato com as pernas trocadas e passagem.
+ */
+const WALK_CYCLE: readonly AvatarPose[] = ['passo1', 'meio1', 'passo2', 'meio2'];
 
 /** O desenho do passo depois de `walkingMs` andando. */
 export function walkPose(walkingMs: number): AvatarPose {
