@@ -1,6 +1,6 @@
 """
-Avatar em pixel art (decidido com o avatar): no mesmo pixel dos móveis, uns 27 px
-de altura, em 4 direções (frente e costas desenhadas, viradas para a direita; o
+Avatar em pixel art (decidido com o avatar): no mesmo pixel dos móveis, uns 28 px
+de altura (a imagem tem folga em cima para o cabelo volumoso e o chapéu), em 4 direções (frente e costas desenhadas, viradas para a direita; o
 jogo espelha para a esquerda). Dois corpos: homem e mulher.
 
 O desenho não tem cor: cada pixel diz a região do corpo (cabeça, tronco, braço,
@@ -17,6 +17,10 @@ tronco, entre as pernas) é O, e o olho é E.
 O cabelo é uma camada por cima da cabeça (e, no cabelo comprido, outra atrás
 do corpo), presa no canto do desenho da cabeça.
 
+Cada peça diz as regiões que cobre. A saia (`skirt`) também fecha o vão entre
+as pernas, abre 1 px de cada lado nas duas últimas linhas e tem a barra no tom
+escuro.
+
 Gera apps/client/src/avatar/avatar.json. Prévia (precisa de Pillow):
 python3 tools/arte/avatar.py --previa saida.png
 """
@@ -24,11 +28,11 @@ import json
 import os
 import sys
 
-W, H = 15, 30
+W, H = 15, 34
 OUTLINE = '#1a1c2c'
 EYE = '#1a1c2c'
 # Pés: o ponto do desenho que fica no meio do tile (embaixo dos pés).
-FEET = {'x': 7.5, 'y': 29}
+FEET = {'x': 7.5, 'y': 33}
 
 HEAD = {
     'frente': """
@@ -266,15 +270,51 @@ VIEWS = ('frente', 'costas')
 POSES = ('parado', 'passo1', 'passo2')
 BODIES = ('homem', 'mulher')
 # Canto de cima do desenho da cabeça, em px do avatar.
-HEAD_AT = {'x': 0, 'y': 2}
+HEAD_AT = {'x': 0, 'y': 6}
 
-# Cabelo: R tom médio, r escuro. "frente" vai por cima do corpo, "atras" (o
-# comprido que cai nas costas) por baixo. A camada começa 1 px acima da cabeça.
-HAIR_AT = {'x': 0, 'y': -1}
+
+def grid(text):
+    rows = text.strip('\n').split('\n')
+    assert all(len(r) == W for r in rows), [len(r) for r in rows]
+    return rows
+
+
+# Cabelo: R tom médio, r escuro. "front" vai por cima do corpo, "behind" (o
+# comprido que cai nas costas) por baixo. A camada começa 4 px acima da cabeça
+# (o black e o coque sobem); `top` diz em que linha da cabeça o desenho começa.
+HAIR_AT = {'x': 0, 'y': -4}
+
+
+def hair(text, top=-1):
+    return '\n'.join(['.' * W] * (top - HAIR_AT['y']) + grid(text))
+
+
 HAIR = {
-    'careca': {'frente': {}, 'costas': {}},
+    'careca': {'name': 'Careca', 'frente': {}, 'costas': {}},
+    'raspado': {
+        'name': 'Raspado',
+        'frente': {'front': hair("""
+.....RRRRR.....
+....RRRRRRR....
+...rRRRRRRRR...
+...rRRRRRRR....
+...rrR.........
+...r...........
+""", top=0)},
+        'costas': {'front': hair("""
+.....RRRRR.....
+....RRRRRRR....
+...RRRRRRRRr...
+...RRRRRRRRr...
+...RRRRRRRRr...
+...RRRRRRRrr...
+...rRRRRRRrr...
+....rrrrrrr....
+""", top=0)},
+    },
     'curto': {
-        'frente': {'front': """
+        'name': 'Curto',
+        'frente': {'front': hair("""
 ....RRRRRR.....
 ...RRRRRRRR....
 ..RRRRRRRRRR...
@@ -282,8 +322,8 @@ HAIR = {
 ..rRRRRRRRRrR..
 ..rRR..........
 ..rr...........
-"""},
-        'costas': {'front': """
+""")},
+        'costas': {'front': hair("""
 ....RRRRRR.....
 ...RRRRRRRR....
 ..RRRRRRRRRR...
@@ -293,11 +333,69 @@ HAIR = {
 ..RRRRRRRRrr...
 ...RRRRRRrr....
 ....rrrrrr.....
-"""},
+""")},
+    },
+    'coque': {
+        'name': 'Coque',
+        'frente': {'front': hair("""
+.....RRRr......
+....RRRRRr.....
+.....rrrr......
+...RRRRRRRR....
+..RRRRRRRRRR...
+..rRRRRRRRRRR..
+..rRRRRRRRRrR..
+..rRR..........
+..rr...........
+""", top=-3)},
+        'costas': {'front': hair("""
+.....RRRr......
+....RRRRRr.....
+.....rrrr......
+...RRRRRRRR....
+..RRRRRRRRRR...
+..RRRRRRRRRrr..
+..RRRRRRRRRrr..
+..RRRRRRRRrr...
+..RRRRRRRRrr...
+...RRRRRRrr....
+....rrrrrr.....
+""", top=-3)},
+    },
+    'rabo': {
+        'name': 'Rabo de cavalo',
+        'frente': {'front': hair("""
+....RRRRRR.....
+...RRRRRRRR....
+..RRRRRRRRRR...
+.rRRRRRRRRRRR..
+.rrRRRRRRRRrR..
+.rrRR..........
+.rr............
+.rr............
+.rr............
+..r............
+""")},
+        'costas': {'front': hair("""
+....RRRRRR.....
+...RRRRRRRR....
+..RRRRRRRRRR...
+..RRRRRRRRRrr..
+..RRRRRRRRRrr..
+..RRRRRRRRRrr..
+..RRRRRRRRRr...
+...RRRRRRRrr...
+....rRRRRr.....
+.....RRr.......
+.....RRr.......
+.....RRr.......
+.....rr........
+""")},
     },
     'longo': {
+        'name': 'Longo',
         'frente': {
-            'behind': """
+            'behind': hair("""
 ...............
 ...............
 ...............
@@ -311,8 +409,8 @@ HAIR = {
 ..........rrr..
 ..........rrr..
 ...........rr..
-""",
-            'front': """
+"""),
+            'front': hair("""
 ....RRRRRR.....
 ...RRRRRRRR....
 ..RRRRRRRRRR...
@@ -325,9 +423,9 @@ HAIR = {
 ...RR..........
 ...rR..........
 ...r...........
-""",
+"""),
         },
-        'costas': {'front': """
+        'costas': {'front': hair("""
 ....RRRRRR.....
 ...RRRRRRRR....
 ..RRRRRRRRRR...
@@ -342,42 +440,89 @@ HAIR = {
 ...RRRRRRrr....
 ....rRRRrr.....
 .....rrrr......
-"""},
+""")},
+    },
+    'black': {
+        'name': 'Black',
+        'frente': {'front': hair("""
+.....RRRRR.....
+...RRRRRRRRR...
+..RRRRRRRRRRR..
+.RRRRRRRRRRRRR.
+.RRRRRRRRRRRRR.
+.rRRRRRRRRRRRR.
+.rRRRRRRRRRRRR.
+.rRRR......RRr.
+.rrRR.......r..
+..rr...........
+""", top=-3)},
+        'costas': {'front': hair("""
+.....RRRRR.....
+...RRRRRRRRR...
+..RRRRRRRRRRR..
+.RRRRRRRRRRRRR.
+.RRRRRRRRRRRRR.
+.RRRRRRRRRRRRr.
+.RRRRRRRRRRRrr.
+.RRRRRRRRRRRrr.
+.rRRRRRRRRRrr..
+..rRRRRRRRrr...
+...rrrrrrrr....
+""", top=-3)},
     },
 }
 
-# Roupas: a parte do corpo (camada) e as regiões que cobrem.
+# Roupas: o nome, a parte do corpo (camada) e as regiões que cobrem.
 GARMENTS = {
-    'camiseta': {'slot': 'top', 'regions': 'TU'},
-    'calca': {'slot': 'bottom', 'regions': 'PLS'},
-    'tenis': {'slot': 'shoes', 'regions': 'K'},
+    'camiseta': {'name': 'Camiseta', 'slot': 'top', 'regions': 'TU'},
+    'regata': {'name': 'Regata', 'slot': 'top', 'regions': 'T'},
+    'manga-longa': {'name': 'Manga longa', 'slot': 'top', 'regions': 'TUA'},
+    'calca': {'name': 'Calça', 'slot': 'bottom', 'regions': 'PLS'},
+    'bermuda': {'name': 'Bermuda', 'slot': 'bottom', 'regions': 'PL'},
+    'saia': {'name': 'Saia', 'slot': 'bottom', 'regions': 'PL', 'skirt': True},
+    'tenis': {'name': 'Tênis', 'slot': 'shoes', 'regions': 'K'},
+    'bota': {'name': 'Bota', 'slot': 'shoes', 'regions': 'SK'},
+    'descalco': {'name': 'Descalço', 'slot': 'shoes', 'regions': ''},
 }
 
-# Cores em 3 tons (claro, médio, escuro).
+
+def ramp(name, light, mid, dark):
+    return {'name': name, 'tones': [light, mid, dark]}
+
+
+# Cores em 3 tons (claro, médio, escuro), na ordem em que aparecem na tela.
 RAMPS = {
     'pele': {
-        'clara': ['#f9dcc0', '#f2c5a0', '#d49a78'],
-        'media': ['#eab88c', '#d79e6e', '#ad744c'],
-        'morena': ['#c98c60', '#ac7048', '#81502f'],
-        'negra': ['#8e5c3c', '#71462b', '#4f2f1c'],
+        'tom1': ramp('Tom 1', '#fde9d8', '#f7d6bb', '#dcae8e'),
+        'tom2': ramp('Tom 2', '#f9dcc0', '#f2c5a0', '#d49a78'),
+        'tom3': ramp('Tom 3', '#eab88c', '#d79e6e', '#ad744c'),
+        'tom4': ramp('Tom 4', '#c98c60', '#ac7048', '#81502f'),
+        'tom5': ramp('Tom 5', '#8e5c3c', '#71462b', '#4f2f1c'),
+        'tom6': ramp('Tom 6', '#6a4330', '#533324', '#3a2218'),
     },
     'cabelo': {
-        'preto': ['#4a4e66', '#30334a', '#22243a'],
-        'castanho': ['#b98552', '#6e4532', '#4a2f23'],
+        'preto': ramp('Preto', '#4a4e66', '#30334a', '#22243a'),
+        'castanho': ramp('Castanho', '#b98552', '#6e4532', '#4a2f23'),
+        'loiro': ramp('Loiro', '#f7e3a1', '#e0b95a', '#ab8335'),
+        'ruivo': ramp('Ruivo', '#f0a070', '#c8602e', '#8f3f1f'),
+        'grisalho': ramp('Grisalho', '#eceef2', '#b9bcc6', '#868a96'),
+        'rosa': ramp('Rosa', '#ffc2da', '#e8749f', '#b04c76'),
     },
     'roupa': {
-        'azul': ['#7fb0e8', '#3d6fb6', '#24406e'],
-        'vermelho': ['#f29e86', '#d95b4f', '#a8323a'],
-        'jeans': ['#6b7390', '#3b3f52', '#262838'],
-        'branco': ['#f4f4f4', '#c2c8d6', '#8b93a8'],
+        'branco': ramp('Branco', '#f4f4f4', '#c2c8d6', '#8b93a8'),
+        'cinza': ramp('Cinza', '#b8bcc8', '#8a8f9e', '#5d6170'),
+        'preto': ramp('Preto', '#62667c', '#3a3d50', '#26283a'),
+        'jeans': ramp('Jeans', '#8399c4', '#4d6390', '#33446b'),
+        'azul': ramp('Azul', '#7fb0e8', '#3d6fb6', '#24406e'),
+        'vermelho': ramp('Vermelho', '#f29e86', '#d95b4f', '#a8323a'),
+        'verde': ramp('Verde', '#9ad48a', '#4f9a52', '#2f6a3a'),
+        'amarelo': ramp('Amarelo', '#ffe58a', '#f2c13d', '#b88a24'),
+        'rosa': ramp('Rosa', '#ffc2d6', '#ec84a8', '#b8557c'),
+        'roxo': ramp('Roxo', '#c3a2e8', '#8a5cc4', '#5b3a8a'),
+        'bege': ramp('Bege', '#f0dfbf', '#d6bd8f', '#a88e62'),
+        'marrom': ramp('Marrom', '#b08462', '#7d5438', '#563623'),
     },
 }
-
-
-def grid(text):
-    rows = text.strip('\n').split('\n')
-    assert all(len(r) == W for r in rows), [len(r) for r in rows]
-    return rows
 
 
 def pose_rows(body, view, pose):
@@ -410,14 +555,21 @@ def data():
         'hairAt': HAIR_AT,
         'hair': {
             style: {
-                view: {layer: grid(text) for layer, text in layers.items()}
-                for view, layers in views.items()
+                'name': art['name'],
+                'views': {
+                    view: {layer: grid(text) for layer, text in art[view].items()}
+                    for view in VIEWS
+                },
             }
-            for style, views in HAIR.items()
+            for style, art in HAIR.items()
         },
         'garments': GARMENTS,
         'ramps': RAMPS,
     }
+
+
+SLOTS = ('top', 'bottom', 'shoes')
+SKIN_REGIONS = 'FNH'
 
 
 def compose(d, look, view, pose):
@@ -426,14 +578,15 @@ def compose(d, look, view, pose):
     rows = p['rows']
     mat = [[None] * W for _ in range(H)]
     tone = [[1] * W for _ in range(H)]
+    owner = [[None] * W for _ in range(H)]
     cover = {}
-    for slot in ('top', 'bottom', 'shoes'):
-        g = d['garments'][look[slot]['id']]
-        for r in g['regions']:
-            cover[r] = ('roupa', look[slot]['color'])
+    for slot in SLOTS:
+        for r in d['garments'][look[slot]['id']]['regions']:
+            if r not in SKIN_REGIONS:
+                cover[r] = slot
 
     def hair(layer):
-        g = d['hair'][look['hair']][view].get(layer)
+        g = d['hair'][look['hair']]['views'][view].get(layer)
         if not g:
             return
         for y, row in enumerate(g):
@@ -442,21 +595,48 @@ def compose(d, look, view, pose):
                 if c != '.' and 0 <= X < W and 0 <= Y < H:
                     mat[Y][X] = ('cabelo', look['hairColor'])
                     tone[Y][X] = 1 if c == 'R' else 2
+                    owner[Y][X] = None
 
     hair('behind')
     for y, row in enumerate(rows):
         for x, c in enumerate(row):
             if c == '.':
                 continue
+            owner[y][x] = None
             if c in 'OE':
                 mat[y][x] = c
                 continue
-            mat[y][x] = cover.get(c.upper(), ('pele', look['skin']))
+            slot = cover.get(c.upper())
+            mat[y][x] = ('roupa', look[slot]['color']) if slot else ('pele', look['skin'])
             tone[y][x] = 1 if c.isupper() else 2
-    top = cover['T']
+            owner[y][x] = slot
+    for slot in SLOTS:
+        if not d['garments'][look[slot]['id']].get('skirt'):
+            continue
+        # Saia: fecha o vão entre as pernas e abre 1 px de cada lado na barra.
+        color = ('roupa', look[slot]['color'])
+        spans = []
+        for y in range(H):
+            xs = [x for x in range(W) if owner[y][x] == slot]
+            if not xs:
+                continue
+            spans.append((y, min(xs), max(xs)))
+            for x in range(min(xs), max(xs) + 1):
+                if mat[y][x] in (None, 'O'):
+                    mat[y][x], tone[y][x], owner[y][x] = color, 1, slot
+        # Abre nas duas últimas linhas; a barra fica no tom escuro.
+        for i, (y, x0, x1) in enumerate(spans[-2:]):
+            for x, t in ((x0 - 1, 1), (x1 + 1, 2)):
+                if 0 <= x < W and mat[y][x] is None:
+                    mat[y][x], tone[y][x], owner[y][x] = color, t, slot
+            if i == len(spans[-2:]) - 1:
+                for x in range(W):
+                    if owner[y][x] == slot:
+                        tone[y][x] = 2
+    # Luz pela esquerda: o tom claro na beirada esquerda da parte de cima.
     for y in range(H):
         for x in range(W):
-            if mat[y][x] == top and tone[y][x] == 1 and (x == 0 or mat[y][x - 1] != top):
+            if owner[y][x] == 'top' and tone[y][x] == 1 and (x == 0 or owner[y][x - 1] != 'top'):
                 tone[y][x] = 0
     hair('front')
     out = [[None] * W for _ in range(H)]
@@ -472,17 +652,32 @@ def compose(d, look, view, pose):
             elif m == 'E':
                 out[y][x] = d['eye']
             else:
-                out[y][x] = d['ramps'][m[0]][m[1]][tone[y][x]]
+                out[y][x] = d['ramps'][m[0]][m[1]]['tones'][tone[y][x]]
     return out
 
 
+def look(body, skin, hair, hair_color, top, bottom, shoes):
+    worn = lambda t: {'id': t[0], 'color': t[1]}
+    return {'body': body, 'skin': skin, 'hair': hair, 'hairColor': hair_color,
+            'top': worn(top), 'bottom': worn(bottom), 'shoes': worn(shoes)}
+
+
+# Visuais da prévia: todas as peças e cabelos aparecem em algum.
 LOOKS = [
-    {'body': 'homem', 'skin': 'media', 'hair': 'curto', 'hairColor': 'castanho',
-     'top': {'id': 'camiseta', 'color': 'azul'}, 'bottom': {'id': 'calca', 'color': 'jeans'},
-     'shoes': {'id': 'tenis', 'color': 'branco'}},
-    {'body': 'mulher', 'skin': 'morena', 'hair': 'longo', 'hairColor': 'preto',
-     'top': {'id': 'camiseta', 'color': 'vermelho'}, 'bottom': {'id': 'calca', 'color': 'jeans'},
-     'shoes': {'id': 'tenis', 'color': 'branco'}},
+    look('homem', 'tom3', 'curto', 'castanho', ('camiseta', 'azul'), ('calca', 'jeans'),
+         ('tenis', 'branco')),
+    look('mulher', 'tom4', 'longo', 'preto', ('regata', 'vermelho'), ('saia', 'preto'),
+         ('tenis', 'branco')),
+    look('homem', 'tom5', 'black', 'preto', ('manga-longa', 'verde'), ('bermuda', 'bege'),
+         ('bota', 'marrom')),
+    look('mulher', 'tom2', 'rabo', 'loiro', ('camiseta', 'rosa'), ('calca', 'branco'),
+         ('descalco', 'branco')),
+    look('homem', 'tom1', 'raspado', 'ruivo', ('regata', 'cinza'), ('bermuda', 'azul'),
+         ('tenis', 'preto')),
+    look('mulher', 'tom6', 'coque', 'grisalho', ('manga-longa', 'roxo'), ('saia', 'amarelo'),
+         ('bota', 'preto')),
+    look('mulher', 'tom3', 'black', 'rosa', ('camiseta', 'azul'), ('calca', 'azul'),
+         ('tenis', 'vermelho')),
 ]
 
 

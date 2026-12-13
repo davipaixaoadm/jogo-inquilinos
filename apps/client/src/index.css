@@ -577,3 +577,113 @@ body,
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
+
+/* Tela de visual: a prévia do avatar, as abas e as opções com miniatura. */
+.avatar-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+  padding: 8px 0;
+  border-radius: 12px;
+  background: #252d3f;
+}
+
+/* Sombra no chão, embaixo dos pés. */
+.avatar-stage::before {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 60px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+  transform: translateX(-50%);
+}
+
+.avatar-stage .avatar-canvas {
+  position: relative;
+}
+
+/* As 5 abas cabem numa linha no celular. */
+.avatar-tabs button {
+  flex: 1 1 0;
+  padding: 0 4px;
+}
+
+.avatar-canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.avatar-turn {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #2a3347;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.avatar-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.avatar-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.avatar-thumbs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 72px;
+  padding: 6px 4px;
+  border: 1px solid #3a4560;
+  border-radius: 10px;
+  background: #252d3f;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.avatar-thumbs button[aria-pressed='true'] {
+  border-color: #4f7cff;
+  box-shadow: inset 0 0 0 1px #4f7cff;
+  font-weight: 600;
+}
+
+.avatar-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.avatar-colors button {
+  width: 44px;
+  height: 44px;
+  border: 2px solid #3a4560;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.avatar-colors button[aria-pressed='true'] {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #4f7cff;
+}

@@ -9,7 +9,7 @@ import {
   type AvatarImage,
   type Look,
 } from './compose';
-import { DEFAULT_LOOK } from './look';
+import { DEFAULT_LOOK, garmentsFor, sanitizeLook } from './look';
 import { facingFor, WALK_FRAME_MS, walkPose } from './motion';
 
 const hex = (image: AvatarImage, x: number, y: number) => {
@@ -18,6 +18,7 @@ const hex = (image: AvatarImage, x: number, y: number) => {
   return '#' + [0, 1, 2].map((k) => image.rgba[i + k]!.toString(16).padStart(2, '0')).join('');
 };
 const { ramps } = AVATAR_ART;
+const tones = (kind: 'pele' | 'cabelo' | 'roupa', id: string) => ramps[kind][id]!.tones;
 /** O primeiro pixel da pose com a letra (a região). */
 const find = (look: Look, char: string, view: 'frente' | 'costas' = 'frente') => {
   const rows = AVATAR_ART.poses[look.body][view].parado.rows;
@@ -62,16 +63,16 @@ describe('visual do avatar', () => {
 
   it('pinta cada região com a roupa que cobre ela, e o resto com a pele', () => {
     const torso = find(look, 'T');
-    expect(ramps.roupa.vermelho).toContain(hex(image, torso.x, torso.y));
+    expect(tones('roupa', 'vermelho')).toContain(hex(image, torso.x, torso.y));
     const thigh = find(look, 'L');
-    expect(ramps.roupa.azul).toContain(hex(image, thigh.x, thigh.y));
+    expect(tones('roupa', 'azul')).toContain(hex(image, thigh.x, thigh.y));
     const foot = find(look, 'K');
-    expect(ramps.roupa.branco).toContain(hex(image, foot.x, foot.y));
+    expect(tones('roupa', 'branco')).toContain(hex(image, foot.x, foot.y));
     // Camiseta: o antebraço e a mão ficam de fora.
     const forearm = find(look, 'A');
-    expect(hex(image, forearm.x, forearm.y)).toBe(ramps.pele.media![1]);
+    expect(hex(image, forearm.x, forearm.y)).toBe(tones('pele', 'tom3')[1]);
     const face = find(look, 'F');
-    expect(hex(image, face.x + 2, face.y + 2)).toBe(ramps.pele.media![1]);
+    expect(hex(image, face.x + 2, face.y + 2)).toBe(tones('pele', 'tom3')[1]);
   });
 
   it('o olho e o contorno ficam escuros, e o contorno fecha o desenho', () => {
@@ -85,16 +86,124 @@ describe('visual do avatar', () => {
   it('a beirada esquerda da camisa fica mais clara', () => {
     const rows = AVATAR_ART.poses.homem.frente.parado.rows;
     const y = rows.findIndex((row) => row.includes('T'));
-    expect(hex(image, rows[y]!.indexOf('U'), y)).toBe(ramps.roupa.vermelho![0]);
+    expect(hex(image, rows[y]!.indexOf('U'), y)).toBe(tones('roupa', 'vermelho')[0]);
+  });
+
+  it('a luz fica só na parte de cima, mesmo com a calça da mesma cor', () => {
+    const same = composeAvatar(
+      { ...look, bottom: { id: 'calca', color: 'vermelho' } },
+      'frente',
+      'parado',
+    );
+    const thigh = find(look, 'L');
+    expect(hex(same, thigh.x, thigh.y)).toBe(tones('roupa', 'vermelho')[1]);
+  });
+
+  it('a manga longa cobre o antebraço; a regata deixa o braço de fora', () => {
+    const forearm = find(look, 'A');
+    const long = composeAvatar(
+      { ...look, top: { id: 'manga-longa', color: 'verde' } },
+      'frente',
+      'parado',
+    );
+    expect(tones('roupa', 'verde')).toContain(hex(long, forearm.x, forearm.y));
+    const arm = find(look, 'U');
+    const tank = composeAvatar(
+      { ...look, top: { id: 'regata', color: 'verde' } },
+      'frente',
+      'parado',
+    );
+    expect(tones('pele', 'tom3')).toContain(hex(tank, arm.x, arm.y));
+  });
+
+  it('descalço deixa o pé com a pele; a bota cobre a canela', () => {
+    const foot = find(look, 'K');
+    const bare = composeAvatar(
+      { ...look, shoes: { id: 'descalco', color: 'preto' } },
+      'frente',
+      'parado',
+    );
+    expect(tones('pele', 'tom3')).toContain(hex(bare, foot.x, foot.y));
+    const shin = find(look, 'S');
+    const boot = composeAvatar(
+      { ...look, shoes: { id: 'bota', color: 'preto' } },
+      'frente',
+      'parado',
+    );
+    expect(tones('roupa', 'preto')).toContain(hex(boot, shin.x, shin.y));
+  });
+
+  it('a saia fecha o vão entre as pernas e abre na barra', () => {
+    const rows = AVATAR_ART.poses.mulher.frente.passo1.rows;
+    const skirt = composeAvatar(
+      { ...look, body: 'mulher', bottom: { id: 'saia', color: 'amarelo' } },
+      'frente',
+      'passo1',
+    );
+    const yellow = tones('roupa', 'amarelo');
+    const last = rows.map((row) => /[Ll]/.test(row)).lastIndexOf(true);
+    const from = rows[last]!.search(/[Ll]/);
+    const to = Math.max(rows[last]!.lastIndexOf('L'), rows[last]!.lastIndexOf('l'));
+    // Entre as pernas e 1 px para fora de cada lado, tudo saia.
+    for (let x = from - 1; x <= to + 1; x++) expect(yellow).toContain(hex(skirt, x, last));
+    // Embaixo da saia, a canela com a pele.
+    const shin = rows[last + 1]!.search(/[Ss]/);
+    expect(tones('pele', 'tom3')).toContain(hex(skirt, shin, last + 1));
   });
 
   it('o cabelo vai por cima da cabeça', () => {
     const face = find(look, 'F');
     const hair = composeAvatar({ ...look, hair: 'curto', hairColor: 'preto' }, 'frente', 'parado');
-    expect(ramps.cabelo.preto).toContain(hex(hair, face.x, face.y));
+    expect(tones('cabelo', 'preto')).toContain(hex(hair, face.x, face.y));
     const back = find(look, 'F', 'costas');
     const behind = composeAvatar({ ...look, hair: 'curto' }, 'costas', 'parado');
-    expect(ramps.cabelo.castanho).toContain(hex(behind, back.x + 1, back.y + 2));
+    expect(tones('cabelo', 'castanho')).toContain(hex(behind, back.x + 1, back.y + 2));
+  });
+});
+
+describe('visual salvo', () => {
+  it('fica igual quando tudo existe na arte', () => {
+    const look: Look = {
+      body: 'mulher',
+      skin: 'tom5',
+      hair: 'black',
+      hairColor: 'rosa',
+      top: { id: 'regata', color: 'roxo' },
+      bottom: { id: 'saia', color: 'preto' },
+      shoes: { id: 'bota', color: 'marrom' },
+    };
+    expect(sanitizeLook(look)).toEqual(look);
+  });
+
+  it('o que não existe (ou está no lugar errado) volta ao do começo', () => {
+    expect(sanitizeLook(null)).toEqual(DEFAULT_LOOK);
+    expect(sanitizeLook('estragado')).toEqual(DEFAULT_LOOK);
+    const fixed = sanitizeLook({
+      body: 'robô',
+      skin: 'verde',
+      hair: 'black',
+      hairColor: 42,
+      top: { id: 'calca', color: 'azul' },
+      bottom: { id: 'saia', color: 'furta-cor' },
+    });
+    expect(fixed).toEqual({
+      ...DEFAULT_LOOK,
+      hair: 'black',
+      top: { id: DEFAULT_LOOK.top.id, color: 'azul' },
+      bottom: { id: 'saia', color: DEFAULT_LOOK.bottom.color },
+    });
+  });
+
+  it('cada parte do corpo tem peças, e todas as peças compõem', () => {
+    for (const slot of ['top', 'bottom', 'shoes'] as const) {
+      const ids = garmentsFor(slot);
+      expect(ids).toContain(DEFAULT_LOOK[slot].id);
+      for (const id of ids) {
+        expect(() =>
+          composeAvatar({ ...DEFAULT_LOOK, [slot]: { id, color: 'azul' } }, 'costas', 'passo2'),
+        ).not.toThrow();
+      }
+    }
   });
 });
 

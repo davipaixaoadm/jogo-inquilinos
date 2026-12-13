@@ -2,6 +2,7 @@ import { formatMoney } from '@inquilinos/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { startGame, type Game } from './game/controller';
 import { createPixiView } from './game/engines/pixi';
+import { AvatarSheet } from './ui/AvatarSheet';
 import { InventorySheet } from './ui/InventorySheet';
 import { RenovationBar } from './ui/RenovationBar';
 import { ShopSheet } from './ui/ShopSheet';
@@ -71,11 +72,11 @@ function Money({ game }: { game: Game }) {
   );
 }
 
-/** Barra de baixo: normal (loja, inventário, reforma), mexendo num móvel ou na reforma. */
+/** Barra de baixo: normal (loja, inventário, reforma, visual), mexendo num móvel ou na reforma. */
 function GameControls({ game }: { game: Game }) {
   const state = useSyncExternalStore(game.subscribe, game.getState);
-  const [sheet, setSheet] = useState<'loja' | 'inventario' | null>(null);
-  const { selected, inventory, money, message, renovation } = state;
+  const [sheet, setSheet] = useState<'loja' | 'inventario' | 'visual' | null>(null);
+  const { selected, inventory, money, message, renovation, look } = state;
 
   return (
     <>
@@ -123,6 +124,9 @@ function GameControls({ game }: { game: Game }) {
             <button type="button" onClick={game.startRenovation}>
               Reforma
             </button>
+            <button type="button" onClick={() => setSheet('visual')}>
+              Visual
+            </button>
           </div>
         </footer>
       )}
@@ -147,6 +151,9 @@ function GameControls({ game }: { game: Game }) {
             game.placeStored(id);
           }}
         />
+      )}
+      {sheet === 'visual' && (
+        <AvatarSheet look={look} onChange={game.setLook} onClose={() => setSheet(null)} />
       )}
     </>
   );

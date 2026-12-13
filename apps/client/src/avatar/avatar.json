@@ -2,10 +2,10 @@
   "format": "inquilinos-avatar",
   "version": 1,
   "width": 15,
-  "height": 30,
+  "height": 34,
   "feet": {
     "x": 7.5,
-    "y": 29
+    "y": 33
   },
   "outline": "#1a1c2c",
   "eye": "#1a1c2c",
@@ -15,9 +15,13 @@
         "parado": {
           "head": {
             "x": 0,
-            "y": 2
+            "y": 6
           },
           "rows": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
             "...............",
             "...............",
             ".....FFFFF.....",
@@ -53,9 +57,13 @@
         "passo1": {
           "head": {
             "x": 0,
-            "y": 2
+            "y": 6
           },
           "rows": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
             "...............",
             "...............",
             ".....FFFFF.....",
@@ -91,9 +99,13 @@
         "passo2": {
           "head": {
             "x": 0,
-            "y": 2
+            "y": 6
           },
           "rows": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
             "...............",
             "...............",
             ".....FFFFF.....",
@@ -131,9 +143,13 @@
         "parado": {
           "head": {
             "x": 0,
-            "y": 2
+            "y": 6
           },
           "rows": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
             "...............",
             "...............",
             ".....FFFFF.....",
@@ -169,9 +185,13 @@
         "passo1": {
           "head": {
             "x": 0,
-            "y": 2
+            "y": 6
           },
           "rows": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
             "...............",
             "...............",
             ".....FFFFF.....",
@@ -207,9 +227,13 @@
         "passo2": {
           "head": {
             "x": 0,
-            "y": 2
+            "y": 6
           },
           "rows": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
             "...............",
             "...............",
             ".....FFFFF.....",
@@ -249,9 +273,13 @@
         "parado": {
           "head": {
             "x": 0,
-            "y": 2
+            "y": 6
           },
           "rows": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
             "...............",
             "...............",
             ".....FFFFF.....",
@@ -287,9 +315,13 @@
         "passo1": {
           "head": {
             "x": 0,
-            "y": 2
+            "y": 6
           },
           "rows": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
             "...............",
             "...............",
             ".....FFFFF.....",
@@ -325,9 +357,13 @@
         "passo2": {
           "head": {
             "x": 0,
-            "y": 2
+            "y": 6
           },
           "rows": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
             "...............",
             "...............",
             ".....FFFFF.....",
@@ -365,9 +401,13 @@
         "parado": {
           "head": {
             "x": 0,
-            "y": 2
+            "y": 6
           },
           "rows": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
             "...............",
             "...............",
             ".....FFFFF.....",
@@ -403,9 +443,13 @@
         "passo1": {
           "head": {
             "x": 0,
-            "y": 2
+            "y": 6
           },
           "rows": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
             "...............",
             "...............",
             ".....FFFFF.....",
@@ -441,9 +485,13 @@
         "passo2": {
           "head": {
             "x": 0,
-            "y": 2
+            "y": 6
           },
           "rows": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
             "...............",
             "...............",
             ".....FFFFF.....",
@@ -481,121 +529,413 @@
   },
   "hairAt": {
     "x": 0,
-    "y": -1
+    "y": -4
   },
   "hair": {
     "careca": {
-      "frente": {},
-      "costas": {}
+      "name": "Careca",
+      "views": {
+        "frente": {},
+        "costas": {}
+      }
+    },
+    "raspado": {
+      "name": "Raspado",
+      "views": {
+        "frente": {
+          "front": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+            ".....RRRRR.....",
+            "....RRRRRRR....",
+            "...rRRRRRRRR...",
+            "...rRRRRRRR....",
+            "...rrR.........",
+            "...r..........."
+          ]
+        },
+        "costas": {
+          "front": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+            ".....RRRRR.....",
+            "....RRRRRRR....",
+            "...RRRRRRRRr...",
+            "...RRRRRRRRr...",
+            "...RRRRRRRRr...",
+            "...RRRRRRRrr...",
+            "...rRRRRRRrr...",
+            "....rrrrrrr...."
+          ]
+        }
+      }
     },
     "curto": {
-      "frente": {
-        "front": [
-          "....RRRRRR.....",
-          "...RRRRRRRR....",
-          "..RRRRRRRRRR...",
-          "..rRRRRRRRRRR..",
-          "..rRRRRRRRRrR..",
-          "..rRR..........",
-          "..rr..........."
-        ]
-      },
-      "costas": {
-        "front": [
-          "....RRRRRR.....",
-          "...RRRRRRRR....",
-          "..RRRRRRRRRR...",
-          "..RRRRRRRRRrr..",
-          "..RRRRRRRRRrr..",
-          "..RRRRRRRRrr...",
-          "..RRRRRRRRrr...",
-          "...RRRRRRrr....",
-          "....rrrrrr....."
-        ]
+      "name": "Curto",
+      "views": {
+        "frente": {
+          "front": [
+            "...............",
+            "...............",
+            "...............",
+            "....RRRRRR.....",
+            "...RRRRRRRR....",
+            "..RRRRRRRRRR...",
+            "..rRRRRRRRRRR..",
+            "..rRRRRRRRRrR..",
+            "..rRR..........",
+            "..rr..........."
+          ]
+        },
+        "costas": {
+          "front": [
+            "...............",
+            "...............",
+            "...............",
+            "....RRRRRR.....",
+            "...RRRRRRRR....",
+            "..RRRRRRRRRR...",
+            "..RRRRRRRRRrr..",
+            "..RRRRRRRRRrr..",
+            "..RRRRRRRRrr...",
+            "..RRRRRRRRrr...",
+            "...RRRRRRrr....",
+            "....rrrrrr....."
+          ]
+        }
+      }
+    },
+    "coque": {
+      "name": "Coque",
+      "views": {
+        "frente": {
+          "front": [
+            "...............",
+            ".....RRRr......",
+            "....RRRRRr.....",
+            ".....rrrr......",
+            "...RRRRRRRR....",
+            "..RRRRRRRRRR...",
+            "..rRRRRRRRRRR..",
+            "..rRRRRRRRRrR..",
+            "..rRR..........",
+            "..rr..........."
+          ]
+        },
+        "costas": {
+          "front": [
+            "...............",
+            ".....RRRr......",
+            "....RRRRRr.....",
+            ".....rrrr......",
+            "...RRRRRRRR....",
+            "..RRRRRRRRRR...",
+            "..RRRRRRRRRrr..",
+            "..RRRRRRRRRrr..",
+            "..RRRRRRRRrr...",
+            "..RRRRRRRRrr...",
+            "...RRRRRRrr....",
+            "....rrrrrr....."
+          ]
+        }
+      }
+    },
+    "rabo": {
+      "name": "Rabo de cavalo",
+      "views": {
+        "frente": {
+          "front": [
+            "...............",
+            "...............",
+            "...............",
+            "....RRRRRR.....",
+            "...RRRRRRRR....",
+            "..RRRRRRRRRR...",
+            ".rRRRRRRRRRRR..",
+            ".rrRRRRRRRRrR..",
+            ".rrRR..........",
+            ".rr............",
+            ".rr............",
+            ".rr............",
+            "..r............"
+          ]
+        },
+        "costas": {
+          "front": [
+            "...............",
+            "...............",
+            "...............",
+            "....RRRRRR.....",
+            "...RRRRRRRR....",
+            "..RRRRRRRRRR...",
+            "..RRRRRRRRRrr..",
+            "..RRRRRRRRRrr..",
+            "..RRRRRRRRRrr..",
+            "..RRRRRRRRRr...",
+            "...RRRRRRRrr...",
+            "....rRRRRr.....",
+            ".....RRr.......",
+            ".....RRr.......",
+            ".....RRr.......",
+            ".....rr........"
+          ]
+        }
       }
     },
     "longo": {
-      "frente": {
-        "behind": [
-          "...............",
-          "...............",
-          "...............",
-          "...............",
-          "...............",
-          "...........rr..",
-          "...........rr..",
-          "...........rr..",
-          "..........rrr..",
-          "..........rrr..",
-          "..........rrr..",
-          "..........rrr..",
-          "...........rr.."
-        ],
-        "front": [
-          "....RRRRRR.....",
-          "...RRRRRRRR....",
-          "..RRRRRRRRRR...",
-          "..rRRRRRRRRRR..",
-          "..rRRRRRRRRrR..",
-          "..rRR.......R..",
-          "..rRR..........",
-          "..rRR..........",
-          "..rRR..........",
-          "...RR..........",
-          "...rR..........",
-          "...r..........."
-        ]
-      },
-      "costas": {
-        "front": [
-          "....RRRRRR.....",
-          "...RRRRRRRR....",
-          "..RRRRRRRRRR...",
-          "..RRRRRRRRRrr..",
-          "..RRRRRRRRRrr..",
-          "..RRRRRRRRRrr..",
-          "..RRRRRRRRRrr..",
-          "..RRRRRRRRRrr..",
-          "..RRRRRRRRRr...",
-          "...RRRRRRRrr...",
-          "...RRRRRRRrr...",
-          "...RRRRRRrr....",
-          "....rRRRrr.....",
-          ".....rrrr......"
-        ]
+      "name": "Longo",
+      "views": {
+        "frente": {
+          "behind": [
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+            "...........rr..",
+            "...........rr..",
+            "...........rr..",
+            "..........rrr..",
+            "..........rrr..",
+            "..........rrr..",
+            "..........rrr..",
+            "...........rr.."
+          ],
+          "front": [
+            "...............",
+            "...............",
+            "...............",
+            "....RRRRRR.....",
+            "...RRRRRRRR....",
+            "..RRRRRRRRRR...",
+            "..rRRRRRRRRRR..",
+            "..rRRRRRRRRrR..",
+            "..rRR.......R..",
+            "..rRR..........",
+            "..rRR..........",
+            "..rRR..........",
+            "...RR..........",
+            "...rR..........",
+            "...r..........."
+          ]
+        },
+        "costas": {
+          "front": [
+            "...............",
+            "...............",
+            "...............",
+            "....RRRRRR.....",
+            "...RRRRRRRR....",
+            "..RRRRRRRRRR...",
+            "..RRRRRRRRRrr..",
+            "..RRRRRRRRRrr..",
+            "..RRRRRRRRRrr..",
+            "..RRRRRRRRRrr..",
+            "..RRRRRRRRRrr..",
+            "..RRRRRRRRRr...",
+            "...RRRRRRRrr...",
+            "...RRRRRRRrr...",
+            "...RRRRRRrr....",
+            "....rRRRrr.....",
+            ".....rrrr......"
+          ]
+        }
+      }
+    },
+    "black": {
+      "name": "Black",
+      "views": {
+        "frente": {
+          "front": [
+            "...............",
+            ".....RRRRR.....",
+            "...RRRRRRRRR...",
+            "..RRRRRRRRRRR..",
+            ".RRRRRRRRRRRRR.",
+            ".RRRRRRRRRRRRR.",
+            ".rRRRRRRRRRRRR.",
+            ".rRRRRRRRRRRRR.",
+            ".rRRR......RRr.",
+            ".rrRR.......r..",
+            "..rr..........."
+          ]
+        },
+        "costas": {
+          "front": [
+            "...............",
+            ".....RRRRR.....",
+            "...RRRRRRRRR...",
+            "..RRRRRRRRRRR..",
+            ".RRRRRRRRRRRRR.",
+            ".RRRRRRRRRRRRR.",
+            ".RRRRRRRRRRRRr.",
+            ".RRRRRRRRRRRrr.",
+            ".RRRRRRRRRRRrr.",
+            ".rRRRRRRRRRrr..",
+            "..rRRRRRRRrr...",
+            "...rrrrrrrr...."
+          ]
+        }
       }
     }
   },
   "garments": {
     "camiseta": {
+      "name": "Camiseta",
       "slot": "top",
       "regions": "TU"
     },
+    "regata": {
+      "name": "Regata",
+      "slot": "top",
+      "regions": "T"
+    },
+    "manga-longa": {
+      "name": "Manga longa",
+      "slot": "top",
+      "regions": "TUA"
+    },
     "calca": {
+      "name": "Calça",
       "slot": "bottom",
       "regions": "PLS"
     },
+    "bermuda": {
+      "name": "Bermuda",
+      "slot": "bottom",
+      "regions": "PL"
+    },
+    "saia": {
+      "name": "Saia",
+      "slot": "bottom",
+      "regions": "PL",
+      "skirt": true
+    },
     "tenis": {
+      "name": "Tênis",
       "slot": "shoes",
       "regions": "K"
+    },
+    "bota": {
+      "name": "Bota",
+      "slot": "shoes",
+      "regions": "SK"
+    },
+    "descalco": {
+      "name": "Descalço",
+      "slot": "shoes",
+      "regions": ""
     }
   },
   "ramps": {
     "pele": {
-      "clara": ["#f9dcc0", "#f2c5a0", "#d49a78"],
-      "media": ["#eab88c", "#d79e6e", "#ad744c"],
-      "morena": ["#c98c60", "#ac7048", "#81502f"],
-      "negra": ["#8e5c3c", "#71462b", "#4f2f1c"]
+      "tom1": {
+        "name": "Tom 1",
+        "tones": ["#fde9d8", "#f7d6bb", "#dcae8e"]
+      },
+      "tom2": {
+        "name": "Tom 2",
+        "tones": ["#f9dcc0", "#f2c5a0", "#d49a78"]
+      },
+      "tom3": {
+        "name": "Tom 3",
+        "tones": ["#eab88c", "#d79e6e", "#ad744c"]
+      },
+      "tom4": {
+        "name": "Tom 4",
+        "tones": ["#c98c60", "#ac7048", "#81502f"]
+      },
+      "tom5": {
+        "name": "Tom 5",
+        "tones": ["#8e5c3c", "#71462b", "#4f2f1c"]
+      },
+      "tom6": {
+        "name": "Tom 6",
+        "tones": ["#6a4330", "#533324", "#3a2218"]
+      }
     },
     "cabelo": {
-      "preto": ["#4a4e66", "#30334a", "#22243a"],
-      "castanho": ["#b98552", "#6e4532", "#4a2f23"]
+      "preto": {
+        "name": "Preto",
+        "tones": ["#4a4e66", "#30334a", "#22243a"]
+      },
+      "castanho": {
+        "name": "Castanho",
+        "tones": ["#b98552", "#6e4532", "#4a2f23"]
+      },
+      "loiro": {
+        "name": "Loiro",
+        "tones": ["#f7e3a1", "#e0b95a", "#ab8335"]
+      },
+      "ruivo": {
+        "name": "Ruivo",
+        "tones": ["#f0a070", "#c8602e", "#8f3f1f"]
+      },
+      "grisalho": {
+        "name": "Grisalho",
+        "tones": ["#eceef2", "#b9bcc6", "#868a96"]
+      },
+      "rosa": {
+        "name": "Rosa",
+        "tones": ["#ffc2da", "#e8749f", "#b04c76"]
+      }
     },
     "roupa": {
-      "azul": ["#7fb0e8", "#3d6fb6", "#24406e"],
-      "vermelho": ["#f29e86", "#d95b4f", "#a8323a"],
-      "jeans": ["#6b7390", "#3b3f52", "#262838"],
-      "branco": ["#f4f4f4", "#c2c8d6", "#8b93a8"]
+      "branco": {
+        "name": "Branco",
+        "tones": ["#f4f4f4", "#c2c8d6", "#8b93a8"]
+      },
+      "cinza": {
+        "name": "Cinza",
+        "tones": ["#b8bcc8", "#8a8f9e", "#5d6170"]
+      },
+      "preto": {
+        "name": "Preto",
+        "tones": ["#62667c", "#3a3d50", "#26283a"]
+      },
+      "jeans": {
+        "name": "Jeans",
+        "tones": ["#8399c4", "#4d6390", "#33446b"]
+      },
+      "azul": {
+        "name": "Azul",
+        "tones": ["#7fb0e8", "#3d6fb6", "#24406e"]
+      },
+      "vermelho": {
+        "name": "Vermelho",
+        "tones": ["#f29e86", "#d95b4f", "#a8323a"]
+      },
+      "verde": {
+        "name": "Verde",
+        "tones": ["#9ad48a", "#4f9a52", "#2f6a3a"]
+      },
+      "amarelo": {
+        "name": "Amarelo",
+        "tones": ["#ffe58a", "#f2c13d", "#b88a24"]
+      },
+      "rosa": {
+        "name": "Rosa",
+        "tones": ["#ffc2d6", "#ec84a8", "#b8557c"]
+      },
+      "roxo": {
+        "name": "Roxo",
+        "tones": ["#c3a2e8", "#8a5cc4", "#5b3a8a"]
+      },
+      "bege": {
+        "name": "Bege",
+        "tones": ["#f0dfbf", "#d6bd8f", "#a88e62"]
+      },
+      "marrom": {
+        "name": "Marrom",
+        "tones": ["#b08462", "#7d5438", "#563623"]
+      }
     }
   }
 }

@@ -45,6 +45,34 @@ interface PoseArt {
   rows: string[];
 }
 
+/** Camadas de um cabelo numa vista: a da frente (por cima) e a de trás (embaixo do corpo). */
+interface HairLayers {
+  front?: string[];
+  behind?: string[];
+}
+
+export interface HairStyle {
+  name: string;
+  views: Record<AvatarView, HairLayers>;
+}
+
+/** Uma peça de roupa: o nome, a parte do corpo e as regiões que cobre. */
+export interface Garment {
+  name: string;
+  slot: GarmentSlot;
+  regions: string;
+  /** Saia: fecha o vão entre as pernas e abre na barra. */
+  skirt?: boolean;
+}
+
+/** Uma cor em 3 tons: claro, médio e escuro. */
+export interface ColorRamp {
+  name: string;
+  tones: [string, string, string];
+}
+
+export type ColorKind = 'pele' | 'cabelo' | 'roupa';
+
 /** O arquivo da arte do avatar. */
 export interface AvatarData {
   width: number;
@@ -56,18 +84,16 @@ export interface AvatarData {
   poses: Record<AvatarBody, Record<AvatarView, Record<AvatarPose, PoseArt>>>;
   /** Onde a camada do cabelo começa, a partir do canto da cabeça. */
   hairAt: Offset;
-  /** Por estilo e vista: a camada da frente (por cima) e a de trás (embaixo do corpo). */
-  hair: Record<string, Record<AvatarView, { front?: string[]; behind?: string[] }>>;
-  garments: Record<string, { slot: GarmentSlot; regions: string }>;
-  ramps: { pele: Ramps; cabelo: Ramps; roupa: Ramps };
+  hair: Record<string, HairStyle>;
+  garments: Record<string, Garment>;
+  /** Cores por tipo, na ordem da tela de visual. */
+  ramps: Record<ColorKind, Record<string, ColorRamp>>;
 }
-
-/** Cores em 3 tons: claro, médio e escuro. */
-type Ramps = Record<string, [string, string, string]>;
 
 export const BODIES: readonly AvatarBody[] = ['homem', 'mulher'];
 export const VIEWS: readonly AvatarView[] = ['frente', 'costas'];
 export const POSES: readonly AvatarPose[] = ['parado', 'passo1', 'passo2'];
+export const SLOTS: readonly GarmentSlot[] = ['top', 'bottom', 'shoes'];
 /** Regiões do corpo nos desenhos (ver `tools/arte/avatar.py`). */
 const REGIONS = 'FNTUAHPLSK';
 /** Regiões que são sempre pele (o resto é pele só sem roupa por cima). */
@@ -81,7 +107,7 @@ export function readAvatarData(raw: unknown): AvatarData {
   if (data?.format !== 'inquilinos-avatar' || data.version !== 1) {
     throw new Error('Não é um arquivo de avatar deste jogo.');
   }
-  const { width, height, poses, hair, garments } = data as AvatarData;
+  const { width, height, poses, hair, garments, ramps } = data as AvatarData;
   for (const body of BODIES) {
     for (const view of VIEWS) {
       for (const pose of POSES) {
@@ -99,14 +125,22 @@ export function readAvatarData(raw: unknown): AvatarData {
       }
     }
   }
-  for (const [style, views] of Object.entries(hair ?? {})) {
+  for (const [style, art] of Object.entries(hair ?? {})) {
     for (const view of VIEWS) {
-      if (!views[view]) throw new Error(`Cabelo ${style} sem a vista ${view}.`);
+      if (!art.views?.[view]) throw new Error(`Cabelo ${style} sem a vista ${view}.`);
     }
   }
   for (const [id, garment] of Object.entries(garments ?? {})) {
+    if (!SLOTS.includes(garment.slot)) throw new Error(`Roupa ${id} sem lugar no corpo.`);
     if ([...garment.regions].some((r) => !REGIONS.includes(r))) {
       throw new Error(`Roupa ${id} cobre uma região desconhecida.`);
+    }
+  }
+  for (const kind of ['pele', 'cabelo', 'roupa'] as const) {
+    const colors = Object.values(ramps?.[kind] ?? {});
+    if (colors.length === 0) throw new Error(`Sem cores de ${kind}.`);
+    if (colors.some((color) => color.tones?.length !== 3)) {
+      throw new Error(`Cor de ${kind} sem os 3 tons.`);
     }
   }
   return data as AvatarData;
@@ -116,11 +150,15 @@ export const AVATAR_ART = readAvatarData(files['./avatar.json']);
 
 const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
+/** Os 3 tons da cor, ou da primeira do tipo se o id não existe. */
+const tonesOf = (data: AvatarData, kind: ColorKind, id: string): readonly string[] =>
+  (data.ramps[kind][id] ?? Object.values(data.ramps[kind])[0]!).tones;
+
 /**
  * O avatar com o visual, na vista e na pose, virado para a direita (o motor
- * espelha). Na ordem: o cabelo de trás, o corpo (cada região na cor da roupa
- * que cobre ela, ou da pele), o tom claro na beirada esquerda da camisa, o
- * cabelo da frente e, por fim, o contorno em volta.
+ * espelha). Na ordem: o cabelo de trás, o corpo (cada região na cor da peça
+ * que cobre ela, ou da pele), a saia, o tom claro na beirada esquerda da parte
+ * de cima, o cabelo da frente e, por fim, o contorno em volta.
  */
 export function composeAvatar(
   look: Look,
@@ -128,26 +166,35 @@ export function composeAvatar(
   pose: AvatarPose,
   data: AvatarData = AVATAR_ART,
 ): AvatarImage {
-  const { width, height, ramps } = data;
+  const { width, height } = data;
   const art = data.poses[look.body][view][pose];
-  /** Cor de cada pixel (3 tons, ou o contorno e o olho) e o tom. */
-  const ramp: (readonly string[] | null)[] = new Array(width * height).fill(null);
-  const tone = new Uint8Array(width * height).fill(1);
-  const skin = ramps.pele[look.skin] ?? Object.values(ramps.pele)[0]!;
-  const cover = new Map<string, readonly string[]>();
-  for (const worn of [look.top, look.bottom, look.shoes]) {
+  const size = width * height;
+  /** Os tons de cada pixel (ou só o contorno, ou o olho), o tom e a peça que pintou. */
+  const ramp: (readonly string[] | null)[] = new Array(size).fill(null);
+  const tone = new Uint8Array(size).fill(1);
+  const owner: (GarmentSlot | null)[] = new Array(size).fill(null);
+  const skin = tonesOf(data, 'pele', look.skin);
+  const cover = new Map<string, GarmentSlot>();
+  const colors = new Map<GarmentSlot, readonly string[]>();
+  for (const slot of SLOTS) {
+    const worn = look[slot];
     const garment = data.garments[worn.id];
-    const color = ramps.roupa[worn.color];
-    if (!garment || !color) continue;
+    if (!garment) continue;
+    colors.set(slot, tonesOf(data, 'roupa', worn.color));
     for (const region of garment.regions)
-      if (!SKIN_REGIONS.includes(region)) cover.set(region, color);
+      if (!SKIN_REGIONS.includes(region)) cover.set(region, slot);
   }
   const outline = [data.outline];
   const eye = [data.eye];
+  const paint = (i: number, colors: readonly string[], t: number, slot: GarmentSlot | null) => {
+    ramp[i] = colors;
+    tone[i] = t;
+    owner[i] = slot;
+  };
 
-  const hairColor = ramps.cabelo[look.hairColor] ?? Object.values(ramps.cabelo)[0]!;
+  const hairColor = tonesOf(data, 'cabelo', look.hairColor);
   const paintHair = (layer: 'front' | 'behind') => {
-    const rows = data.hair[look.hair]?.[view]?.[layer];
+    const rows = data.hair[look.hair]?.views[view]?.[layer];
     if (!rows) return;
     const ox = art.head.x + data.hairAt.x;
     const oy = art.head.y + data.hairAt.y;
@@ -157,8 +204,7 @@ export function composeAvatar(
         const X = ox + x;
         const Y = oy + y;
         if (char === '.' || X < 0 || Y < 0 || X >= width || Y >= height) continue;
-        ramp[Y * width + X] = hairColor;
-        tone[Y * width + X] = char === 'R' ? 1 : 2;
+        paint(Y * width + X, hairColor, char === 'R' ? 1 : 2, null);
       }
     });
   };
@@ -169,27 +215,61 @@ export function composeAvatar(
       const char = row[x]!;
       if (char === '.') continue;
       const i = y * width + x;
-      if (char === 'O') ramp[i] = outline;
-      else if (char === 'E') ramp[i] = eye;
+      if (char === 'O') paint(i, outline, 1, null);
+      else if (char === 'E') paint(i, eye, 1, null);
       else {
         const region = char.toUpperCase();
-        ramp[i] = cover.get(region) ?? skin;
-        tone[i] = char === region ? 1 : 2;
+        const slot = cover.get(region) ?? null;
+        paint(i, slot ? colors.get(slot)! : skin, char === region ? 1 : 2, slot);
       }
     }
   });
-  // Luz pela esquerda: o tom claro na beirada esquerda da camisa.
-  const shirt = cover.get('T');
-  if (shirt) {
-    for (let i = 0; i < ramp.length; i++) {
-      if (ramp[i] === shirt && tone[i] === 1 && (i % width === 0 || ramp[i - 1] !== shirt)) {
-        tone[i] = 0;
-      }
+  for (const slot of SLOTS) {
+    if (data.garments[look[slot].id]?.skirt) paintSkirt(slot);
+  }
+  // Luz pela esquerda: o tom claro na beirada esquerda da parte de cima.
+  for (let i = 0; i < size; i++) {
+    if (owner[i] === 'top' && tone[i] === 1 && (i % width === 0 || owner[i - 1] !== 'top')) {
+      tone[i] = 0;
     }
   }
   paintHair('front');
 
-  const rgba = new Uint8ClampedArray(width * height * 4);
+  /** Saia: fecha o vão entre as pernas, abre 1 px nas duas últimas linhas, barra escura. */
+  function paintSkirt(slot: GarmentSlot) {
+    const color = colors.get(slot)!;
+    const spans: { y: number; from: number; to: number }[] = [];
+    for (let y = 0; y < height; y++) {
+      let from = -1;
+      let to = -1;
+      for (let x = 0; x < width; x++) {
+        if (owner[y * width + x] !== slot) continue;
+        if (from < 0) from = x;
+        to = x;
+      }
+      if (from < 0) continue;
+      spans.push({ y, from, to });
+      for (let x = from; x <= to; x++) {
+        const i = y * width + x;
+        if (ramp[i] === null || ramp[i] === outline) paint(i, color, 1, slot);
+      }
+    }
+    const hem = spans.slice(-2);
+    hem.forEach(({ y, from, to }, k) => {
+      for (const [x, t] of [
+        [from - 1, 1],
+        [to + 1, 2],
+      ] as const) {
+        if (x >= 0 && x < width && ramp[y * width + x] === null)
+          paint(y * width + x, color, t, slot);
+      }
+      if (k === hem.length - 1) {
+        for (let x = 0; x < width; x++) if (owner[y * width + x] === slot) tone[y * width + x] = 2;
+      }
+    });
+  }
+
+  const rgba = new Uint8ClampedArray(size * 4);
   const line = rgbOf(data.outline);
   // O contorno de dentro (O) não ganha contorno em volta.
   const solid = (x: number, y: number) => {
