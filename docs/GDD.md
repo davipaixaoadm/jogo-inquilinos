@@ -123,10 +123,11 @@ No começo é trabalhoso; vai ficando satisfatório com a automação. Cuidado c
 
 ## Avatar
 
-- Decidido com o avatar (depois das paredes livres): mesmo pixel dos móveis (uns 28 px de altura na arte, numa imagem de 15×30), 4 direções (de frente e de costas desenhados, espelhados para o outro lado), dois corpos (homem e mulher) e roupas grátis por enquanto. Roupa paga, ou da loja premium, fica para depois.
-- O visual é: corpo, tom de pele, cabelo (estilo e cor), parte de cima, parte de baixo e sapato (cada peça com o modelo e a cor). Para começar: pele clara, média, morena e negra; cabelo careca, curto e longo, preto ou castanho; camiseta, calça e tênis em azul, vermelho, jeans e branco. Mais peças, cores e cabelos entram com a tela de visual.
+- Decidido com o avatar (depois das paredes livres): mesmo pixel dos móveis (uns 28 px de altura na arte, numa imagem de 15×34, com folga em cima para cabelo volumoso e chapéu), 4 direções (de frente e de costas desenhados, espelhados para o outro lado), dois corpos (homem e mulher) e roupas grátis por enquanto. Roupa paga, ou da loja premium, fica para depois.
+- O visual é: corpo, tom de pele, cabelo (estilo e cor), parte de cima, parte de baixo e pés (cada peça com o modelo e a cor). Hoje: 6 tons de pele (na tela só "Tom 1" a "Tom 6"); cabelo careca, raspado, curto, coque, rabo de cavalo, longo e black, em preto, castanho, loiro, ruivo, grisalho e rosa; em cima camiseta, regata e manga longa; embaixo calça, bermuda e saia; nos pés tênis, bota e descalço; roupa em 12 cores. Qualquer peça serve nos dois corpos.
+- Tela de visual (decidida com ela): botão "Visual" na barra de baixo, ao lado da Reforma. Abre um painel com a prévia do avatar (o botão Girar mostra as 4 direções) e as abas Corpo, Cabelo, Cima, Baixo e Pés. Cada estilo e peça tem uma miniatura do próprio avatar vestindo ela; as cores são bolinhas. Muda na hora, sem confirmar (é grátis), e fica salvo no navegador. Na fase 3 vai para o servidor, com o jogador.
 - Andando, o avatar vira para o lado do passo e troca de pose a cada 130 ms (passo, parado, outro passo, parado). Parado, fica virado para onde andou por último.
-- Em partes: o avatar em pixel art (feito); a tela de visual; chapéus e acessórios (colar, relógio, brinco, óculos, se couberem no pixel); sentar na cadeira e no sofá; deitar na cama.
+- Em partes: o avatar em pixel art (feito); a tela de visual (feita); chapéus e acessórios (colar, relógio, brinco, óculos, se couberem no pixel); sentar na cadeira e no sofá; deitar na cama.
 
 ## Economia
 

@@ -57,8 +57,9 @@ import {
   furnitureFrameCount,
   furnitureSurface,
 } from '../furniture/art';
-import { AVATAR_ART, composeAvatar, type AvatarImage } from '../avatar/compose';
-import { DEFAULT_LOOK } from '../avatar/look';
+import { AVATAR_ART, composeAvatar, type AvatarImage, type Look } from '../avatar/compose';
+import { sanitizeLook } from '../avatar/look';
+import { loadLook, saveLook } from '../avatar/lookStorage';
 import { facingFor, walkPose, type Facing } from '../avatar/motion';
 import { CLOSED_DOOR, doorFrame, throughDoor, updateDoor, type DoorState } from './doors';
 import {
@@ -170,6 +171,8 @@ export interface GameUiState {
   message: string | null;
   /** Reforma aberta (a casa sem móveis), ou null. */
   renovation: RenovationUi | null;
+  /** O visual do avatar. */
+  look: Look;
 }
 
 /** Jogo rodando: estado para a interface e ações dos botões. */
@@ -195,6 +198,8 @@ export interface Game {
   cancelRenovation(): void;
   /** Paga o orçamento de uma vez, grava os pisos e as paredes e fecha a reforma. */
   finishRenovation(): void;
+  /** Troca o visual do avatar (grátis) e salva. */
+  setLook(look: Look): void;
   destroy(): void;
 }
 
@@ -320,6 +325,8 @@ export async function startGame(
   let selection: Selection | null = null;
   let finishes = loadFinishes(room);
   let renovation: RenovationDraft | null = null;
+  /** O visual do avatar (grátis, salvo no navegador). */
+  let look = loadLook();
 
   // Estado da interface.
   let message: string | null = null;
@@ -345,6 +352,7 @@ export async function startGame(
       selected: selection ? label(selection.id, selection.preview.type) : null,
       message,
       renovation: renovation && renovationUi(renovation),
+      look,
     };
   };
   /** A casa como está gravada. */
@@ -889,7 +897,6 @@ export async function startGame(
   };
 
   // Desenho do avatar: vira para onde anda e alterna os passos; parado, fica virado.
-  const look = DEFAULT_LOOK;
   const avatarImages = new Map<string, AvatarImage>();
   let facing: Facing = { view: 'frente', mirrored: false };
   let walkingMs = 0;
@@ -1291,6 +1298,14 @@ export async function startGame(
             ? ` ${displaced} móveis voltaram para o inventário.`
             : '';
       showMessage(done + stored);
+    },
+    setLook: (next) => {
+      look = sanitizeLook(next);
+      saveLook(look);
+      avatarImages.clear();
+      shownAvatar = '';
+      updateAvatar(0);
+      emit();
     },
     destroy: () => {
       if (messageTimer) clearTimeout(messageTimer);
