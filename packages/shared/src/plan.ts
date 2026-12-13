@@ -6,6 +6,7 @@ import {
   edgeKind,
   entrances,
   isInnerEdge,
+  isOuterEdge,
   parseEdgeKey,
   sameEdge,
   type Edge,
@@ -14,14 +15,18 @@ import {
 } from './room';
 
 /**
- * Obra nas paredes de dentro, na reforma (decidido com as paredes livres, ver
- * docs/GDD.md): levantar e derrubar parede, borda a borda. O tamanho da casa e
- * as paredes de fora não mudam. Como os acabamentos, é um rascunho que só
+ * Obra na reforma (decidido com as paredes livres, ver docs/GDD.md): levantar e
+ * derrubar parede de dentro, borda a borda, abrir e fechar vão nelas, e mudar
+ * a entrada (uma só) de lugar nas paredes de fora. O tamanho da casa e as
+ * paredes de fora não mudam. Como os acabamentos, é um rascunho que só
  * custa ao concluir. Funções puras, para o servidor validar com as mesmas regras.
  */
 
-/** Preço por metro (o trecho de parede de 1 tile). Provisório. */
-export const WORK_PRICES = { build: 150, demolish: 50 } as const;
+/**
+ * Preços provisórios: levantar e derrubar, por metro (o trecho de parede de 1
+ * tile); abrir ou fechar um vão (mudar a entrada é abrir um e fechar outro).
+ */
+export const WORK_PRICES = { build: 150, demolish: 50, door: 100 } as const;
 
 /**
  * Levanta (`on` true) ou derruba a parede de dentro da borda; derrubar leva
@@ -38,10 +43,46 @@ export function setInnerWall(room: Room, edge: Edge, on: boolean): Room | null {
   return { ...room, walls: room.walls.filter(other), openings: room.openings.filter(other) };
 }
 
-/** Quantos metros de parede a obra levanta e derruba, e quanto custa. */
+/**
+ * Abre (`open` true) ou fecha o vão na parede de dentro da borda. Devolve a
+ * mesma planta se nada muda, e null se não tem parede de dentro ali.
+ */
+export function setOpening(room: Room, edge: Edge, open: boolean): Room | null {
+  if (!isInnerEdge(room, edge)) return null;
+  const kind = edgeKind(room, edge);
+  if (kind === 'none') return null;
+  if ((kind === 'opening') === open) return room;
+  if (open) {
+    return {
+      ...room,
+      openings: [...room.openings, { x: edge.x, y: edge.y, direction: edge.direction }],
+    };
+  }
+  return { ...room, openings: room.openings.filter((e) => !sameEdge(e, edge)) };
+}
+
+/**
+ * Muda a entrada para a borda de uma parede de fora: o vão de lá abre e o da
+ * entrada de antes fecha. Devolve a mesma planta se ela já é ali, e null se a
+ * borda não é de uma parede de fora.
+ */
+export function moveEntrance(room: Room, edge: Edge): Room | null {
+  if (!isOuterEdge(edge) || edgeKind(room, edge) === null) return null;
+  if (edgeKind(room, edge) === 'opening') return room;
+  return {
+    ...room,
+    openings: [
+      ...room.openings.filter((e) => !isOuterEdge(e)),
+      { x: edge.x, y: edge.y, direction: edge.direction },
+    ],
+  };
+}
+
+/** Quantos metros de parede a obra levanta e derruba, quantos vãos abre ou fecha, e quanto custa. */
 export interface WorkEstimate {
   built: number;
   demolished: number;
+  doors: number;
   cost: number;
 }
 
@@ -50,10 +91,17 @@ export function workEstimate(before: Room, after: Room): WorkEstimate {
   const is = new Set(after.walls.map(edgeKey));
   const built = [...is].filter((key) => !was.has(key)).length;
   const demolished = [...was].filter((key) => !is.has(key)).length;
+  // Vão aberto, e vão fechado numa parede que continua (o da parede derrubada sai com ela).
+  const opened = new Set(before.openings.map(edgeKey));
+  const open = new Set(after.openings.map(edgeKey));
+  const doors =
+    after.openings.filter((e) => !opened.has(edgeKey(e))).length +
+    before.openings.filter((e) => !open.has(edgeKey(e)) && edgeKind(after, e) === 'wall').length;
   return {
     built,
     demolished,
-    cost: built * WORK_PRICES.build + demolished * WORK_PRICES.demolish,
+    doors,
+    cost: built * WORK_PRICES.build + demolished * WORK_PRICES.demolish + doors * WORK_PRICES.door,
   };
 }
 
@@ -149,6 +197,7 @@ export function homeEstimate(before: Home, after: Home): HomeEstimate {
     ...finishes,
     built: work.built,
     demolished: work.demolished,
+    doors: work.doors,
     cost: finishes.cost + work.cost,
   };
 }

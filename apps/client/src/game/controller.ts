@@ -38,6 +38,8 @@ import {
   renovateHome,
   sanitizeLayout,
   setInnerWall,
+  setOpening,
+  moveEntrance,
   type Edge,
   type Home,
   type HomeEstimate,
@@ -132,8 +134,8 @@ export interface InventoryItem extends FurnitureLabel {
 
 /** A aba da reforma: piso e parede (acabamentos), ou obra (levantar e derrubar paredes de dentro). */
 export type RenovationKind = FinishKind | 'obra';
-/** Ferramenta da obra. */
-export type WorkTool = 'levantar' | 'derrubar';
+/** Ferramenta da obra: levantar e derrubar parede, abrir ou fechar vão, mudar a entrada. */
+export type WorkTool = 'levantar' | 'derrubar' | 'vao' | 'entrada';
 
 /**
  * O que a reforma faz: pôr o piso ou a parede `id`, ou, com `id` null, tirar
@@ -660,6 +662,9 @@ export async function startGame(
     if (plan) view?.setHighlight(closedTiles(plan), 'invalid');
   };
 
+  /** Trecho de parede de fora desenhado no ponto de mundo. */
+  const outerWallAt = (world: Point): Edge | null =>
+    outerEdges.find((edge) => hitsWall(edge, WALL_ART_HEIGHT, world)) ?? null;
   /** Trecho de parede desenhado no ponto de mundo: as de dentro, da frente para trás, e depois as de fora. */
   const wallAtPoint = (world: Point): Edge | null => {
     const rank = new Map(lastOrder.map((id, i) => [id, i]));
@@ -667,7 +672,7 @@ export async function startGame(
       .sort((a, b) => (rank.get(b.id) ?? 0) - (rank.get(a.id) ?? 0))
       .find((w) => hitsWall(w.edge, w.height, world, w.opening));
     if (inner) return inner.edge;
-    return outerEdges.find((edge) => hitsWall(edge, WALL_ART_HEIGHT, world)) ?? null;
+    return outerWallAt(world);
   };
   /**
    * Põe (ou tira) no rascunho o escolhido, no tile ou trecho de parede do ponto
@@ -678,8 +683,21 @@ export async function startGame(
     const { tool, draft } = renovation;
     let next: Home | null = null;
     if (tool.kind === 'obra') {
-      const edge = edgeNear(draft.room, world);
-      const plan = edge && setInnerWall(draft.room, edge, tool.id === 'levantar');
+      // Vão e entrada: uma mudança por toque (arrastar não abre e fecha vários).
+      const once = tool.id === 'vao' || tool.id === 'entrada';
+      if (once && renovation.strokeStart && renovation.strokeStart !== draft) return false;
+      let plan: Room | null = null;
+      if (tool.id === 'entrada') {
+        const edge = outerWallAt(world);
+        plan = edge && moveEntrance(draft.room, edge);
+      } else {
+        const edge = edgeNear(draft.room, world);
+        if (edge && tool.id === 'vao') {
+          plan = setOpening(draft.room, edge, edgeKind(draft.room, edge) !== 'opening');
+        } else if (edge) {
+          plan = setInnerWall(draft.room, edge, tool.id === 'levantar');
+        }
+      }
       if (plan && plan !== draft.room) next = { ...draft, room: plan };
     } else {
       const edge = tool.kind === 'parede' ? wallAtPoint(world) : null;
@@ -912,10 +930,13 @@ export async function startGame(
         // do piso (ou da parede), um dedo move a câmera.
         if (!renovation.tool) return false;
         const world = screenToWorld(camera, point);
+        const { tool } = renovation;
         const onTarget =
-          renovation.tool.kind === 'parede'
+          tool.kind === 'parede'
             ? wallAtPoint(world) !== null
-            : isInsideRoom(room, worldToTile(world));
+            : tool.kind === 'obra' && tool.id === 'entrada'
+              ? outerWallAt(world) !== null
+              : isInsideRoom(room, worldToTile(world));
         if (!onTarget) return false;
         renovation.strokeStart = renovation.draft;
         renovation.last = null;
@@ -1168,8 +1189,8 @@ export async function startGame(
     finishRenovation: () => {
       if (!renovation) return;
       const { draft } = renovation;
-      const { area, walls, removed, built, demolished, cost } = homeEstimate(home(), draft);
-      if (area + walls + removed + built + demolished === 0) {
+      const { area, walls, removed, built, demolished, doors, cost } = homeEstimate(home(), draft);
+      if (area + walls + removed + built + demolished + doors === 0) {
         closeRenovation();
         return;
       }
