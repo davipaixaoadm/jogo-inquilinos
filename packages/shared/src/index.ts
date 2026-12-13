@@ -4,3 +4,4 @@ export * from './furniture';
 export * from './layout';
 export * from './economy';
 export * from './finishes';
+export * from './plan';

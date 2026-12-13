@@ -107,6 +107,14 @@ export function sameTile(a: Tile, b: Tile): boolean {
 
 export const edgeKey = (edge: Edge): string => `${edge.x},${edge.y},${edge.direction}`;
 
+/** A borda da chave `"x,y,direção"` (a de `edgeKey`), ou null se não é uma. */
+export function parseEdgeKey(key: string): Edge | null {
+  const match = /^(\d+),(\d+),([01])$/.exec(key);
+  return match
+    ? { x: Number(match[1]), y: Number(match[2]), direction: Number(match[3]) as 0 | 1 }
+    : null;
+}
+
 export function sameEdge(a: Edge, b: Edge): boolean {
   return a.x === b.x && a.y === b.y && a.direction === b.direction;
 }

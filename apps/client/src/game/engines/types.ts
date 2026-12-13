@@ -76,6 +76,8 @@ export interface SceneView {
    * fora de foco), embaixo dos objetos. Lista vazia apaga.
    */
   setShade(polygons: readonly Point[][]): void;
+  /** Linhas finas no piso (as guias da obra, entre os tiles), por cima da sombra. Lista vazia apaga. */
+  setGuides(lines: readonly Point[][]): void;
   /**
    * Troca os trechos de parede de dentro. Ficam na camada dos objetos e entram
    * na ordem de desenho (`setDepthOrder`) pelo id.

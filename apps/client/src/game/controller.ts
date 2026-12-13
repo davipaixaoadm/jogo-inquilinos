@@ -22,8 +22,6 @@ import {
   nextDirections,
   occupiedTiles,
   putFurniture,
-  renovate,
-  renovationEstimate,
   sameEdge,
   sameTile,
   sellFurniture,
@@ -35,12 +33,17 @@ import {
   wallTurns,
   withMoved,
   zoneAt as zoneOf,
+  closedTiles,
+  homeEstimate,
+  renovateHome,
+  sanitizeLayout,
+  setInnerWall,
   type Edge,
+  type Home,
+  type HomeEstimate,
   type PlacedFurniture,
-  type Estimate,
   type FinishKind,
   type Room,
-  type RoomFinishes,
   type RoomLayout,
   type FurnitureType,
   type Tile,
@@ -99,6 +102,8 @@ import { DEFAULT_FLOOR, DEFAULT_WALL, surfaceArt, WALL_ART_HEIGHT } from '../sur
 import { tileToWorld, worldToTile, type Point } from './iso';
 import { loadFinishes, saveFinishes } from './finishStorage';
 import { loadLayout, saveLayout } from './layoutStorage';
+import { loadPlan, savePlan } from './planStorage';
+import { edgeGuides, edgeNear } from './works';
 import { loadTestMoney, loadWallet, saveWallet, withTestMoney } from './walletStorage';
 import { Walker } from './walker';
 import {
@@ -125,21 +130,28 @@ export interface InventoryItem extends FurnitureLabel {
   paid: number;
 }
 
+/** A aba da reforma: piso e parede (acabamentos), ou obra (levantar e derrubar paredes de dentro). */
+export type RenovationKind = FinishKind | 'obra';
+/** Ferramenta da obra. */
+export type WorkTool = 'levantar' | 'derrubar';
+
 /**
- * O que a reforma pinta: o piso ou a parede `id`, ou, com `id` null, tirar
- * (volta ao cimento ou ao reboco).
+ * O que a reforma faz: pôr o piso ou a parede `id`, ou, com `id` null, tirar
+ * (volta ao cimento ou ao reboco); na obra, levantar ou derrubar parede.
  */
-export interface RenovationTool {
-  kind: FinishKind;
-  id: string | null;
-}
+export type RenovationTool =
+  { kind: FinishKind; id: string | null } | { kind: 'obra'; id: WorkTool };
 
 /** Reforma aberta, como a interface mostra: a ferramenta e o orçamento até agora. */
-export interface RenovationUi extends Estimate {
-  /** A aba: piso (as paredes de dentro ficam baixas) ou parede. */
-  kind: FinishKind;
+export interface RenovationUi extends HomeEstimate {
+  /** A aba: piso e obra (as paredes de dentro ficam baixas) ou parede. */
+  kind: RenovationKind;
   /** Null: nada escolhido (um dedo move a câmera). */
   tool: RenovationTool | null;
+  /** Móveis que voltam para o inventário ao concluir: a obra passou por eles. */
+  displaced: number;
+  /** A planta do rascunho deixa cômodo sem caminho até a entrada (não conclui). */
+  closed: boolean;
 }
 
 /** O que a interface (React) mostra. */
@@ -174,8 +186,8 @@ export interface Game {
   toggleWalls(): void;
   /** Abre a reforma: a casa sem móveis, para pôr e tirar pisos e paredes. */
   startRenovation(): void;
-  /** Troca a aba da reforma (piso ou parede); solta a ferramenta da outra aba. */
-  setRenovationKind(kind: FinishKind): void;
+  /** Troca a aba da reforma (piso, parede ou obra); solta a ferramenta da outra aba. */
+  setRenovationKind(kind: RenovationKind): void;
   /** Escolhe o que pintar (null: nada). */
   chooseFinish(tool: RenovationTool | null): void;
   /** Desfaz o rascunho e fecha a reforma, sem custo. */
@@ -230,15 +242,15 @@ interface Selection {
   valid: boolean;
 }
 
-/** Reforma aberta: o rascunho dos pisos, que só vale ao concluir. */
+/** Reforma aberta: o rascunho da planta e dos acabamentos, que só vale ao concluir. */
 interface RenovationDraft {
-  draft: RoomFinishes;
-  kind: FinishKind;
+  draft: Home;
+  kind: RenovationKind;
   tool: RenovationTool | null;
   /** Na aba da parede: o cômodo que aparece inteiro (as paredes de dentro na frente dele abaixam). */
   focus: Zone | null;
   /** O rascunho antes da pincelada: se encostar um segundo dedo, volta para ele. */
-  strokeStart: RoomFinishes | null;
+  strokeStart: Home | null;
   /** Último ponto da pincelada, em px de mundo. */
   last: Point | null;
 }
@@ -271,7 +283,8 @@ export async function startGame(
   createView: CreateView,
   onStats?: (stats: GameStats) => void,
 ): Promise<Game> {
-  const room = KITNET;
+  /** A planta: a do começo, ou a salva depois de uma obra. */
+  let room = loadPlan(KITNET);
   let layout = loadLayout(room);
   const saved = loadWallet(layout);
   saveWallet(saved);
@@ -331,12 +344,22 @@ export async function startGame(
         })),
       selected: selection ? label(selection.id, selection.preview.type) : null,
       message,
-      renovation: renovation && {
-        kind: renovation.kind,
-        tool: renovation.tool,
-        ...renovationEstimate(finishes, renovation.draft),
-      },
+      renovation: renovation && renovationUi(renovation),
       wallsDown,
+    };
+  };
+  /** A casa como está gravada. */
+  const home = (): Home => ({ room, finishes });
+  /** A planta desenhada: a do rascunho, na reforma. */
+  const shownRoom = () => renovation?.draft.room ?? room;
+  const renovationUi = ({ draft, kind, tool }: RenovationDraft): RenovationUi => {
+    const kept = draft.room === room ? layout : sanitizeLayout(draft.room, layout);
+    return {
+      kind,
+      tool,
+      ...homeEstimate(home(), draft),
+      displaced: kept.stored.length - layout.stored.length,
+      closed: closedTiles(draft.room).length > 0,
     };
   };
   let uiState = buildUiState();
@@ -357,13 +380,25 @@ export async function startGame(
 
   // Piso e paredes: os da reforma (o rascunho, enquanto ela está aberta), ou o cimento e o reboco.
   const surfaceChoice: SurfaceChoice = {
-    floor: (tile) => surfaceArt(floorAt(renovation?.draft ?? finishes, tile) ?? DEFAULT_FLOOR),
-    wall: (edge) => surfaceArt(wallAt(renovation?.draft ?? finishes, edge) ?? DEFAULT_WALL),
+    floor: (tile) =>
+      surfaceArt(floorAt(renovation?.draft.finishes ?? finishes, tile) ?? DEFAULT_FLOOR),
+    wall: (edge) =>
+      surfaceArt(wallAt(renovation?.draft.finishes ?? finishes, edge) ?? DEFAULT_WALL),
   };
 
   // Paredes de dentro: altas, ou baixas quando tampam o cômodo que importa agora.
   const outerEdges = wallEdges(room).filter(isOuterEdge);
-  const innerEdges = wallEdges(room).filter((edge) => !isOuterEdge(edge));
+  const innerCache = new WeakMap<Room, Edge[]>();
+  /** As paredes de dentro da planta desenhada (a do rascunho, na obra). */
+  const innerEdges = () => {
+    const plan = shownRoom();
+    let edges = innerCache.get(plan);
+    if (!edges) {
+      edges = wallEdges(plan).filter((edge) => !isOuterEdge(edge));
+      innerCache.set(plan, edges);
+    }
+    return edges;
+  };
   const wallId = (edge: Edge) => `parede:${edgeKey(edge)}`;
   /** O cômodo do tile: o que fica entre paredes (a sala e a cozinha americana são um só). */
   const zoneAt = (tile: Tile): Zone | null => zoneOf(room, tile);
@@ -373,7 +408,7 @@ export async function startGame(
    * botão, todas; com um quadro selecionado, o cômodo dele; senão, o do avatar.
    */
   const focusArea = (): Zone | 'all' | null => {
-    if (renovation) return renovation.kind === 'piso' ? 'all' : renovation.focus;
+    if (renovation) return renovation.kind === 'parede' ? renovation.focus : 'all';
     if (wallsDown) return 'all';
     if (selection) return isWallItem(selection.preview) ? zoneAt(selection.preview) : 'all';
     const { x, y } = walker.position;
@@ -390,28 +425,31 @@ export async function startGame(
   const pieces = new Map<string, WallPiece>();
   /** Monta os trechos de parede de dentro (só manda para o motor se mudar). */
   const drawWalls = () => {
+    const plan = shownRoom();
     const focus = focusArea();
     shownFocus = focus;
     // Baixam as que encostam no cômodo em foco e as que cobrem ele na tela.
     const covering = new Set(
-      focus === null || focus === 'all' ? [] : wallsCovering(room, focus, innerEdges).map(edgeKey),
+      focus === null || focus === 'all'
+        ? []
+        : wallsCovering(plan, focus, innerEdges()).map(edgeKey),
     );
     const bright = highlightedArea();
-    shownWalls = innerEdges.map((edge) => {
+    shownWalls = innerEdges().map((edge) => {
       const low = focus === 'all' || covering.has(edgeKey(edge));
       return {
         id: wallId(edge),
         edge,
         height: low ? LOW_WALL : WALL_ART_HEIGHT,
-        opening: edgeKind(room, edge) === 'opening',
+        opening: edgeKind(plan, edge) === 'opening',
         box: wallBox(edge),
-        dim: bright !== null && !inZone(room, bright, edge),
+        dim: bright !== null && !inZone(plan, bright, edge),
       };
     });
     // A ponta de cada trecho aparece acima da parede que encosta nela.
     const heights = new Map(shownWalls.map(({ edge, height }) => [edgeKey(edge), height]));
     const heightOf = (edge: Edge) => {
-      const kind = edgeKind(room, edge);
+      const kind = edgeKind(plan, edge);
       if (kind !== 'wall' && kind !== 'opening') return 0;
       return heights.get(edgeKey(edge)) ?? WALL_ART_HEIGHT;
     };
@@ -424,7 +462,7 @@ export async function startGame(
     if (view && bright !== shadedArea) {
       shadedArea = bright;
       view.setShade(
-        bright === null ? [] : shadePolygons(room, (tile) => !inZone(room, bright, tile)),
+        bright === null ? [] : shadePolygons(plan, (tile) => !inZone(plan, bright, tile)),
       );
     }
     const key = [...keys, ...shownWalls.map((w) => (w.dim ? 'd' : ''))].join(',');
@@ -607,12 +645,19 @@ export async function startGame(
         ...(isWallItem(preview) ? { wall: preview.direction === 0 ? 0 : 1 } : {}),
       });
     }
+    drawWorks();
   };
 
   /** Piso, paredes de fora e paredes de dentro (estas voltam para a ordem com os móveis). */
   const drawSurfaces = () => {
-    view?.setSurfaces(roomSurfaces(room, surfaceChoice));
+    view?.setSurfaces(roomSurfaces(shownRoom(), surfaceChoice));
     if (drawWalls()) updateDepth(true);
+  };
+  /** Na obra: as guias entre os tiles, e em vermelho os tiles sem caminho até a entrada. */
+  const drawWorks = () => {
+    const plan = renovation?.kind === 'obra' ? renovation.draft.room : null;
+    view?.setGuides(plan ? edgeGuides(plan) : []);
+    if (plan) view?.setHighlight(closedTiles(plan), 'invalid');
   };
 
   /** Trecho de parede desenhado no ponto de mundo: as de dentro, da frente para trás, e depois as de fora. */
@@ -624,19 +669,27 @@ export async function startGame(
     if (inner) return inner.edge;
     return outerEdges.find((edge) => hitsWall(edge, WALL_ART_HEIGHT, world)) ?? null;
   };
-  /** Põe (ou tira) no rascunho o escolhido, no tile ou trecho de parede do ponto de mundo. */
+  /**
+   * Põe (ou tira) no rascunho o escolhido, no tile ou trecho de parede do ponto
+   * de mundo; na obra, levanta ou derruba a parede da linha entre os tiles.
+   */
   const paintAt = (world: Point): boolean => {
     if (!renovation?.tool) return false;
-    const { kind, id } = renovation.tool;
-    const { draft } = renovation;
-    let next: RoomFinishes | null;
-    if (kind === 'piso') {
-      next = setFloor(room, draft, worldToTile(world), id);
+    const { tool, draft } = renovation;
+    let next: Home | null = null;
+    if (tool.kind === 'obra') {
+      const edge = edgeNear(draft.room, world);
+      const plan = edge && setInnerWall(draft.room, edge, tool.id === 'levantar');
+      if (plan && plan !== draft.room) next = { ...draft, room: plan };
     } else {
-      const edge = wallAtPoint(world);
-      next = edge && setWall(room, draft, edge, id);
+      const edge = tool.kind === 'parede' ? wallAtPoint(world) : null;
+      const finishes =
+        tool.kind === 'piso'
+          ? setFloor(draft.room, draft.finishes, worldToTile(world), tool.id)
+          : edge && setWall(draft.room, draft.finishes, edge, tool.id);
+      if (finishes && finishes !== draft.finishes) next = { ...draft, finishes };
     }
-    if (!next || next === draft) return false;
+    if (!next) return false;
     renovation.draft = next;
     return true;
   };
@@ -655,6 +708,7 @@ export async function startGame(
     renovation.last = world;
     if (changed) {
       drawSurfaces();
+      drawWorks();
       emit();
     }
   };
@@ -859,9 +913,9 @@ export async function startGame(
         if (!renovation.tool) return false;
         const world = screenToWorld(camera, point);
         const onTarget =
-          renovation.tool.kind === 'piso'
-            ? isInsideRoom(room, worldToTile(world))
-            : wallAtPoint(world) !== null;
+          renovation.tool.kind === 'parede'
+            ? wallAtPoint(world) !== null
+            : isInsideRoom(room, worldToTile(world));
         if (!onTarget) return false;
         renovation.strokeStart = renovation.draft;
         renovation.last = null;
@@ -1084,7 +1138,7 @@ export async function startGame(
       selection = null;
       marker = null;
       renovation = {
-        draft: finishes,
+        draft: home(),
         kind: 'piso',
         tool: null,
         focus: null,
@@ -1113,25 +1167,47 @@ export async function startGame(
     },
     finishRenovation: () => {
       if (!renovation) return;
-      const { area, walls, cost, removed } = renovationEstimate(finishes, renovation.draft);
-      if (area + walls + removed === 0) {
+      const { draft } = renovation;
+      const { area, walls, removed, built, demolished, cost } = homeEstimate(home(), draft);
+      if (area + walls + removed + built + demolished === 0) {
         closeRenovation();
         return;
       }
-      const result = renovate(wallet, finishes, renovation.draft);
+      if (closedTiles(draft.room).length > 0) {
+        showMessage(
+          'Tem cômodo sem passagem até a entrada (em vermelho). Derrube uma parede dele.',
+        );
+        return;
+      }
+      const result = renovateHome(wallet, home(), draft);
       if (!result) {
         showMessage(`Dinheiro não dá: a reforma custa ${formatMoney(cost)}.`);
         return;
       }
-      finishes = result.finishes;
+      let displaced = 0;
+      if (result.home.room !== room) {
+        room = result.home.room;
+        savePlan(room);
+        // Móvel onde a obra passou (parede no meio, quadro em parede derrubada) vai para o inventário.
+        const kept = sanitizeLayout(room, layout);
+        displaced = kept.stored.length - layout.stored.length;
+        commit(kept);
+      }
+      finishes = result.home.finishes;
       saveFinishes(finishes);
       commitWallet(result.wallet);
       closeRenovation();
-      showMessage(
+      const done =
         result.cost > 0
           ? `Reforma concluída por ${formatMoney(result.cost)}.`
-          : 'Reforma concluída.',
-      );
+          : 'Reforma concluída.';
+      const stored =
+        displaced === 1
+          ? ' 1 móvel voltou para o inventário.'
+          : displaced > 1
+            ? ` ${displaced} móveis voltaram para o inventário.`
+            : '';
+      showMessage(done + stored);
     },
     destroy: () => {
       if (messageTimer) clearTimeout(messageTimer);
