@@ -26,6 +26,8 @@ const WALL_BAND = { bottom: 20, top: WALL_HEIGHT - 4 };
 const SHADE_TINT = 0xd0d0d8;
 /** Sombra dos cômodos fora de foco (o mesmo tom de `DIM_TINT` nos objetos). */
 const DIM_SHADE = { color: 0x0b0e17, alpha: 0.42 };
+/** Guias da obra: as linhas entre os tiles. */
+const GUIDE = { width: 1, color: 0xffffff, alpha: 0.45 };
 
 /** Textura da arte em 1 px = 1 px, ampliada sem borrar (pixel art). */
 function artTexture(art: Bitmap): Texture {
@@ -100,10 +102,11 @@ export const createPixiView: CreateView = async (options) => {
   const rugs = new Container({ sortableChildren: true });
   // Sombra dos cômodos fora de foco: por cima do piso, dos quadros de fora e dos tapetes.
   const shade = new Graphics();
+  const guides = new Graphics();
   const highlight = new Graphics();
   // Destaque de um item em cima de um tampo ou na parede: por cima dos móveis.
   const topHighlight = new Graphics();
-  root.addChild(floor, wallItems, rugs, shade, highlight, marker, objects, topHighlight);
+  root.addChild(floor, wallItems, rugs, shade, guides, highlight, marker, objects, topHighlight);
 
   const textures = new Map<Art, Texture>();
   const textureOf = (art: Art) => {
@@ -187,6 +190,11 @@ export const createPixiView: CreateView = async (options) => {
       shade.clear();
       for (const points of polygons) shade.poly(flatten(points));
       if (polygons.length > 0) shade.fill(DIM_SHADE);
+    },
+    setGuides: (lines) => {
+      guides.clear();
+      for (const points of lines) guides.poly(flatten(points), false);
+      if (lines.length > 0) guides.stroke(GUIDE);
     },
     setWalls: (pieces) => {
       for (const id of pieceIds) {

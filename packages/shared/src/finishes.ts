@@ -1,6 +1,14 @@
 import type { Wallet } from './economy';
 import type { Stars } from './furniture';
-import { edgeKey, edgeKind, isInsideRoom, type Edge, type Room, type Tile } from './room';
+import {
+  edgeKey,
+  edgeKind,
+  isInsideRoom,
+  parseEdgeKey,
+  type Edge,
+  type Room,
+  type Tile,
+} from './room';
 
 /**
  * Pisos e paredes da reforma (acabamentos). Não são móveis: ficam fora do
@@ -229,10 +237,8 @@ export function renovate(
  * cômodos (`"lado:índice"`: lado 0 a parede y = 0, 1 a x = 0).
  */
 function savedEdge(key: string): Edge | null {
-  const edge = /^(\d+),(\d+),([01])$/.exec(key);
-  if (edge) {
-    return { x: Number(edge[1]), y: Number(edge[2]), direction: Number(edge[3]) as 0 | 1 };
-  }
+  const edge = parseEdgeKey(key);
+  if (edge) return edge;
   const old = /^([01]):(\d+)$/.exec(key);
   if (!old) return null;
   const index = Number(old[2]);
