@@ -1,11 +1,4 @@
-import {
-  areaAt,
-  behindEdge,
-  type AreaKind,
-  type Edge,
-  type Room,
-  type Tile,
-} from '@inquilinos/shared';
+import { behindEdge, roomZones, zoneAt, type Edge, type Room, type Tile } from '@inquilinos/shared';
 import type { Bitmap } from '../art/sprite';
 import { isBehind, type DepthBox } from './depth';
 import { wallBox, type ImageRect } from './furniture';
@@ -15,8 +8,8 @@ import { FLOOR_THICKNESS, WALL_HEIGHT, WALL_THICKNESS } from './shapes';
 /**
  * Cômodo em foco (o do avatar, ou o do quadro selecionado): o que cobre ele
  * na tela sai da frente, e os outros cômodos ficam escurecidos. Decidido com
- * a casa montada (ver docs/GDD.md). Aqui, cômodo é o que fica entre paredes:
- * a sala e a cozinha americana, sem parede entre elas, são um só.
+ * a casa montada (ver docs/GDD.md). Cômodo é o que fica entre paredes
+ * (`zoneAt`): a sala e a cozinha americana, sem parede entre elas, são um só.
  *
  * "Cobre" é: fica na frente de um tile do cômodo (na ordem de desenho) e, na
  * tela, tampa um pedaço da coluna desse tile, do piso até a altura do avatar.
@@ -152,40 +145,20 @@ export function coversTiles(box: DepthBox, shape: readonly Point[], tiles: reado
   );
 }
 
-/** Um cômodo entre paredes: as áreas da planta que se juntam sem parede no meio. */
-export type Zone = ReadonlySet<AreaKind>;
-
-/**
- * O cômodo entre paredes de cada área da planta. Áreas ligadas por uma borda
- * aberta (a sala e a cozinha americana) dão o mesmo objeto.
- */
-export function roomZones(room: Room): Map<AreaKind, Zone> {
-  const zones = new Map<AreaKind, Set<AreaKind>>();
-  for (const area of room.areas) if (!zones.has(area)) zones.set(area, new Set([area]));
-  for (const edge of room.open) {
-    const front = zones.get(areaAt(room, edge)!)!;
-    const back = zones.get(areaAt(room, behindEdge(edge))!)!;
-    if (front === back) continue;
-    for (const area of back) {
-      front.add(area);
-      zones.set(area, front);
-    }
-  }
-  return zones;
-}
+/** Um cômodo entre paredes: o número dele em `roomZones`. */
+export type Zone = number;
 
 /** O tile é do cômodo? */
 export function inZone(room: Room, zone: Zone, tile: Tile): boolean {
-  const area = areaAt(room, tile);
-  return area !== null && zone.has(area);
+  return zoneAt(room, tile) === zone;
 }
 
 /** Os tiles do cômodo. */
 export function zoneTiles(room: Room, zone: Zone): Tile[] {
   const tiles: Tile[] = [];
-  for (let y = 0; y < room.depth; y++) {
-    for (let x = 0; x < room.width; x++) if (inZone(room, zone, { x, y })) tiles.push({ x, y });
-  }
+  roomZones(room).forEach((z, i) => {
+    if (z === zone) tiles.push({ x: i % room.width, y: Math.floor(i / room.width) });
+  });
   return tiles;
 }
 

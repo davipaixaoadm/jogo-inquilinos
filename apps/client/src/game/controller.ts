@@ -1,8 +1,6 @@
 import {
   blockedTiles,
   buyFurniture,
-  AREA_NAMES,
-  areaAt,
   canPlace,
   canStep,
   edgeKey,
@@ -36,6 +34,7 @@ import {
   wallEdges,
   wallTurns,
   withMoved,
+  zoneAt as zoneOf,
   type Edge,
   type PlacedFurniture,
   type Estimate,
@@ -68,7 +67,6 @@ import {
   coversTiles,
   inZone,
   paintedPolygon,
-  roomZones,
   shadePolygons,
   wallsCovering,
   zoneTiles,
@@ -367,12 +365,8 @@ export async function startGame(
   const outerEdges = wallEdges(room).filter(isOuterEdge);
   const innerEdges = wallEdges(room).filter((edge) => !isOuterEdge(edge));
   const wallId = (edge: Edge) => `parede:${edgeKey(edge)}`;
-  /** Cômodos entre paredes (a sala e a cozinha americana são um só). */
-  const zones = roomZones(room);
-  const zoneAt = (tile: Tile): Zone | null => {
-    const area = areaAt(room, tile);
-    return area === null ? null : zones.get(area)!;
-  };
+  /** O cômodo do tile: o que fica entre paredes (a sala e a cozinha americana são um só). */
+  const zoneAt = (tile: Tile): Zone | null => zoneOf(room, tile);
   /**
    * O cômodo que tem que aparecer inteiro: as paredes de dentro na frente dele
    * abaixam ('all': todas). Na reforma do piso, arrastando um móvel ou com o
@@ -817,13 +811,13 @@ export async function startGame(
     onTap: (point) => {
       if (renovation) {
         // Na aba da parede, tocar no piso de um cômodo baixa as paredes na frente dele.
-        const area = areaAt(room, worldToTile(screenToWorld(camera, point)));
-        if (renovation.kind === 'parede' && area && zones.get(area) !== renovation.focus) {
-          renovation.focus = zones.get(area)!;
+        const zone = zoneAt(worldToTile(screenToWorld(camera, point)));
+        if (renovation.kind === 'parede' && zone !== null && zone !== renovation.focus) {
+          renovation.focus = zone;
           render();
           showMessage(
             shownWalls.some((w) => w.height < WALL_ART_HEIGHT)
-              ? `${AREA_NAMES[area]}: paredes da frente baixas.`
+              ? 'Paredes na frente do cômodo baixas.'
               : 'Paredes de dentro levantadas.',
           );
           return;
