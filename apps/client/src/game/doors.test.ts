@@ -1,4 +1,14 @@
-import type { Edge } from '@inquilinos/shared';
+import {
+  canStep,
+  findPath,
+  isInsideRoom,
+  KITNET,
+  setInnerWall,
+  setOpening,
+  type Edge,
+  type Room,
+  type Tile,
+} from '@inquilinos/shared';
 import { describe, expect, it } from 'vitest';
 import {
   CLOSED_DOOR,
@@ -7,6 +17,8 @@ import {
   DOOR_OPEN_MS,
   doorFrame,
   edgeMiddle,
+  edgeSides,
+  throughDoor,
   updateDoor,
   type DoorState,
 } from './doors';
@@ -133,5 +145,59 @@ describe('porta que abre sozinha', () => {
       { x: 1, y: 3 },
       { x: 1, y: 2 },
     ]);
+  });
+});
+
+describe('tocar na porta de dentro', () => {
+  // Kitnet: a porta do quarto (3, 3) para a sala (4, 3).
+  const quarto: Edge = { x: 4, y: 3, direction: 1 };
+  /** Caminho pela planta, sem móveis (ou sem os tiles de `blocked`). */
+  const pathIn =
+    (room: Room, from: Tile, blocked: Tile[] = []) =>
+    (tile: Tile) =>
+      findPath(
+        from,
+        tile,
+        (t) => isInsideRoom(room, t) && !blocked.some((b) => b.x === t.x && b.y === t.y),
+        (a, b) => canStep(room, a, b),
+      );
+  const go = (room: Room, edge: Edge, from: Tile, blocked: Tile[] = []) =>
+    throughDoor(room, edge, from, pathIn(room, from, blocked))?.tile ?? null;
+
+  it('os dois lados são o tile de trás e o da borda', () => {
+    expect(edgeSides(quarto)).toEqual([
+      { x: 3, y: 3 },
+      { x: 4, y: 3 },
+    ]);
+    expect(edgeSides({ x: 5, y: 3, direction: 0 })).toEqual([
+      { x: 5, y: 2 },
+      { x: 5, y: 3 },
+    ]);
+  });
+
+  it('atravessa para o outro cômodo e para no tile da porta', () => {
+    expect(go(KITNET, quarto, { x: 7, y: 6 })).toEqual({ x: 3, y: 3 });
+    expect(go(KITNET, quarto, { x: 1, y: 1 })).toEqual({ x: 4, y: 3 });
+    // Já no tile da porta: um passo para o outro lado.
+    const result = throughDoor(KITNET, quarto, { x: 4, y: 3 }, pathIn(KITNET, { x: 4, y: 3 }));
+    expect(result).toEqual({ tile: { x: 3, y: 3 }, path: [{ x: 3, y: 3 }] });
+  });
+
+  it('de um terceiro cômodo, vai para o lado de lá do vão', () => {
+    // Da área de serviço até a porta do quarto: passa pela sala e entra no quarto.
+    expect(go(KITNET, quarto, { x: 7, y: 0 })).toEqual({ x: 3, y: 3 });
+  });
+
+  it('parede solta no meio do cômodo: vai para o outro lado dela', () => {
+    const stub: Edge = { x: 7, y: 6, direction: 0 };
+    const room = setOpening(setInnerWall(KITNET, stub, true)!, stub, true)!;
+    expect(go(room, stub, { x: 7, y: 7 })).toEqual({ x: 7, y: 5 });
+    expect(go(room, stub, { x: 7, y: 4 })).toEqual({ x: 7, y: 6 });
+  });
+
+  it('móvel no tile do outro lado: não vai', () => {
+    expect(go(KITNET, quarto, { x: 7, y: 6 }, [{ x: 3, y: 3 }])).toBeNull();
+    // Na própria frente da porta: o outro lado fica sem caminho.
+    expect(go(KITNET, quarto, { x: 7, y: 6 }, [{ x: 4, y: 3 }])).toBeNull();
   });
 });
