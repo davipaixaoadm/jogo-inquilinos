@@ -54,6 +54,8 @@ class Art:
         self.back = back
         # Altura do tampo em px inteiros, se itens pequenos vão em cima (vai no JSON).
         self.surface = None
+        # Altura do assento em px inteiros, se o avatar senta nele (vai no JSON).
+        self.seat = None
         self.W = (w + d) * 16
         self.R = (w + d) * 8 + height
         self.color = [[0] * self.W for _ in range(self.R)]
@@ -293,6 +295,8 @@ class Art:
                 'palette': 'provisoria', 'rows': self.rows()}
         if self.surface is not None:
             data['surface'] = int(round(self.surface))
+        if self.seat is not None:
+            data['seat'] = int(self.seat)
         if back is not None:
             data['backRows'] = back.rows()
         return data

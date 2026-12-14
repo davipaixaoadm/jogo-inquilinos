@@ -90,12 +90,10 @@ export const createPixiView: CreateView = async (options) => {
   // Avatar: a sombra no chão e, por cima, o desenho (setAvatarArt), com a origem nos pés.
   const avatar = new Container();
   const avatarSprite = new Sprite();
-  avatar.addChild(
-    new Graphics()
-      .ellipse(0, 0, AVATAR_SHADOW.radiusX, AVATAR_SHADOW.radiusY)
-      .fill({ color: AVATAR_SHADOW.color, alpha: AVATAR_SHADOW.alpha }),
-    avatarSprite,
-  );
+  const avatarShadow = new Graphics()
+    .ellipse(0, 0, AVATAR_SHADOW.radiusX, AVATAR_SHADOW.radiusY)
+    .fill({ color: AVATAR_SHADOW.color, alpha: AVATAR_SHADOW.alpha });
+  avatar.addChild(avatarShadow, avatarSprite);
   const avatarTextures = new Map<AvatarImage, Texture>();
 
   // Móveis e avatar na mesma camada, na ordem que o jogo mandar (zIndex).
@@ -138,7 +136,8 @@ export const createPixiView: CreateView = async (options) => {
       root.scale.set(camera.zoom);
     },
     setAvatar: (world) => avatar.position.set(world.x, world.y),
-    setAvatarArt: ({ image, mirrored, feet }) => {
+    setAvatarArt: ({ image, mirrored, feet, shadow }) => {
+      avatarShadow.visible = shadow;
       let texture = avatarTextures.get(image);
       if (!texture) {
         texture = rgbaTexture(image.rgba, image.width, image.rows);

@@ -10,8 +10,8 @@ import {
  * Arte dos móveis: um arquivo (`inquilinos-movel`) por item do catálogo, com o
  * mesmo id (`cama-f1-3.json` é a arte de `cama-f1-3`). Entra no build do jogo.
  * O arquivo tem o desenho de frente e, se o móvel gira nas 4 direções, o de
- * costas, o móvel com tampo diz a altura dele (`surface`), e a porta traz os
- * desenhos dela abrindo (`frames`). A arte é gerada por código em `tools/arte`.
+ * costas, o móvel com tampo diz a altura dele (`surface`), o assento também
+ * (`seat`), e a porta traz os desenhos dela abrindo (`frames`). A arte é gerada por código em `tools/arte`.
  */
 const files = import.meta.glob<unknown>('./*.json', { eager: true, import: 'default' });
 
@@ -22,11 +22,14 @@ interface FurnitureArt {
   frames: Sprite[];
   /** Altura do tampo em px da arte (só nos móveis com tampo). */
   surface: number | null;
+  /** Altura do assento em px da arte (só na cadeira e no sofá). */
+  seat: number | null;
 }
 
-function surfaceOf(data: unknown): number | null {
-  const surface = (data as { surface?: unknown }).surface;
-  return typeof surface === 'number' && Number.isInteger(surface) && surface > 0 ? surface : null;
+/** Altura (`surface` ou `seat`) do arquivo: um inteiro positivo, ou null. */
+function heightOf(data: unknown, key: 'surface' | 'seat'): number | null {
+  const value = (data as Record<string, unknown>)[key];
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
 }
 
 const ART = new Map<string, FurnitureArt>(
@@ -36,7 +39,8 @@ const ART = new Map<string, FurnitureArt>(
       front: spriteFromFile(data),
       back: backSpriteFromFile(data),
       frames: frameSpritesFromFile(data),
-      surface: surfaceOf(data),
+      surface: heightOf(data, 'surface'),
+      seat: heightOf(data, 'seat'),
     },
   ]),
 );
@@ -91,4 +95,14 @@ export function furnitureSurface(typeId: string): number {
     throw new Error(`Móvel sem tampo: ${typeId}`);
   }
   return surface;
+}
+
+/**
+ * Altura do assento em px da arte: onde fica o quadril do avatar sentado.
+ * Lança erro se o móvel é assento no catálogo e não na arte.
+ */
+export function furnitureSeat(typeId: string): number {
+  const seat = ART.get(typeId)?.seat;
+  if (!furnitureType(typeId).seat || !seat) throw new Error(`Móvel sem assento: ${typeId}`);
+  return seat;
 }
