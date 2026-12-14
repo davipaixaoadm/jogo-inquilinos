@@ -3,7 +3,15 @@ import { sameTile, type Direction, type PlacedFurniture, type Tile } from '@inqu
 import { depthOrder } from './depth';
 import { furnitureBox } from './furniture';
 import { tileToWorld } from './iso';
-import { isSeat, pathToSeat, seatExit, seatFacing, seatTileNear, seatedBox } from './seats';
+import {
+  facesAway,
+  isSeat,
+  pathToSeat,
+  seatExit,
+  seatFacing,
+  seatTileNear,
+  seatedBox,
+} from './seats';
 
 /** Sala 6×6 vazia, com tiles ocupados (os móveis) e, se quiser, paredes entre tiles. */
 function room(blocked: Tile[], walls: [Tile, Tile][] = []) {
@@ -85,7 +93,7 @@ describe('sentar', () => {
     expect(seatTileNear(sofa, { x: left.x, y: left.y - 18 }, 18)).toEqual({ x: 1, y: 3 });
   });
 
-  it('virado para a câmera, fica na frente do assento; de costas, atrás (o encosto tampa)', () => {
+  it('fica na frente do assento nas 4 direções (de costas, o encosto vai por cima depois)', () => {
     const order = (direction: Direction, others: PlacedFurniture[] = []) => {
       const seat: PlacedFurniture = { id: 'c', type: 'cadeira-f1-3', ...chair, direction };
       const items = [seat, ...others];
@@ -95,9 +103,10 @@ describe('sentar', () => {
     };
     expect(order(0)).toEqual(['c', 'avatar']);
     expect(order(1)).toEqual(['c', 'avatar']);
-    expect(order(2)).toEqual(['avatar', 'c']);
-    expect(order(3)).toEqual(['avatar', 'c']);
-    // A mesa na frente da cadeira tampa as pernas; a de trás fica atrás do avatar.
+    expect(order(2)).toEqual(['c', 'avatar']);
+    expect(order(3)).toEqual(['c', 'avatar']);
+    expect(([0, 1, 2, 3] as Direction[]).map(facesAway)).toEqual([false, false, true, true]);
+    // A mesa do lado da câmera tampa o avatar; a do outro lado fica atrás dele.
     const table = (x: number, y: number): PlacedFurniture => ({
       id: 'm',
       type: 'mesa-f1-3',
@@ -106,19 +115,46 @@ describe('sentar', () => {
       direction: 0,
     });
     expect(order(0, [table(2, 3)])).toEqual(['c', 'avatar', 'm']);
-    expect(order(2, [table(2, 1)])).toEqual(['m', 'avatar', 'c']);
+    expect(order(2, [table(2, 1)])).toEqual(['m', 'c', 'avatar']);
+    expect(order(2, [table(2, 3)])).toEqual(['c', 'avatar', 'm']);
+    expect(order(3, [table(3, 2)])).toEqual(['c', 'avatar', 'm']);
   });
 
-  it('no sofá de 2 lugares, fica na frente ou atrás do sofá inteiro', () => {
-    for (const [direction, tile, front] of [
-      [0, { x: 2, y: 2 }, true],
-      [2, { x: 3, y: 2 }, false],
-      [1, { x: 2, y: 3 }, true],
-      [3, { x: 2, y: 2 }, false],
+  it('no sofá de 2 lugares, fica na frente do sofá inteiro, nos 2 lugares', () => {
+    for (const [direction, tiles] of [
+      [
+        0,
+        [
+          { x: 2, y: 2 },
+          { x: 3, y: 2 },
+        ],
+      ],
+      [
+        1,
+        [
+          { x: 2, y: 2 },
+          { x: 2, y: 3 },
+        ],
+      ],
+      [
+        2,
+        [
+          { x: 2, y: 2 },
+          { x: 3, y: 2 },
+        ],
+      ],
+      [
+        3,
+        [
+          { x: 2, y: 2 },
+          { x: 2, y: 3 },
+        ],
+      ],
     ] as const) {
       const sofa: PlacedFurniture = { id: 's', type: 'sofa-f1-3', x: 2, y: 2, direction };
-      const order = depthOrder([furnitureBox(sofa), seatedBox(tile, direction)]);
-      expect(order).toEqual(front ? [0, 1] : [1, 0]);
+      for (const tile of tiles) {
+        expect(depthOrder([seatedBox(tile, direction), furnitureBox(sofa)])).toEqual([1, 0]);
+      }
     }
   });
 });
