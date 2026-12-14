@@ -83,6 +83,11 @@ export interface FurnitureType {
   hasTop: boolean;
   /** É pequeno: vai no chão ou em cima de um tampo (abajur, TV, micro-ondas). */
   fitsOnTop: boolean;
+  /**
+   * É assento (cadeira e sofá): tocar nele leva o avatar a sentar, virado para
+   * a frente do móvel, num dos tiles dele.
+   */
+  seat: boolean;
 }
 
 /**
@@ -126,6 +131,7 @@ interface Kind {
   mount?: WallMount;
   hasTop?: boolean;
   fitsOnTop?: boolean;
+  seat?: boolean;
 }
 
 const CAMA: Kind = {
@@ -162,6 +168,7 @@ const SOFA: Kind = {
   category: 'moveis',
   area: 'sala',
   footprint: { width: 2, depth: 1 },
+  seat: true,
 };
 const PIA: Kind = {
   slug: 'pia',
@@ -338,6 +345,7 @@ const CADEIRA: Kind = {
   category: 'moveis',
   area: 'cozinha',
   footprint: { width: 1, depth: 1 },
+  seat: true,
 };
 const ESTANTE: Kind = {
   slug: 'estante',
@@ -413,6 +421,7 @@ function line(manufacturer: number, kind: Kind, levels: readonly Level[]): Furni
     mount = 'wall',
     hasTop = false,
     fitsOnTop = false,
+    seat = false,
     ...common
   } = kind;
   return levels.map(([stars, price, description, options]) => ({
@@ -427,6 +436,7 @@ function line(manufacturer: number, kind: Kind, levels: readonly Level[]): Furni
     mount,
     hasTop,
     fitsOnTop,
+    seat,
     ...options,
   }));
 }

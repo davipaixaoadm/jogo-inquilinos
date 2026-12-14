@@ -90,6 +90,12 @@ describe('móveis', () => {
     }
   });
 
+  it('dá para sentar na cadeira e no sofá, que giram nas 4 direções', () => {
+    const seats = Object.values(FURNITURE_TYPES).filter((t) => t.seat);
+    expect([...new Set(seats.map((t) => t.name))]).toEqual(['Cadeira', 'Sofá']);
+    for (const t of seats) expect([t.layer, t.directions, t.hasTop]).toEqual(['object', 4, false]);
+  });
+
   it('busca pelo nome genérico, descrição, categoria ou local', () => {
     const search = (query: string) =>
       Object.values(FURNITURE_TYPES)

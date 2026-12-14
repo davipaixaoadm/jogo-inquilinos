@@ -4,7 +4,8 @@ Rode da raiz do repositório: python3 tools/arte/sofas.py
 
 Sofá de 2 lugares: 2 tiles de largura (x) e 1 de fundo (y). O encosto fica
 atrás (y baixo) e o assento virado para a frente (face +y); de costas, o
-encosto fica virado para a câmera.
+encosto fica virado para a câmera. O avatar senta em cada um dos 2 lugares:
+`a.seat` é a altura do assento em px (o topo da almofada, arredondado para cima).
 """
 import os
 import sys
@@ -56,6 +57,7 @@ def estrela1(back=False):
     """Sofá velho de courino marrom: descascando, com espuma aparecendo e um
     assento afundado."""
     a = Art('sofa-f1-1', 2, 1, 14, back=back)
+    a.seat = 8
     feet(a, 1, (2, 2, 2))
     c = (9, 8, 7)
     rest = frame(a, c, 1, 5.5, 10, 14)
@@ -75,6 +77,7 @@ def estrela2(back=False):
     """Sofá de 2 lugares em tecido verde: braços retos, encosto fixo, pés de
     plástico e uma almofada vermelha."""
     a = Art('sofa-f1-2', 2, 1, 15, back=back)
+    a.seat = 9
     feet(a, 2, (2, 2, 2), s=0.06)
     c = (18, 17, 16)
     rest = frame(a, c, 2, 6, 10.5, 14.5)
@@ -88,6 +91,7 @@ def estrela3(back=False):
     """Sofá de 2 lugares em tecido azul: almofadas de encosto soltas, braços
     arredondados e pés de madeira."""
     a = Art('sofa-f1-3', 2, 1, 16, back=back)
+    a.seat = 9
     feet(a, 2.5, (10, 9, 8))
     c = (21, 20, 19)
     rest = frame(a, c, 2.5, 6.5, 11, 14, arm_inset=0.02)
@@ -102,6 +106,7 @@ def estrela4(back=False):
     """Sofá retrátil e reclinável em suede cinza: assento fundo que corre para a
     frente, encosto alto com pillow top e braços largos."""
     a = Art('sofa-f1-4', 2, 1, 17, back=back)
+    a.seat = 10
     a.box(X0 + 0.04, X1 - 0.04, Y0 + 0.04, Y1 - 0.04, 0, 1.5, 2, 2, 2)  # base
     c = (5, 4, 3)
     rest = frame(a, c, 1.5, 6.5, 10.5, 14.5, arm_w=0.20, arm_inset=0.02)
@@ -118,6 +123,7 @@ def estrela5(back=False):
     """Sofá de couro caramelo com base de madeira maciça escura, capitonê no
     encosto e uma manta vinho no braço."""
     a = Art('sofa-f1-5', 2, 1, 16, back=back)
+    a.seat = 10
     feet(a, 2, (8, 7, 7), s=0.10)
     a.box(X0, X1, Y0, Y1, 2, 3.5, 8, 7, 7)  # base de madeira
     c = (11, 10, 9)

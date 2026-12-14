@@ -5,6 +5,7 @@ import {
   furnitureArtIds,
   furnitureFrame,
   furnitureFrameCount,
+  furnitureSeat,
   furnitureSurface,
 } from './art';
 
@@ -34,6 +35,16 @@ describe('arte dos móveis', () => {
       expect(furnitureSurface(id)).toBeLessThanOrEqual(furnitureArt(id).height);
     }
     expect(() => furnitureSurface('abajur-f1-1')).toThrow();
+  });
+
+  it('o assento (cadeira e sofá) diz a altura dele, abaixo do topo do desenho', () => {
+    const seats = Object.values(FURNITURE_TYPES).filter((t) => t.seat);
+    expect(seats.length).toBe(10);
+    for (const { id } of seats) {
+      expect(furnitureSeat(id)).toBeGreaterThan(5);
+      expect(furnitureSeat(id)).toBeLessThan(furnitureArt(id).height);
+    }
+    expect(() => furnitureSeat('mesa-f1-1')).toThrow();
   });
 
   it('a porta tem os desenhos dela abrindo, do mesmo tamanho; o resto, um só', () => {

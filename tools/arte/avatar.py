@@ -1,7 +1,8 @@
 """
 Avatar em pixel art (decidido com o avatar): no mesmo pixel dos móveis, uns 28 px
 de altura (a imagem tem folga em cima para o cabelo volumoso e o chapéu), em 4 direções (frente e costas desenhadas, viradas para a direita; o
-jogo espelha para a esquerda). Dois corpos: homem e mulher.
+jogo espelha para a esquerda). Dois corpos: homem e mulher. Poses: parado, os
+4 quadros do andar e sentado (o quadril vai no assento: `hips`).
 
 O desenho não tem cor: cada pixel diz a região do corpo (cabeça, tronco, braço,
 perna, pé). A roupa diz quais regiões cobre, e o jogo pinta cada região com a
@@ -34,7 +35,8 @@ import sys
 W, H = 15, 34
 OUTLINE = '#1a1c2c'
 EYE = '#1a1c2c'
-# Pés: o ponto do desenho que fica no meio do tile (embaixo dos pés).
+# Pés: o ponto do desenho que fica no meio do tile (embaixo dos pés). Sentado,
+# o ponto que fica no assento é o quadril (`hips`).
 FEET = {'x': 7.5, 'y': 33}
 
 HEAD = {
@@ -348,8 +350,35 @@ LEGS = {
 """,
 }
 
+# Sentado (na cadeira e no sofá): o tronco é o de parado e as pernas dobram no
+# joelho. De frente, as coxas vêm para a frente (para baixo e para a direita, a
+# de longe acima e à direita) e as canelas descem retas até o pé, que fica mais
+# baixo que o tile (está à frente dele). De costas, as coxas vão para longe,
+# escondidas atrás do quadril, e as canelas descem do outro lado do assento,
+# mais altas (mais longe). O encosto tampa quase tudo de costas.
+LEGS[('frente', 'sentado')] = """
+.....LLLLOlll..
+.....LLLLLLOl..
+.......LLLLOs..
+.........SSOs..
+.........SSOs..
+.........SSOs..
+.........SSOkk.
+.........KKKOk.
+..........KKK..
+"""
+LEGS[('costas', 'sentado')] = """
+.....llOLLLLL..
+.........ss.SS.
+.........ss.SS.
+.........ss.SS.
+.........kk.SS.
+............KK.
+............KK.
+"""
+
 VIEWS = ('frente', 'costas')
-POSES = ('parado', 'passo1', 'meio1', 'passo2', 'meio2')
+POSES = ('parado', 'passo1', 'meio1', 'passo2', 'meio2', 'sentado')
 BODIES = ('homem', 'mulher')
 # Canto de cima do desenho da cabeça, em px do avatar.
 HEAD_AT = {'x': 0, 'y': 6}
@@ -788,6 +817,11 @@ def spots(rows, view):
     return [''.join(r) for r in rows]
 
 
+def hips(view):
+    """Sentado: o ponto do quadril que fica no meio do assento (em cima das pernas)."""
+    return {'x': FEET['x'], 'y': FEET['y'] - len(grid(LEGS[(view, 'sentado')]))}
+
+
 def garment(g):
     """A peça no arquivo: as camadas viram listas de linhas."""
     g = dict(g)
@@ -820,6 +854,7 @@ def data():
             }
             for body in BODIES
         },
+        'hips': {view: hips(view) for view in VIEWS},
         'hairAt': HAIR_AT,
         'hair': {
             style: {

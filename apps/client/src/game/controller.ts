@@ -55,6 +55,7 @@ import {
   furnitureArt,
   furnitureFrame,
   furnitureFrameCount,
+  furnitureSeat,
   furnitureSurface,
 } from '../furniture/art';
 import { AVATAR_ART, composeAvatar, type AvatarImage, type Look } from '../avatar/compose';
@@ -112,6 +113,15 @@ import { loadPlan, savePlan } from './planStorage';
 import { edgeGuides, edgeNear } from './works';
 import { loadTestMoney, loadWallet, saveWallet, withTestMoney } from './walletStorage';
 import { Walker } from './walker';
+import {
+  isSeat,
+  pathToSeat,
+  seatedBox,
+  seatExit,
+  seatFacing,
+  seatTileNear,
+  type SeatSpot,
+} from './seats';
 import {
   AVATAR_ID,
   type CreateView,
@@ -235,6 +245,11 @@ function nearestWalkable(room: Room, wanted: Tile, isWalkable: (tile: Tile) => b
   return best;
 }
 
+/** O assento do avatar (sentado ou indo sentar), com a altura dele em px da arte. */
+interface Seat extends SeatSpot {
+  height: number;
+}
+
 /** Móvel selecionado. `preview` é onde ele aparece agora (muda enquanto arrasta). */
 interface Selection {
   id: string;
@@ -321,6 +336,16 @@ export async function startGame(
     if (door) doorStates.set(door.id, { open: 1, held: true });
   }
   let marker: Tile | null = null;
+  /** Onde o avatar está sentado ou vai sentar (tocou numa cadeira ou num sofá). */
+  let seat: Seat | null = null;
+  /** Sentado agora: chegou no tile do assento e parou. */
+  const seated = (): Seat | null =>
+    seat && !walker.isWalking && sameTile(walker.position, seat.tile) ? seat : null;
+  /** Caixa do avatar sentado na ordem de desenho (null de pé). */
+  const sittingBox = () => {
+    const sitting = seated();
+    return sitting && seatedBox(sitting.tile, sitting.direction);
+  };
   let view: SceneView | null = null;
   let selection: Selection | null = null;
   let finishes = loadFinishes(room);
@@ -510,7 +535,7 @@ export async function startGame(
       ...furnitureBoxes,
       ...shownWalls.map((w) => w.box),
       ...doorBoxes,
-      avatarBox(walker.position),
+      sittingBox() ?? avatarBox(walker.position),
     ];
     const ids = [...objectIds, ...shownWalls.map((w) => w.id), ...doorIds, AVATAR_ID];
     const base = depthOrder(boxes).map((i) => ids[i]!);
@@ -790,8 +815,38 @@ export async function startGame(
       return;
     }
     if (sameTile(target.tile, walker.destination)) return;
+    seat = null;
     walker.follow(target.path);
     marker = target.tile;
+  };
+
+  /** Vai sentar no `tile` do assento `item`: anda até a frente dele (ou um lado) e senta. */
+  const sitOn = (item: PlacedFurniture, tile: Tile) => {
+    if (seat?.id === item.id && sameTile(seat.tile, tile) && sameTile(walker.destination, tile)) {
+      return;
+    }
+    const path = pathToSeat(walker.pathStart, tile, item.direction, isWalkable, step);
+    if (!path) {
+      showMessage('Não tem como chegar nesse lugar.');
+      return;
+    }
+    seat = { id: item.id, tile, direction: item.direction, height: furnitureSeat(item.type) };
+    walker.follow(path);
+    marker = tile;
+  };
+  /** Sai do assento: sentado, dá um passo para fora (a frente primeiro); indo sentar, para. */
+  const standUp = () => {
+    if (!seat) return;
+    const { tile, direction } = seat;
+    const wasSeated = seated();
+    seat = null;
+    if (wasSeated) {
+      const exit = seatExit(tile, direction, isWalkable, step);
+      if (exit) walker.follow([exit]);
+    } else {
+      walker.follow([]);
+      marker = null;
+    }
   };
 
   // Regras de onde o móvel pode ficar: as da sala (shared) e não em cima do avatar.
@@ -823,10 +878,23 @@ export async function startGame(
     layout = next;
     saveLayout(layout);
     updateBlocked();
+    // O assento saiu do lugar (guardado, girado, a obra passou): o avatar fica de pé.
+    if (seat) {
+      const { id, tile, direction } = seat;
+      const item = layout.placed.find((p) => p.id === id);
+      const still =
+        item?.direction === direction && occupiedTiles(item).some((t) => sameTile(t, tile));
+      if (!still) seat = null;
+    }
     if (walker.isWalking) {
-      const path = findPath(walker.pathStart, walker.destination, isWalkable, step);
+      const path = seat
+        ? pathToSeat(walker.pathStart, seat.tile, seat.direction, isWalkable, step)
+        : findPath(walker.pathStart, walker.destination, isWalkable, step);
       walker.follow(path ?? []);
-      if (!path) marker = null;
+      if (!path) {
+        marker = null;
+        seat = null;
+      }
     }
   };
   const commitWallet = (next: Wallet) => {
@@ -838,6 +906,8 @@ export async function startGame(
   const select = (id: string) => {
     const placed = placedNow(id);
     if (!placed) return;
+    // Pegar o assento do avatar: ele levanta antes.
+    if (seat?.id === id) standUp();
     selection = { id, preview: placed, grab: null, valid: true };
     render();
     emit();
@@ -903,22 +973,32 @@ export async function startGame(
   let shownAvatar = '';
   const updateAvatar = (dtMs: number) => {
     const heading = walker.heading;
+    const sitting = seated();
     if (heading) {
       facing = facingFor(heading.x, heading.y, facing);
       walkingMs += dtMs;
     } else {
       walkingMs = 0;
     }
-    const pose = heading ? walkPose(walkingMs) : 'parado';
+    // Sentado, fica virado para a frente do assento.
+    if (sitting) {
+      const front = seatFacing(sitting.direction);
+      facing = facingFor(front.x, front.y, facing);
+    }
+    const pose = heading ? walkPose(walkingMs) : sitting ? 'sentado' : 'parado';
     const key = `${facing.view}|${pose}`;
-    if (!view || `${key}|${facing.mirrored}` === shownAvatar) return;
-    shownAvatar = `${key}|${facing.mirrored}`;
+    // Sentado, o quadril fica na altura do assento (o desenho desce ou sobe até ele).
+    const hips = AVATAR_ART.hips[facing.view];
+    const feet = sitting ? { x: hips.x, y: hips.y + sitting.height } : AVATAR_ART.feet;
+    const shown = `${key}|${facing.mirrored}|${feet.y}`;
+    if (!view || shown === shownAvatar) return;
+    shownAvatar = shown;
     let image = avatarImages.get(key);
     if (!image) {
       image = composeAvatar(look, facing.view, pose);
       avatarImages.set(key, image);
     }
-    view.setAvatarArt({ image, mirrored: facing.mirrored, feet: AVATAR_ART.feet });
+    view.setAvatarArt({ image, mirrored: facing.mirrored, feet, shadow: !sitting });
   };
 
   const onFrame = (dtMs: number) => {
@@ -984,15 +1064,30 @@ export async function startGame(
         else if (!id) deselect();
         return;
       }
+      const world = screenToWorld(camera, point);
+      // Tocar na cadeira ou no sofá (ou no piso dele) senta; no sofá, no lugar mais perto.
+      const item = id ? placedNow(id) : null;
+      if (item && isSeat(item)) {
+        sitOn(item, seatTileNear(item, world, furnitureSeat(item.type) * ART_SCALE));
+        return;
+      }
       if (id) {
         showMessage('Toque e segure o móvel para mexer nele.');
         return;
       }
-      const tile = worldToTile(screenToWorld(camera, point));
+      const tile = worldToTile(world);
+      const seatHere = layout.placed.find(
+        (p) => isSeat(p) && occupiedTiles(p).some((t) => sameTile(t, tile)),
+      );
+      if (seatHere) {
+        sitOn(seatHere, tile);
+        return;
+      }
       if (sameTile(tile, walker.destination)) return;
       // Tile bloqueado, fora da sala ou sem caminho: o avatar não sai do lugar.
       const path = findPath(walker.pathStart, tile, isWalkable, step);
       if (!path) return;
+      seat = null;
       walker.follow(path);
       marker = tile;
     },

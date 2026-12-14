@@ -8,8 +8,8 @@
 export type AvatarBody = 'homem' | 'mulher';
 /** Desenhos virados para a direita: de frente (para baixo) e de costas (para cima). */
 export type AvatarView = 'frente' | 'costas';
-/** Parado e os 4 quadros do andar: contato (passo) e passagem (meio). */
-export type AvatarPose = 'parado' | 'passo1' | 'meio1' | 'passo2' | 'meio2';
+/** Parado, os 4 quadros do andar (contato e passagem) e sentado. */
+export type AvatarPose = 'parado' | 'passo1' | 'meio1' | 'passo2' | 'meio2' | 'sentado';
 /** Roupa (cima, baixo, pés) e acessórios. */
 export type GarmentSlot =
   'top' | 'bottom' | 'shoes' | 'necklace' | 'watch' | 'earrings' | 'glasses' | 'hat';
@@ -104,6 +104,8 @@ export interface AvatarData {
   height: number;
   /** Ponto embaixo dos pés (vai no meio do tile), em px da arte. */
   feet: Offset;
+  /** Sentado: o ponto do quadril que fica no meio do assento, por vista. */
+  hips: Record<AvatarView, Offset>;
   outline: string;
   eye: string;
   poses: Record<AvatarBody, Record<AvatarView, Record<AvatarPose, PoseArt>>>;
@@ -117,7 +119,14 @@ export interface AvatarData {
 
 export const BODIES: readonly AvatarBody[] = ['homem', 'mulher'];
 export const VIEWS: readonly AvatarView[] = ['frente', 'costas'];
-export const POSES: readonly AvatarPose[] = ['parado', 'passo1', 'meio1', 'passo2', 'meio2'];
+export const POSES: readonly AvatarPose[] = [
+  'parado',
+  'passo1',
+  'meio1',
+  'passo2',
+  'meio2',
+  'sentado',
+];
 /** As partes do visual, na ordem de pintar: a de depois ganha (o chapéu é a última camada). */
 export const SLOTS: readonly GarmentSlot[] = [
   'top',
@@ -146,7 +155,12 @@ export function readAvatarData(raw: unknown): AvatarData {
   if (data?.format !== 'inquilinos-avatar' || data.version !== 1) {
     throw new Error('Não é um arquivo de avatar deste jogo.');
   }
-  const { width, height, poses, hair, garments, ramps } = data as AvatarData;
+  const { width, height, poses, hips, hair, garments, ramps } = data as AvatarData;
+  for (const view of VIEWS) {
+    const point = hips?.[view];
+    if (!point || !(point.y > 0 && point.y < height))
+      throw new Error('Pose sentada sem o quadril.');
+  }
   for (const body of BODIES) {
     for (const view of VIEWS) {
       for (const pose of POSES) {

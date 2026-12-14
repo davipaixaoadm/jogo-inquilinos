@@ -31,8 +31,13 @@ export interface FurnitureSprite {
 export interface AvatarArt {
   image: AvatarImage;
   mirrored: boolean;
-  /** Ponto embaixo dos pés, em px da imagem: fica na posição do avatar. */
+  /**
+   * Ponto da imagem que fica na posição do avatar: embaixo dos pés, ou
+   * (sentado) abaixo do quadril na altura do assento.
+   */
   feet: Point;
+  /** A sombra no chão (some sentado: o assento está embaixo). */
+  shadow: boolean;
 }
 
 /** Trecho de parede de dentro para desenhar. */
