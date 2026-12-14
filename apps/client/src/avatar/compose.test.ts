@@ -8,9 +8,10 @@ import {
   SLOTS,
   VIEWS,
   type AvatarImage,
+  type AvatarView,
   type Look,
 } from './compose';
-import { DEFAULT_LOOK, garmentsFor, sanitizeLook } from './look';
+import { DEFAULT_LOOK, garmentsFor, isBare, sanitizeLook } from './look';
 import { facingFor, WALK_FRAME_MS, walkPose } from './motion';
 
 const hex = (image: AvatarImage, x: number, y: number) => {
@@ -25,6 +26,16 @@ const find = (look: Look, char: string, view: 'frente' | 'costas' = 'frente') =>
   const rows = AVATAR_ART.poses[look.body][view].parado.rows;
   const y = rows.findIndex((row) => row.includes(char));
   return { x: rows[y]!.indexOf(char), y };
+};
+
+/** Onde fica na imagem o primeiro pixel da letra numa camada (presa no canto do cabelo). */
+const layerAt = (rows: string[], char: string, view: AvatarView = 'frente') => {
+  const { head } = AVATAR_ART.poses.homem[view].parado;
+  const y = rows.findIndex((row) => row.includes(char));
+  return {
+    x: head.x + AVATAR_ART.hairAt.x + rows[y]!.indexOf(char),
+    y: head.y + AVATAR_ART.hairAt.y + y,
+  };
 };
 
 describe('arte do avatar', () => {
@@ -202,35 +213,39 @@ describe('visual do avatar', () => {
     }
   });
 
-  it('o colar fica no peito, logo abaixo do pescoço; sem ele, é a camisa', () => {
-    const chain = find(look, 'C');
-    expect(AVATAR_ART.poses.homem.frente.parado.rows[chain.y - 1]).toMatch(/N/);
-    const necklace = { ...look, necklace: { id: 'colar', color: 'amarelo' } };
-    expect(tones('roupa', 'amarelo')).toContain(
-      hex(composeAvatar(necklace, 'frente', 'parado'), chain.x, chain.y),
+  it('o colar fica no peito, saindo do pescoço; sem ele, é a camisa', () => {
+    const art = AVATAR_ART.garments['colar-pingente']!.bodies!.homem;
+    const pendant = layerAt(art.frente, 'X');
+    const necklace = { ...look, necklace: { id: 'colar-pingente', color: 'amarelo' } };
+    expect(hex(composeAvatar(necklace, 'frente', 'parado'), pendant.x, pendant.y)).toBe(
+      tones('roupa', 'amarelo')[0],
     );
     expect(tones('roupa', 'vermelho')).toContain(
-      hex(composeAvatar(look, 'frente', 'parado'), chain.x, chain.y),
+      hex(composeAvatar(look, 'frente', 'parado'), pendant.x, pendant.y),
     );
+    // A corrente começa no pescoço.
+    const chain = layerAt(art.frente, 'C');
+    expect(AVATAR_ART.poses.homem.frente.parado.rows[chain.y]![chain.x]).toMatch(/[Nn]/);
+  });
+
+  it('de costas, o cabelo longo cobre o colar', () => {
+    const nape = layerAt(AVATAR_ART.garments.corrente!.bodies!.homem.costas, 'C', 'costas');
+    const necklace = { ...look, necklace: { id: 'corrente', color: 'amarelo' } };
+    const bald = composeAvatar(necklace, 'costas', 'parado');
+    expect(tones('roupa', 'amarelo')).toContain(hex(bald, nape.x, nape.y));
+    const long = composeAvatar({ ...necklace, hair: 'longo' }, 'costas', 'parado');
+    expect(tones('cabelo', necklace.hairColor)).toContain(hex(long, nape.x, nape.y));
   });
 
   it('óculos e brinco são camadas na cabeça, na cor escolhida', () => {
-    const { head } = AVATAR_ART.poses.homem.frente.parado;
-    const at = (rows: string[], char: string) => {
-      const y = rows.findIndex((row) => row.includes(char));
-      return {
-        x: head.x + AVATAR_ART.hairAt.x + rows[y]!.indexOf(char),
-        y: head.y + AVATAR_ART.hairAt.y + y,
-      };
-    };
-    const glasses = at(AVATAR_ART.garments.oculos!.views!.frente, 'C');
+    const glasses = layerAt(AVATAR_ART.garments.oculos!.views!.frente, 'C');
     const withGlasses = composeAvatar(
       { ...look, glasses: { id: 'oculos', color: 'azul' } },
       'frente',
       'parado',
     );
     expect(hex(withGlasses, glasses.x, glasses.y)).toBe(tones('roupa', 'azul')[1]);
-    const stud = at(AVATAR_ART.garments.brinco!.views!.frente, 'X');
+    const stud = layerAt(AVATAR_ART.garments.brinco!.views!.frente, 'X');
     const withStud = composeAvatar(
       { ...look, earrings: { id: 'brinco', color: 'amarelo' } },
       'frente',
@@ -253,7 +268,7 @@ describe('visual salvo', () => {
       top: { id: 'regata', color: 'roxo' },
       bottom: { id: 'saia', color: 'preto' },
       shoes: { id: 'bota', color: 'marrom' },
-      necklace: { id: 'colar', color: 'amarelo' },
+      necklace: { id: 'colar-pingente', color: 'amarelo' },
       watch: { id: 'relogio', color: 'preto' },
       earrings: { id: 'argola', color: 'branco' },
       glasses: { id: 'oculos-escuros', color: 'vermelho' },
@@ -297,6 +312,10 @@ describe('visual salvo', () => {
       const ids = garmentsFor(slot);
       expect(ids).toContain(DEFAULT_LOOK[slot].id);
       expect(ids.length).toBeGreaterThan(1);
+      // Só "Nenhum" (e descalço) fica sem cor para escolher.
+      expect(ids.filter((id) => isBare(id))).toEqual(
+        ids.filter((id) => AVATAR_ART.garments[id]!.name === 'Nenhum' || id === 'descalco'),
+      );
       for (const id of ids) {
         for (const view of VIEWS) {
           expect(() =>

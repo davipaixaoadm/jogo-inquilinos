@@ -33,8 +33,10 @@ export const garmentsFor = (slot: GarmentSlot, data: AvatarData = AVATAR_ART): s
   idsOf(data.garments).filter((id) => data.garments[id]!.slot === slot);
 
 /** A peça não tem cor para escolher: não cobre nada nem tem desenho (descalço, sem chapéu). */
-export const isBare = (id: string, data: AvatarData = AVATAR_ART): boolean =>
-  !data.garments[id]?.regions && !data.garments[id]?.views;
+export const isBare = (id: string, data: AvatarData = AVATAR_ART): boolean => {
+  const garment = data.garments[id];
+  return !garment?.regions && !garment?.views && !garment?.bodies;
+};
 
 /**
  * Confere um visual (salvo no navegador, por exemplo): o que não existe na arte

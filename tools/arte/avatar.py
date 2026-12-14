@@ -17,7 +17,8 @@ tronco, entre as pernas) é O, e o olho é E.
 O cabelo é uma camada por cima da cabeça (e, no cabelo comprido, outra atrás
 do corpo), presa no canto do desenho da cabeça. O chapéu é outra camada, presa
 no mesmo canto, por cima do cabelo, na cor de roupa escolhida; os óculos e o
-brinco também. O colar e o relógio cobrem pontos marcados no corpo (C e W).
+brinco também. O colar é uma camada por corpo, embaixo do cabelo, e o relógio
+cobre o pulso marcado no corpo (W).
 
 Cada peça diz as regiões que cobre. A saia (`skirt`) também fecha o vão entre
 as pernas, abre 1 px de cada lado nas duas últimas linhas e tem a barra no tom
@@ -571,11 +572,24 @@ GARMENTS = {
 # c escuro, X claro (luz pela esquerda) e O contorno de dentro (e a lente
 # escura). Com chapéu, o cabelo some acima da linha `hairFrom` da camada (o
 # coque e o black não furam o chapéu) e aparece dali para baixo, saindo por
-# baixo da aba. O colar e o relógio não têm camada: cobrem os pontos C e W do
-# corpo (ver `spots`).
+# baixo da aba. O colar é uma camada por corpo (`bodies`), pintada antes do
+# cabelo da frente (o cabelo longo cobre ele de costas). O relógio não tem
+# camada: cobre o ponto W do corpo (ver `spots`).
 def layer(slot, name, frente, costas, **extra):
     return {'name': name, 'slot': slot, 'regions': '', **extra,
             'views': {'frente': frente, 'costas': costas}}
+
+
+def necklace(name, homem, mulher):
+    """Um colar: de frente, o desenho de cada corpo; de costas, a linha na nuca."""
+    return {'name': name, 'slot': 'necklace', 'regions': '', 'bodies': {
+        'homem': {'frente': hair(homem, top=9), 'costas': hair("""
+.....cCCc......
+""", top=9)},
+        'mulher': {'frente': hair(mulher, top=9), 'costas': hair("""
+......cCc......
+""", top=9)},
+    }}
 
 
 ACCESSORIES = {
@@ -627,33 +641,75 @@ ACCESSORIES = {
 ..ccccccccccc..
 """, top=-3), hairFrom=7),
     'sem-oculos': {'name': 'Nenhum', 'slot': 'glasses', 'regions': ''},
+    # Os óculos: um aro em volta de cada olho (o olho aparece), a haste indo para
+    # a orelha; os escuros têm a lente de 2 linhas e o aro em cima. De costas,
+    # só a ponta da haste do lado.
     'oculos': layer('glasses', 'Óculos', hair("""
-.....cC.CC.C...
-""", top=5), hair("""
-...........C...
+.......C..C....
+....ccC.CC.C...
+.......c..c....
+""", top=4), hair("""
+...........cC..
 """, top=5)),
     'oculos-escuros': layer('glasses', 'Escuros', hair("""
-.....cCOOCOO...
-""", top=5), hair("""
-...........C...
+......CC..CC...
+....ccOOCCOO...
+......OO..OO...
+""", top=4), hair("""
+...........cC..
 """, top=5)),
+    # O brinco fica no lóbulo da orelha, do lado da cabeça (não na bochecha): de
+    # frente, atrás do rosto; de costas, na beirada da direita.
     'sem-brinco': {'name': 'Nenhum', 'slot': 'earrings', 'regions': ''},
     'brinco': layer('earrings', 'Brinco', hair("""
-.....X.........
-""", top=7), hair("""
-..........X....
-""", top=7)),
+....X..........
+""", top=6), hair("""
+...........X...
+""", top=6)),
+    'brinco-gota': layer('earrings', 'Gota', hair("""
+....X..........
+....c..........
+""", top=6), hair("""
+...........X...
+...........c...
+""", top=6)),
     'argola': layer('earrings', 'Argola', hair("""
-.....C.........
-....c.c........
-.....c.........
-""", top=7), hair("""
-..........C....
-.........c.c...
-..........c....
-""", top=7)),
+....C..........
+...c.c.........
+...c.c.........
+....c..........
+""", top=6), hair("""
+...........C...
+..........c.c..
+..........c.c..
+...........c...
+""", top=6)),
+    # O colar é uma camada por corpo (o pescoço e o peito mudam de largura),
+    # embaixo do cabelo: a corrente sai dos lados do pescoço e desce em V; o
+    # pingente pendura no meio, com brilho. De costas, uma linha na nuca.
     'sem-colar': {'name': 'Nenhum', 'slot': 'necklace', 'regions': ''},
-    'colar': {'name': 'Colar', 'slot': 'necklace', 'regions': 'C'},
+    'corrente': necklace('Corrente', """
+......C..c.....
+......C..c.....
+.......Cc......
+""", """
+......C.c......
+......C.c......
+.......C.......
+"""),
+    'colar-pingente': necklace('Pingente', """
+......C..c.....
+......C..c.....
+.......Cc......
+.......X.......
+.......c.......
+""", """
+......C.c......
+......C.c......
+.......C.......
+.......X.......
+.......c.......
+"""),
     'sem-relogio': {'name': 'Nenhum', 'slot': 'watch', 'regions': ''},
     'relogio': {'name': 'Relógio', 'slot': 'watch', 'regions': 'W'},
 }
@@ -719,11 +775,9 @@ def pose_rows(body, view, pose):
 
 
 def spots(rows, view):
-    """Marca os pontos dos acessórios no corpo. W é o pulso do braço de perto
-    (o antebraço logo acima da mão de perto, a do H maiúsculo): o relógio vai
-    nele. C é o colar, no tronco logo abaixo do pescoço: de frente um V (as
-    pontas embaixo dos cantos do pescoço, o meio 1 px abaixo); de costas, uma
-    linha só. Sem o acessório, W é antebraço e C é tronco."""
+    """Marca o pulso (W) no corpo: o antebraço do braço de perto, logo acima da
+    mão de perto (a do H maiúsculo). O relógio vai nele; sem relógio, W é
+    antebraço."""
     rows = [list(r) for r in rows]
     hy = next(y for y, r in enumerate(rows) if 'H' in r)
     hx = [x for x, c in enumerate(rows[hy]) if c == 'H']
@@ -731,17 +785,17 @@ def spots(rows, view):
     assert wrist, rows
     for x in wrist:
         rows[hy - 1][x] = 'W' if rows[hy - 1][x] == 'A' else 'w'
-    ny = max(y for y, r in enumerate(rows) if 'N' in r)
-    nx = [x for x, c in enumerate(rows[ny]) if c in 'Nn']
-    n0, n1 = min(nx), max(nx)
-    if view == 'frente':
-        chain = [(ny + 1, n0), (ny + 1, n1)] + [(ny + 2, x) for x in range(n0 + 1, n1)]
-    else:
-        chain = [(ny + 1, x) for x in range(n0, n1 + 1)]
-    for y, x in chain:
-        assert rows[y][x] in 'Tt', (view, y, x)
-        rows[y][x] = 'C' if rows[y][x] == 'T' else 'c'
     return [''.join(r) for r in rows]
+
+
+def garment(g):
+    """A peça no arquivo: as camadas viram listas de linhas."""
+    g = dict(g)
+    if 'views' in g:
+        g['views'] = {v: grid(t) for v, t in g['views'].items()}
+    if 'bodies' in g:
+        g['bodies'] = {b: {v: grid(t) for v, t in views.items()} for b, views in g['bodies'].items()}
+    return g
 
 
 def data():
@@ -777,10 +831,7 @@ def data():
             }
             for style, art in HAIR.items()
         },
-        'garments': {
-            gid: {**g, 'views': {v: grid(t) for v, t in g['views'].items()}} if 'views' in g else g
-            for gid, g in {**GARMENTS, **ACCESSORIES}.items()
-        },
+        'garments': {gid: garment(g) for gid, g in {**GARMENTS, **ACCESSORIES}.items()},
         'ramps': RAMPS,
     }
 
@@ -790,7 +841,7 @@ def data():
 SLOTS = ('top', 'bottom', 'shoes', 'necklace', 'watch', 'earrings', 'glasses', 'hat')
 SKIN_REGIONS = 'FNH'
 # Pontos dos acessórios no corpo: sem o acessório, são a região de baixo.
-SPOTS = {'W': 'A', 'C': 'T'}
+SPOTS = {'W': 'A'}
 
 
 def compose(d, look, view, pose):
@@ -807,6 +858,10 @@ def compose(d, look, view, pose):
                 cover[r] = slot
 
     worn = {slot: d['garments'][look[slot]['id']] for slot in SLOTS}
+    # Camadas: as do corpo (por corpo e vista) vão embaixo do cabelo da frente;
+    # as da cabeça (por vista), por cima.
+    body_layers = [(slot, g['bodies'][look['body']][view]) for slot, g in worn.items()
+                   if 'bodies' in g]
     layers = [(slot, g['views'][view]) for slot, g in worn.items() if g.get('views', {}).get(view)]
     hair_from = max([worn[slot].get('hairFrom', 0) for slot, _ in layers], default=0)
     ox, oy = p['head']['x'] + d['hairAt']['x'], p['head']['y'] + d['hairAt']['y']
@@ -865,15 +920,20 @@ def compose(d, look, view, pose):
         for x in range(W):
             if owner[y][x] == 'top' and tone[y][x] == 1 and (x == 0 or owner[y][x - 1] != 'top'):
                 tone[y][x] = 0
+
+    def paint_layers(layers):
+        for slot, g in layers:
+            for y, row in enumerate(g):
+                for x, c in enumerate(row):
+                    X, Y = ox + x, oy + y
+                    if c != '.' and 0 <= X < W and 0 <= Y < H:
+                        mat[Y][X] = 'O' if c == 'O' else ('roupa', look[slot]['color'])
+                        tone[Y][X] = 'XCc'.index(c) if c != 'O' else 1
+                        owner[Y][X] = None
+
+    paint_layers(body_layers)
     hair('front')
-    for slot, g in layers:
-        for y, row in enumerate(g):
-            for x, c in enumerate(row):
-                X, Y = ox + x, oy + y
-                if c != '.' and 0 <= X < W and 0 <= Y < H:
-                    mat[Y][X] = 'O' if c == 'O' else ('roupa', look[slot]['color'])
-                    tone[Y][X] = 'XCc'.index(c) if c != 'O' else 1
-                    owner[Y][X] = None
+    paint_layers(layers)
     out = [[None] * W for _ in range(H)]
     for y in range(H):
         for x in range(W):
@@ -907,15 +967,15 @@ LOOKS = [
          ('tenis', 'branco'), hat=('bone', 'vermelho'), watch=('relogio', 'preto')),
     look('mulher', 'tom4', 'longo', 'preto', ('regata', 'vermelho'), ('saia', 'preto'),
          ('tenis', 'branco'), hat=('chapeu', 'bege'), earrings=('argola', 'amarelo'),
-         necklace=('colar', 'amarelo')),
+         necklace=('colar-pingente', 'amarelo')),
     look('homem', 'tom5', 'black', 'preto', ('manga-longa', 'verde'), ('bermuda', 'bege'),
          ('bota', 'marrom'), hat=('gorro', 'amarelo'), glasses=('oculos-escuros', 'preto')),
     look('mulher', 'tom2', 'rabo', 'loiro', ('camiseta', 'rosa'), ('calca', 'branco'),
-         ('descalco', 'branco'), glasses=('oculos', 'preto'), earrings=('brinco', 'amarelo')),
+         ('descalco', 'branco'), glasses=('oculos', 'vermelho'), earrings=('brinco-gota', 'amarelo')),
     look('homem', 'tom1', 'raspado', 'ruivo', ('regata', 'cinza'), ('bermuda', 'azul'),
-         ('tenis', 'preto'), necklace=('colar', 'amarelo'), watch=('relogio', 'branco')),
+         ('tenis', 'preto'), necklace=('corrente', 'amarelo'), watch=('relogio', 'branco')),
     look('mulher', 'tom6', 'coque', 'grisalho', ('manga-longa', 'roxo'), ('saia', 'amarelo'),
-         ('bota', 'preto')),
+         ('bota', 'preto'), earrings=('brinco', 'amarelo'), necklace=('corrente', 'branco')),
     look('mulher', 'tom3', 'black', 'rosa', ('camiseta', 'azul'), ('calca', 'azul'),
          ('tenis', 'vermelho')),
 ]
