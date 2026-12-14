@@ -56,6 +56,7 @@ import {
   furnitureFrame,
   furnitureFrameCount,
   furnitureSeat,
+  furnitureSeatCover,
   furnitureSurface,
 } from '../furniture/art';
 import { AVATAR_ART, composeAvatar, type AvatarImage, type Look } from '../avatar/compose';
@@ -114,8 +115,10 @@ import { edgeGuides, edgeNear } from './works';
 import { loadTestMoney, loadWallet, saveWallet, withTestMoney } from './walletStorage';
 import { Walker } from './walker';
 import {
+  facesAway,
   isSeat,
   pathToSeat,
+  SEAT_COVER_ID,
   seatedBox,
   seatExit,
   seatFacing,
@@ -346,6 +349,11 @@ export async function startGame(
     const sitting = seated();
     return sitting && seatedBox(sitting.tile, sitting.direction);
   };
+  /** Sentado de costas para a câmera: o encosto desse assento vai por cima do avatar. */
+  const seatedAway = () => {
+    const sitting = seated();
+    return sitting && facesAway(sitting.direction) ? sitting : null;
+  };
   let view: SceneView | null = null;
   let selection: Selection | null = null;
   let finishes = loadFinishes(room);
@@ -529,6 +537,10 @@ export async function startGame(
   /** Portas: na ordem com os objetos, como o trecho de parede delas (depois dele). */
   let doorIds: string[] = [];
   let doorBoxes: DepthBox[] = [];
+  /** Assento de quem está sentado de costas quando a sala foi desenhada (null: ninguém). */
+  let shownAway: string | null = null;
+  /** O encosto está desenhado: vai logo depois do avatar na ordem. */
+  let coverDrawn = false;
   /** Reordena móveis, paredes de dentro, portas e avatar (só manda para o motor se mudar). */
   const updateDepth = (force = false) => {
     const boxes = [
@@ -548,7 +560,12 @@ export async function startGame(
     const order = [
       ...wallIds,
       ...floorIds,
-      ...base.flatMap((id) => [id, ...(topIds.get(id) ?? []), ...(after.get(id) ?? [])]),
+      ...base.flatMap((id) => [
+        id,
+        ...(topIds.get(id) ?? []),
+        ...(after.get(id) ?? []),
+        ...(id === AVATAR_ID && coverDrawn ? [SEAT_COVER_ID] : []),
+      ]),
     ];
     if (!force && order.join(',') === lastOrder.join(',')) return;
     lastOrder = order;
@@ -663,7 +680,17 @@ export async function startGame(
     );
     furnitureBoxes = objects.map(furnitureBox);
     objectIds = objects.map((p) => p.id);
-    view?.setFurniture(sprites);
+    // Sentado de costas: o encosto do assento de novo, igual a ele, por cima do avatar.
+    const away = seatedAway();
+    shownAway = away?.id ?? null;
+    const seatItem = away && visible.find((p) => p.id === away.id);
+    const under = seatItem && sprites.find((s) => s.id === seatItem.id);
+    const cover =
+      seatItem && under
+        ? { ...under, id: SEAT_COVER_ID, art: furnitureSeatCover(seatItem.type) }
+        : null;
+    coverDrawn = cover !== null;
+    view?.setFurniture(cover ? [...sprites, cover] : sprites);
     updateDepth(true);
     if (!selection) {
       view?.setHighlight([], 'selected');
@@ -1008,8 +1035,9 @@ export async function startGame(
     if (!walker.isWalking) marker = null;
     view?.setAvatar(tileToWorld(walker.position));
     view?.setMarker(renovation ? null : marker);
-    // O avatar mudou de cômodo: as paredes que tampam o novo abaixam.
-    if (focusArea() !== shownFocus) render();
+    // O avatar mudou de cômodo (as paredes que tampam o novo abaixam), ou
+    // sentou de costas ou levantou (o encosto entra ou sai por cima dele).
+    if (focusArea() !== shownFocus || (seatedAway()?.id ?? null) !== shownAway) render();
     else updateDepth();
 
     frames++;

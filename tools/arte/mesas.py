@@ -8,7 +8,9 @@ Ela tem tampo (`a.surface`, a altura dele em px): o abajur, a TV pequena e o
 micro-ondas ficam em cima. Por isso o tampo fica livre.
 A cadeira tem o encosto atrás (y baixo) e o assento virado para a frente
 (face +y); de costas, o encosto fica virado para a câmera. O avatar senta
-nela: `a.seat` é a altura do assento em px (o topo dele, arredondado para cima).
+nela: `a.seat` é a altura do assento em px (o topo dele, arredondado para cima)
+e `a.sitter` é onde começa o lugar dele (x0, y0): o que fica antes (o encosto e
+o braço de perto) sai também em `backCover`, que tampa o avatar sentado de costas.
 """
 import os
 import sys
@@ -103,6 +105,7 @@ def cadeira1(back=False):
     """Cadeira de plástico de bar, branca encardida, com braços e encosto vazado."""
     a = Art('cadeira-f1-1', 1, 1, 16, back=back)
     a.seat = 8
+    a.sitter = (0.29, 0.30)  # entre os braços, na frente do encosto
     legs(a, 0.26, 0.74, 0.30, 0.74, 6.5, 0.07, 6, 5, 4)
     seat = a.box(0.24, 0.76, 0.28, 0.76, 6.5, 7.5, 6, 5, 4)
     a.spot((0.42, 0.56, 7.5), 1.8, 0.9, 23, seat)  # encardido
@@ -119,6 +122,7 @@ def cadeira2(back=False):
     """Cadeira de ferro com assento e encosto de vinil vermelho (conjunto de fórmica)."""
     a = Art('cadeira-f1-2', 1, 1, 15, back=back)
     a.seat = 8
+    a.sitter = (0.25, 0.32)
     legs(a, 0.27, 0.73, 0.31, 0.73, 6.5, 0.05, 4, 3, 2)
     a.box(0.25, 0.75, 0.29, 0.76, 6.5, 8, 14, 13, 12, inset=0.02)
     for x in (0.29, 0.67):  # hastes do encosto
@@ -131,6 +135,7 @@ def cadeira3(back=False):
     """Cadeira de madeira de pinus com encosto de ripas e assento reto."""
     a = Art('cadeira-f1-3', 1, 1, 16, back=back)
     a.seat = 8
+    a.sitter = (0.25, 0.34)
     for x in (0.26, 0.66):
         a.box(x, x + 0.08, 0.66, 0.74, 0, 6.5, 10, 9, 8)  # pés da frente
         a.box(x, x + 0.08, 0.26, 0.34, 0, 15.5, 10, 9, 8)  # pés de trás, até o encosto
@@ -144,6 +149,7 @@ def cadeira4(back=False):
     """Cadeira estofada em tecido cinza, pés de madeira clara e encosto alto."""
     a = Art('cadeira-f1-4', 1, 1, 17, back=back)
     a.seat = 8
+    a.sitter = (0.24, 0.33)
     legs(a, 0.27, 0.73, 0.29, 0.73, 6, 0.06, 11, 10, 9)
     a.box(0.24, 0.76, 0.28, 0.76, 6, 8.2, 5, 4, 3, inset=0.03)
     rest = a.box(0.24, 0.76, 0.24, 0.33, 8, 16.5, 5, 4, 3, inset=0.02)
@@ -156,6 +162,7 @@ def cadeira5(back=False):
     """Cadeira de madeira maciça escura, estofada em couro caramelo, com botões."""
     a = Art('cadeira-f1-5', 1, 1, 18, back=back)
     a.seat = 9
+    a.sitter = (0.22, 0.34)
     legs(a, 0.24, 0.76, 0.28, 0.76, 6, 0.08, 8, 7, 7)
     a.box(0.22, 0.78, 0.28, 0.78, 6, 8.5, 11, 10, 9, inset=0.03)
     frame = a.box(0.22, 0.78, 0.22, 0.31, 8.5, 17.5, 8, 7, 7)

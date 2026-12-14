@@ -1,6 +1,7 @@
 import { furnitureType, type Direction } from '@inquilinos/shared';
 import {
   backSpriteFromFile,
+  coverSpriteFromFile,
   frameSpritesFromFile,
   spriteFromFile,
   type Sprite,
@@ -11,7 +12,9 @@ import {
  * mesmo id (`cama-f1-3.json` é a arte de `cama-f1-3`). Entra no build do jogo.
  * O arquivo tem o desenho de frente e, se o móvel gira nas 4 direções, o de
  * costas, o móvel com tampo diz a altura dele (`surface`), o assento também
- * (`seat`), e a porta traz os desenhos dela abrindo (`frames`). A arte é gerada por código em `tools/arte`.
+ * (`seat`) e traz o encosto, que tampa o avatar sentado de costas
+ * (`backCover`), e a porta traz os desenhos dela abrindo (`frames`). A arte é
+ * gerada por código em `tools/arte`.
  */
 const files = import.meta.glob<unknown>('./*.json', { eager: true, import: 'default' });
 
@@ -24,6 +27,8 @@ interface FurnitureArt {
   surface: number | null;
   /** Altura do assento em px da arte (só na cadeira e no sofá). */
   seat: number | null;
+  /** O que tampa o avatar sentado de costas, no desenho de costas (só no assento). */
+  cover: Sprite | null;
 }
 
 /** Altura (`surface` ou `seat`) do arquivo: um inteiro positivo, ou null. */
@@ -41,6 +46,7 @@ const ART = new Map<string, FurnitureArt>(
       frames: frameSpritesFromFile(data),
       surface: heightOf(data, 'surface'),
       seat: heightOf(data, 'seat'),
+      cover: coverSpriteFromFile(data),
     },
   ]),
 );
@@ -105,4 +111,15 @@ export function furnitureSeat(typeId: string): number {
   const seat = ART.get(typeId)?.seat;
   if (!furnitureType(typeId).seat || !seat) throw new Error(`Móvel sem assento: ${typeId}`);
   return seat;
+}
+
+/**
+ * O encosto do assento: a parte do desenho de costas que fica na frente do
+ * avatar sentado de costas para a câmera (direções 2 e 3), desenhada por cima
+ * dele. Lança erro se o móvel é assento no catálogo e não tem o encosto na arte.
+ */
+export function furnitureSeatCover(typeId: string): Sprite {
+  const cover = ART.get(typeId)?.cover;
+  if (!furnitureType(typeId).seat || !cover) throw new Error(`Assento sem encosto: ${typeId}`);
+  return cover;
 }

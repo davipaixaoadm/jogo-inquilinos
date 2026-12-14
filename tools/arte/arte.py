@@ -56,6 +56,10 @@ class Art:
         self.surface = None
         # Altura do assento em px inteiros, se o avatar senta nele (vai no JSON).
         self.seat = None
+        # Assento: onde começa o lugar do avatar sentado no modelo, (x0, y0). O
+        # que fica antes disso (o encosto, em y, e o braço de perto, em x) e
+        # acima do assento tampa o avatar sentado de costas (`cover_rows`).
+        self.sitter = None
         self.W = (w + d) * 16
         self.R = (w + d) * 8 + height
         self.color = [[0] * self.W for _ in range(self.R)]
@@ -288,6 +292,27 @@ class Art:
     def rows(self):
         return [''.join('.' if c == 0 else SYM[c - 1] for c in row) for row in self.color]
 
+    def cover_rows(self):
+        """Vista de costas do assento: só o que fica na frente do avatar sentado
+        (o encosto e o braço de perto, acima do assento). O jogo desenha o
+        móvel, o avatar e isto por cima dele. Cada pixel volta ao ponto 3D da
+        superfície que aparece nele (a altura é `depth`) e daí ao modelo."""
+        x0, y0 = self.sitter
+        rows = []
+        for py in range(self.R):
+            row = []
+            for px in range(self.W):
+                c, h = self.color[py][px], self.depth[py][px]
+                keep = False
+                if c and h > self.seat:
+                    u = (px + 0.5 - self.d * 16) / 16  # x - y
+                    s = (py + 0.5 - self.h) / 8 + h / 8  # x + y
+                    x, y, _ = self.tr(((u + s) / 2, (s - u) / 2, h))
+                    keep = x < x0 or y < y0
+                row.append(SYM[c - 1] if keep else '.')
+            rows.append(''.join(row))
+        return rows
+
     def file(self, back=None):
         """JSON do editor; `back` é a vista de costas do mesmo modelo (opcional)."""
         data = {'format': 'inquilinos-movel', 'version': 1, 'name': self.name,
@@ -299,6 +324,8 @@ class Art:
             data['seat'] = int(self.seat)
         if back is not None:
             data['backRows'] = back.rows()
+            if back.sitter is not None:
+                data['backCover'] = back.cover_rows()
         return data
 
     def save(self, path, back=None):

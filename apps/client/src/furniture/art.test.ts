@@ -6,6 +6,7 @@ import {
   furnitureFrame,
   furnitureFrameCount,
   furnitureSeat,
+  furnitureSeatCover,
   furnitureSurface,
 } from './art';
 
@@ -45,6 +46,23 @@ describe('arte dos móveis', () => {
       expect(furnitureSeat(id)).toBeLessThan(furnitureArt(id).height);
     }
     expect(() => furnitureSeat('mesa-f1-1')).toThrow();
+  });
+
+  it('o encosto do assento é um pedaço do desenho de costas, acima do assento', () => {
+    const seats = Object.values(FURNITURE_TYPES).filter((t) => t.seat);
+    for (const { id } of seats) {
+      const back = furnitureArt(id, 2);
+      const cover = furnitureSeatCover(id);
+      expect([cover.width, cover.rows]).toEqual([back.width, back.rows]);
+      // Cada pixel do encosto é o mesmo do desenho de costas.
+      const painted = [...cover.pixels.keys()].filter((i) => cover.pixels[i]! > 0);
+      expect(painted.length).toBeGreaterThan(20);
+      for (const i of painted) expect(cover.pixels[i]).toBe(back.pixels[i]);
+      // Só o que fica acima do assento: nada desce até a altura dele na ponta da frente.
+      const lowest = Math.max(...painted.map((i) => Math.floor(i / cover.width)));
+      expect(lowest).toBeLessThan(back.rows - furnitureSeat(id));
+    }
+    expect(() => furnitureSeatCover('mesa-f1-1')).toThrow();
   });
 
   it('a porta tem os desenhos dela abrindo, do mesmo tamanho; o resto, um só', () => {
