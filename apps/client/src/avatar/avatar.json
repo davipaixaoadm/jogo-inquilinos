@@ -1122,6 +1122,91 @@
       }
     }
   },
+  "hats": {
+    "nenhum": {
+      "name": "Nenhum",
+      "hairFrom": 0,
+      "views": {
+        "frente": [],
+        "costas": []
+      }
+    },
+    "bone": {
+      "name": "Boné",
+      "hairFrom": 6,
+      "views": {
+        "frente": [
+          "...............",
+          "...............",
+          ".....CCCC......",
+          "....XCCCCCc....",
+          "...XCCCCCCCc...",
+          "..XCCCCCCCCCc..",
+          "..ccccccccCCCC.",
+          "..........cccc."
+        ],
+        "costas": [
+          "...............",
+          "...............",
+          ".....CCCC......",
+          "....XCCCCCc....",
+          "...XCCCCCCCc...",
+          "..XCCCCCCCCCcc.",
+          "..cccOOOccccc.."
+        ]
+      }
+    },
+    "gorro": {
+      "name": "Gorro",
+      "hairFrom": 7,
+      "views": {
+        "frente": [
+          "...............",
+          ".....CCCCC.....",
+          "....XCCCCCCc...",
+          "...XCCCCCCCCc..",
+          "..XCCCCCCCCCc..",
+          "..XCCCCCCCCCc..",
+          "..cCcCcCcCcCc..",
+          "..cCcCcCcCcCc.."
+        ],
+        "costas": [
+          "...............",
+          ".....CCCCC.....",
+          "....XCCCCCCc...",
+          "...XCCCCCCCCc..",
+          "..XCCCCCCCCCc..",
+          "..XCCCCCCCCCc..",
+          "..cCcCcCcCcCc..",
+          "..cCcCcCcCcCc.."
+        ]
+      }
+    },
+    "chapeu": {
+      "name": "Chapéu",
+      "hairFrom": 7,
+      "views": {
+        "frente": [
+          "...............",
+          ".....CCCCC.....",
+          "....XCCCCCc....",
+          "....XCCCCCc....",
+          "....ccccccc....",
+          ".XCCCCCCCCCCCc.",
+          "..ccccccccccc.."
+        ],
+        "costas": [
+          "...............",
+          ".....CCCCC.....",
+          "....XCCCCCc....",
+          "....XCCCCCc....",
+          "....ccccccc....",
+          ".XCCCCCCCCCCCc.",
+          "..ccccccccccc.."
+        ]
+      }
+    }
+  },
   "garments": {
     "camiseta": {
       "name": "Camiseta",

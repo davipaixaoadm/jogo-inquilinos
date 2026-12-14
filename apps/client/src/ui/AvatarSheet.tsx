@@ -7,22 +7,24 @@ import {
   type ColorKind,
   type GarmentSlot,
   type Look,
+  type Worn,
 } from '../avatar/compose';
-import { garmentsFor, idsOf, isBare } from '../avatar/look';
+import { garmentsFor, idsOf, isBare, isHatless } from '../avatar/look';
 import type { Facing } from '../avatar/motion';
 import { AvatarCanvas, type AvatarCrop } from './AvatarCanvas';
 import { Sheet } from './Sheet';
 
-type Tab = 'corpo' | 'cabelo' | GarmentSlot;
+type Tab = 'corpo' | 'cabelo' | 'chapeu' | GarmentSlot;
 const TABS: readonly { id: Tab; name: string }[] = [
   { id: 'corpo', name: 'Corpo' },
   { id: 'cabelo', name: 'Cabelo' },
+  { id: 'chapeu', name: 'Chapéu' },
   { id: 'top', name: 'Cima' },
   { id: 'bottom', name: 'Baixo' },
   { id: 'shoes', name: 'Pés' },
 ];
-/** O visual com a peça trocada numa parte do corpo. */
-const dressed = (look: Look, slot: GarmentSlot, change: Partial<Look[GarmentSlot]>): Look => ({
+/** O visual com a peça trocada numa parte do corpo (ou o chapéu). */
+const dressed = (look: Look, slot: GarmentSlot | 'hat', change: Partial<Worn>): Look => ({
   ...look,
   [slot]: { ...look[slot], ...change },
 });
@@ -38,14 +40,15 @@ const TURNS: readonly Facing[] = [
 const PREVIEW_SCALE = 4;
 const THUMB_SCALE = 3;
 /** Recorte das miniaturas: a parte do corpo da peça (linhas da arte). */
-const CROPS: Readonly<Record<'cabelo' | GarmentSlot, AvatarCrop>> = {
+const CROPS: Readonly<Record<'cabelo' | 'chapeu' | GarmentSlot, AvatarCrop>> = {
   cabelo: { top: 2, rows: 14 },
+  chapeu: { top: 2, rows: 14 },
   top: { top: 14, rows: 14 },
   bottom: { top: 20, rows: 14 },
   shoes: { top: 20, rows: 14 },
 };
 
-/** Tela de visual: corpo, pele, cabelo e roupa do avatar. Grátis; muda na hora. */
+/** Tela de visual: corpo, pele, cabelo, chapéu e roupa do avatar. Grátis; muda na hora. */
 export function AvatarSheet({
   look,
   onChange,
@@ -132,6 +135,29 @@ export function AvatarSheet({
                 kind="cabelo"
                 value={look.hairColor}
                 onPick={(hairColor) => onChange({ ...look, hairColor })}
+              />
+            )}
+          </>
+        )}
+
+        {tab === 'chapeu' && (
+          <>
+            <OptionGroup label="Modelo">
+              <Thumbs
+                ids={idsOf(AVATAR_ART.hats)}
+                value={look.hat.id}
+                name={(id) => AVATAR_ART.hats[id]!.name}
+                wear={(id) => dressed(look, 'hat', { id })}
+                crop={CROPS.chapeu}
+                onPick={(id) => onChange(dressed(look, 'hat', { id }))}
+              />
+            </OptionGroup>
+            {!isHatless(look.hat.id) && (
+              <Colors
+                label="Cor"
+                kind="roupa"
+                value={look.hat.color}
+                onPick={(color) => onChange(dressed(look, 'hat', { color }))}
               />
             )}
           </>

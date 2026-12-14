@@ -48,6 +48,11 @@ describe('arte do avatar', () => {
     expect(() => readAvatarData({ ...broken, format: 'inquilinos-avatar', version: 1 })).toThrow(
       'Região desconhecida',
     );
+    const hat = structuredClone(AVATAR_ART) as typeof AVATAR_ART & { format: string };
+    hat.hats.bone!.views.costas = ['..Z..'];
+    expect(() => readAvatarData({ ...hat, format: 'inquilinos-avatar', version: 1 })).toThrow(
+      'Chapéu bone com um tom desconhecido',
+    );
   });
 });
 
@@ -159,6 +164,21 @@ describe('visual do avatar', () => {
     const behind = composeAvatar({ ...look, hair: 'curto' }, 'costas', 'parado');
     expect(tones('cabelo', 'castanho')).toContain(hex(behind, back.x + 1, back.y + 2));
   });
+
+  it('o chapéu vai por cima do cabelo, e o cabelo de cima fica dentro dele', () => {
+    const top = find(look, 'F');
+    const hair: Look = { ...look, hair: 'coque', hairColor: 'preto' };
+    const cap = composeAvatar({ ...hair, hat: { id: 'bone', color: 'azul' } }, 'frente', 'parado');
+    expect(tones('roupa', 'azul')).toContain(hex(cap, top.x, top.y));
+    // O coque sobe 3 px acima da cabeça: sem chapéu aparece, com o boné some.
+    const bun = { x: top.x + 1, y: top.y - 3 };
+    const bare = composeAvatar(hair, 'frente', 'parado');
+    expect(tones('cabelo', 'preto')).toContain(hex(bare, bun.x, bun.y));
+    expect(tones('cabelo', 'preto')).not.toContain(hex(cap, bun.x, bun.y));
+    // O cabelo de baixo continua saindo por baixo do chapéu (atrás da cabeça).
+    const nape = find(look, 'f');
+    expect(tones('cabelo', 'preto')).toContain(hex(cap, nape.x - 1, nape.y - 1));
+  });
 });
 
 describe('visual salvo', () => {
@@ -171,8 +191,19 @@ describe('visual salvo', () => {
       top: { id: 'regata', color: 'roxo' },
       bottom: { id: 'saia', color: 'preto' },
       shoes: { id: 'bota', color: 'marrom' },
+      hat: { id: 'gorro', color: 'verde' },
     };
     expect(sanitizeLook(look)).toEqual(look);
+  });
+
+  it('visual salvo antes dos chapéus fica sem chapéu', () => {
+    const old: Partial<Look> = { ...DEFAULT_LOOK };
+    delete old.hat;
+    expect(sanitizeLook({ ...old, hair: 'longo' })).toEqual({ ...DEFAULT_LOOK, hair: 'longo' });
+    expect(sanitizeLook({ ...old, hat: { id: 'calca', color: 'azul' } }).hat).toEqual({
+      id: DEFAULT_LOOK.hat.id,
+      color: 'azul',
+    });
   });
 
   it('o que não existe (ou está no lugar errado) volta ao do começo', () => {
@@ -201,6 +232,13 @@ describe('visual salvo', () => {
       for (const id of ids) {
         expect(() =>
           composeAvatar({ ...DEFAULT_LOOK, [slot]: { id, color: 'azul' } }, 'costas', 'passo2'),
+        ).not.toThrow();
+      }
+    }
+    for (const id of Object.keys(AVATAR_ART.hats)) {
+      for (const view of VIEWS) {
+        expect(() =>
+          composeAvatar({ ...DEFAULT_LOOK, hat: { id, color: 'azul' } }, view, 'passo1'),
         ).not.toThrow();
       }
     }

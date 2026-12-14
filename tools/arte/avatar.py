@@ -15,7 +15,8 @@ P quadril, L coxa, S canela, K pé. O contorno de dentro (entre o braço e o
 tronco, entre as pernas) é O, e o olho é E.
 
 O cabelo é uma camada por cima da cabeça (e, no cabelo comprido, outra atrás
-do corpo), presa no canto do desenho da cabeça.
+do corpo), presa no canto do desenho da cabeça. O chapéu é outra camada, presa
+no mesmo canto, por cima do cabelo, na cor de roupa escolhida.
 
 Cada peça diz as regiões que cobre. A saia (`skirt`) também fecha o vão entre
 as pernas, abre 1 px de cada lado nas duas últimas linhas e tem a barra no tom
@@ -551,6 +552,75 @@ HAIR = {
     },
 }
 
+# Chapéus: uma camada por cima do cabelo, presa no mesmo canto dele. C tom
+# médio, c escuro, X claro (luz pela esquerda) e O contorno de dentro. Com
+# chapéu, o cabelo some acima da linha `hairFrom` da camada (o coque e o black
+# não furam o chapéu) e aparece dali para baixo, saindo por baixo da aba.
+HATS = {
+    'nenhum': {'name': 'Nenhum', 'hairFrom': 0, 'frente': '', 'costas': ''},
+    'bone': {
+        'name': 'Boné',
+        'hairFrom': 6,
+        'frente': hair("""
+.....CCCC......
+....XCCCCCc....
+...XCCCCCCCc...
+..XCCCCCCCCCc..
+..ccccccccCCCC.
+..........cccc.
+""", top=-2),
+        'costas': hair("""
+.....CCCC......
+....XCCCCCc....
+...XCCCCCCCc...
+..XCCCCCCCCCcc.
+..cccOOOccccc..
+""", top=-2),
+    },
+    'gorro': {
+        'name': 'Gorro',
+        'hairFrom': 7,
+        'frente': hair("""
+.....CCCCC.....
+....XCCCCCCc...
+...XCCCCCCCCc..
+..XCCCCCCCCCc..
+..XCCCCCCCCCc..
+..cCcCcCcCcCc..
+..cCcCcCcCcCc..
+""", top=-3),
+        'costas': hair("""
+.....CCCCC.....
+....XCCCCCCc...
+...XCCCCCCCCc..
+..XCCCCCCCCCc..
+..XCCCCCCCCCc..
+..cCcCcCcCcCc..
+..cCcCcCcCcCc..
+""", top=-3),
+    },
+    'chapeu': {
+        'name': 'Chapéu',
+        'hairFrom': 7,
+        'frente': hair("""
+.....CCCCC.....
+....XCCCCCc....
+....XCCCCCc....
+....ccccccc....
+.XCCCCCCCCCCCc.
+..ccccccccccc..
+""", top=-3),
+        'costas': hair("""
+.....CCCCC.....
+....XCCCCCc....
+....XCCCCCc....
+....ccccccc....
+.XCCCCCCCCCCCc.
+..ccccccccccc..
+""", top=-3),
+    },
+}
+
 # Roupas: o nome, a parte do corpo (camada) e as regiões que cobrem.
 GARMENTS = {
     'camiseta': {'name': 'Camiseta', 'slot': 'top', 'regions': 'TU'},
@@ -657,6 +727,14 @@ def data():
             }
             for style, art in HAIR.items()
         },
+        'hats': {
+            hid: {
+                'name': art['name'],
+                'hairFrom': art['hairFrom'],
+                'views': {view: grid(art[view]) if art[view] else [] for view in VIEWS},
+            }
+            for hid, art in HATS.items()
+        },
         'garments': GARMENTS,
         'ramps': RAMPS,
     }
@@ -679,14 +757,19 @@ def compose(d, look, view, pose):
             if r not in SKIN_REGIONS:
                 cover[r] = slot
 
+    hat = d['hats'][look['hat']['id']]
+    hair_from = hat['hairFrom'] if hat['views'][view] else 0
+    ox, oy = p['head']['x'] + d['hairAt']['x'], p['head']['y'] + d['hairAt']['y']
+
     def hair(layer):
         g = d['hair'][look['hair']]['views'][view].get(layer)
         if not g:
             return
         for y, row in enumerate(g):
             for x, c in enumerate(row):
-                X, Y = p['head']['x'] + d['hairAt']['x'] + x, p['head']['y'] + d['hairAt']['y'] + y
-                if c != '.' and 0 <= X < W and 0 <= Y < H:
+                X, Y = ox + x, oy + y
+                # Com chapéu, o cabelo de cima some (fica dentro dele).
+                if c != '.' and 0 <= X < W and 0 <= Y < H and y >= hair_from:
                     mat[Y][X] = ('cabelo', look['hairColor'])
                     tone[Y][X] = 1 if c == 'R' else 2
                     owner[Y][X] = None
@@ -733,6 +816,13 @@ def compose(d, look, view, pose):
             if owner[y][x] == 'top' and tone[y][x] == 1 and (x == 0 or owner[y][x - 1] != 'top'):
                 tone[y][x] = 0
     hair('front')
+    for y, row in enumerate(hat['views'][view]):
+        for x, c in enumerate(row):
+            X, Y = ox + x, oy + y
+            if c != '.' and 0 <= X < W and 0 <= Y < H:
+                mat[Y][X] = 'O' if c == 'O' else ('roupa', look['hat']['color'])
+                tone[Y][X] = 'XCc'.index(c) if c != 'O' else 1
+                owner[Y][X] = None
     out = [[None] * W for _ in range(H)]
     for y in range(H):
         for x in range(W):
@@ -750,20 +840,20 @@ def compose(d, look, view, pose):
     return out
 
 
-def look(body, skin, hair, hair_color, top, bottom, shoes):
+def look(body, skin, hair, hair_color, top, bottom, shoes, hat=('nenhum', 'vermelho')):
     worn = lambda t: {'id': t[0], 'color': t[1]}
     return {'body': body, 'skin': skin, 'hair': hair, 'hairColor': hair_color,
-            'top': worn(top), 'bottom': worn(bottom), 'shoes': worn(shoes)}
+            'top': worn(top), 'bottom': worn(bottom), 'shoes': worn(shoes), 'hat': worn(hat)}
 
 
-# Visuais da prévia: todas as peças e cabelos aparecem em algum.
+# Visuais da prévia: todas as peças, cabelos e chapéus aparecem em algum.
 LOOKS = [
     look('homem', 'tom3', 'curto', 'castanho', ('camiseta', 'azul'), ('calca', 'jeans'),
-         ('tenis', 'branco')),
+         ('tenis', 'branco'), ('bone', 'vermelho')),
     look('mulher', 'tom4', 'longo', 'preto', ('regata', 'vermelho'), ('saia', 'preto'),
-         ('tenis', 'branco')),
+         ('tenis', 'branco'), ('chapeu', 'bege')),
     look('homem', 'tom5', 'black', 'preto', ('manga-longa', 'verde'), ('bermuda', 'bege'),
-         ('bota', 'marrom')),
+         ('bota', 'marrom'), ('gorro', 'amarelo')),
     look('mulher', 'tom2', 'rabo', 'loiro', ('camiseta', 'rosa'), ('calca', 'branco'),
          ('descalco', 'branco')),
     look('homem', 'tom1', 'raspado', 'ruivo', ('regata', 'cinza'), ('bermuda', 'azul'),
