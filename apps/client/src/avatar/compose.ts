@@ -2,7 +2,7 @@
  * Avatar em pixel art (ver docs/ARQUITETURA.md, "Avatar"). A arte vem de
  * `tools/arte/avatar.py` (`avatar.json`): cada pose é um desenho de regiões do
  * corpo, sem cor, e o visual (`Look`) diz a pele, o cabelo, a roupa que cobre
- * cada região e o chapéu. Aqui o desenho vira uma imagem RGBA.
+ * cada região e os acessórios. Aqui o desenho vira uma imagem RGBA.
  */
 
 export type AvatarBody = 'homem' | 'mulher';
@@ -10,7 +10,9 @@ export type AvatarBody = 'homem' | 'mulher';
 export type AvatarView = 'frente' | 'costas';
 /** Parado e os 4 quadros do andar: contato (passo) e passagem (meio). */
 export type AvatarPose = 'parado' | 'passo1' | 'meio1' | 'passo2' | 'meio2';
-export type GarmentSlot = 'top' | 'bottom' | 'shoes';
+/** Roupa (cima, baixo, pés) e acessórios. */
+export type GarmentSlot =
+  'top' | 'bottom' | 'shoes' | 'necklace' | 'watch' | 'earrings' | 'glasses' | 'hat';
 
 /** Uma peça de roupa vestida: o modelo e a cor. */
 export interface Worn {
@@ -27,7 +29,10 @@ export interface Look {
   top: Worn;
   bottom: Worn;
   shoes: Worn;
-  /** O chapéu (o id `nenhum` é sem chapéu). */
+  necklace: Worn;
+  watch: Worn;
+  earrings: Worn;
+  glasses: Worn;
   hat: Worn;
 }
 
@@ -60,23 +65,23 @@ export interface HairStyle {
 }
 
 /**
- * Um chapéu: uma camada por cima do cabelo, presa no mesmo canto dele, em cada
- * vista (sem linhas é sem chapéu). C tom médio, c escuro, X claro e O contorno.
+ * Uma peça (roupa ou acessório): o nome, a parte do visual e as regiões que
+ * cobre. O colar e o relógio cobrem os pontos C e W do corpo; o chapéu, os
+ * óculos e o brinco são uma camada por cima do cabelo (`views`).
  */
-export interface HatStyle {
-  name: string;
-  /** O cabelo só aparece desta linha da camada para baixo (o de cima fica dentro do chapéu). */
-  hairFrom: number;
-  views: Record<AvatarView, string[]>;
-}
-
-/** Uma peça de roupa: o nome, a parte do corpo e as regiões que cobre. */
 export interface Garment {
   name: string;
   slot: GarmentSlot;
   regions: string;
   /** Saia: fecha o vão entre as pernas e abre na barra. */
   skirt?: boolean;
+  /** O cabelo só aparece desta linha da camada para baixo (o de cima fica dentro do chapéu). */
+  hairFrom?: number;
+  /**
+   * A camada em cada vista, presa no mesmo canto do cabelo e pintada por cima
+   * dele: C tom médio, c escuro, X claro e O contorno.
+   */
+  views?: Record<AvatarView, string[]>;
 }
 
 /** Uma cor em 3 tons: claro, médio e escuro. */
@@ -96,10 +101,9 @@ export interface AvatarData {
   outline: string;
   eye: string;
   poses: Record<AvatarBody, Record<AvatarView, Record<AvatarPose, PoseArt>>>;
-  /** Onde a camada do cabelo (e a do chapéu) começa, a partir do canto da cabeça. */
+  /** Onde a camada do cabelo (e a dos acessórios) começa, a partir do canto da cabeça. */
   hairAt: Offset;
   hair: Record<string, HairStyle>;
-  hats: Record<string, HatStyle>;
   garments: Record<string, Garment>;
   /** Cores por tipo, na ordem da tela de visual. */
   ramps: Record<ColorKind, Record<string, ColorRamp>>;
@@ -108,13 +112,25 @@ export interface AvatarData {
 export const BODIES: readonly AvatarBody[] = ['homem', 'mulher'];
 export const VIEWS: readonly AvatarView[] = ['frente', 'costas'];
 export const POSES: readonly AvatarPose[] = ['parado', 'passo1', 'meio1', 'passo2', 'meio2'];
-export const SLOTS: readonly GarmentSlot[] = ['top', 'bottom', 'shoes'];
-/** Regiões do corpo nos desenhos (ver `tools/arte/avatar.py`). */
-const REGIONS = 'FNTUAHPLSK';
+/** As partes do visual, na ordem de pintar: a de depois ganha (o chapéu é a última camada). */
+export const SLOTS: readonly GarmentSlot[] = [
+  'top',
+  'bottom',
+  'shoes',
+  'necklace',
+  'watch',
+  'earrings',
+  'glasses',
+  'hat',
+];
+/** Regiões do corpo nos desenhos (ver `tools/arte/avatar.py`), com os pontos dos acessórios. */
+const REGIONS = 'FNTUAHPLSKWC';
 /** Regiões que são sempre pele (o resto é pele só sem roupa por cima). */
 const SKIN_REGIONS = 'FNH';
-/** Os tons do chapéu (claro, médio, escuro); O é o contorno. */
-const HAT_TONES = 'XCc';
+/** Pontos dos acessórios (W pulso, C colar): sem o acessório, são a região de baixo. */
+const SPOTS: Readonly<Record<string, string>> = { W: 'A', C: 'T' };
+/** Os tons das camadas de acessório (claro, médio, escuro); O é o contorno. */
+const LAYER_TONES = 'XCc';
 
 const files = import.meta.glob<unknown>('./avatar.json', { eager: true, import: 'default' });
 
@@ -124,7 +140,7 @@ export function readAvatarData(raw: unknown): AvatarData {
   if (data?.format !== 'inquilinos-avatar' || data.version !== 1) {
     throw new Error('Não é um arquivo de avatar deste jogo.');
   }
-  const { width, height, poses, hair, hats, garments, ramps } = data as AvatarData;
+  const { width, height, poses, hair, garments, ramps } = data as AvatarData;
   for (const body of BODIES) {
     for (const view of VIEWS) {
       for (const pose of POSES) {
@@ -147,20 +163,18 @@ export function readAvatarData(raw: unknown): AvatarData {
       if (!art.views?.[view]) throw new Error(`Cabelo ${style} sem a vista ${view}.`);
     }
   }
-  for (const [id, hat] of Object.entries(hats ?? {})) {
-    if (typeof hat.hairFrom !== 'number') throw new Error(`Chapéu ${id} sem a linha do cabelo.`);
-    for (const view of VIEWS) {
-      const rows = hat.views?.[view];
-      if (!Array.isArray(rows)) throw new Error(`Chapéu ${id} sem a vista ${view}.`);
-      if (rows.some((row) => [...row].some((char) => !`.O${HAT_TONES}`.includes(char)))) {
-        throw new Error(`Chapéu ${id} com um tom desconhecido.`);
-      }
-    }
-  }
   for (const [id, garment] of Object.entries(garments ?? {})) {
-    if (!SLOTS.includes(garment.slot)) throw new Error(`Roupa ${id} sem lugar no corpo.`);
+    if (!SLOTS.includes(garment.slot)) throw new Error(`Peça ${id} sem lugar no corpo.`);
     if ([...garment.regions].some((r) => !REGIONS.includes(r))) {
-      throw new Error(`Roupa ${id} cobre uma região desconhecida.`);
+      throw new Error(`Peça ${id} cobre uma região desconhecida.`);
+    }
+    if (!garment.views) continue;
+    for (const view of VIEWS) {
+      const rows = garment.views[view];
+      if (!Array.isArray(rows)) throw new Error(`Peça ${id} sem a vista ${view}.`);
+      if (rows.some((row) => [...row].some((char) => !`.O${LAYER_TONES}`.includes(char)))) {
+        throw new Error(`Peça ${id} com um tom desconhecido.`);
+      }
     }
   }
   for (const kind of ['pele', 'cabelo', 'roupa'] as const) {
@@ -185,7 +199,8 @@ const tonesOf = (data: AvatarData, kind: ColorKind, id: string): readonly string
  * O avatar com o visual, na vista e na pose, virado para a direita (o motor
  * espelha). Na ordem: o cabelo de trás, o corpo (cada região na cor da peça
  * que cobre ela, ou da pele), a saia, o tom claro na beirada esquerda da parte
- * de cima, o cabelo da frente, o chapéu e, por fim, o contorno em volta.
+ * de cima, o cabelo da frente, as camadas dos acessórios (o chapéu por último)
+ * e, por fim, o contorno em volta.
  */
 export function composeAvatar(
   look: Look,
@@ -237,20 +252,21 @@ export function composeAvatar(
           at(Y * width + X, row[x]!);
       }
     });
-  const hat = data.hats[look.hat.id];
-  const hatRows = hat?.views[view] ?? [];
-  const hatColor = tonesOf(data, 'roupa', look.hat.color);
+  /** As camadas dos acessórios vestidos, na ordem de pintar. */
+  const layers = SLOTS.flatMap((slot) => {
+    const garment = data.garments[look[slot].id];
+    const rows = garment?.views?.[view] ?? [];
+    return rows.length > 0 ? [{ garment: garment!, rows, color: colors.get(slot)! }] : [];
+  });
+  // Com chapéu, o cabelo de cima fica dentro dele (o coque e o black não furam).
+  const hairFrom = Math.max(0, ...layers.map(({ garment }) => garment.hairFrom ?? 0));
   const hairColor = tonesOf(data, 'cabelo', look.hairColor);
   const paintHair = (layer: 'front' | 'behind') => {
     const rows = data.hair[look.hair]?.views[view]?.[layer];
-    // Com chapéu, o cabelo de cima fica dentro dele (o coque e o black não furam).
-    const from = hatRows.length > 0 ? hat!.hairFrom : 0;
-    if (rows) paintLayer(rows, from, (i, char) => paint(i, hairColor, char === 'R' ? 1 : 2, null));
+    if (rows) {
+      paintLayer(rows, hairFrom, (i, char) => paint(i, hairColor, char === 'R' ? 1 : 2, null));
+    }
   };
-  const paintHat = () =>
-    paintLayer(hatRows, 0, (i, char) =>
-      char === 'O' ? paint(i, outline, 1, null) : paint(i, hatColor, HAT_TONES.indexOf(char), null),
-    );
 
   paintHair('behind');
   art.rows.forEach((row, y) => {
@@ -262,7 +278,7 @@ export function composeAvatar(
       else if (char === 'E') paint(i, eye, 1, null);
       else {
         const region = char.toUpperCase();
-        const slot = cover.get(region) ?? null;
+        const slot = cover.get(region) ?? cover.get(SPOTS[region] ?? '') ?? null;
         paint(i, slot ? colors.get(slot)! : skin, char === region ? 1 : 2, slot);
       }
     }
@@ -277,7 +293,11 @@ export function composeAvatar(
     }
   }
   paintHair('front');
-  paintHat();
+  for (const { rows, color } of layers) {
+    paintLayer(rows, 0, (i, char) =>
+      char === 'O' ? paint(i, outline, 1, null) : paint(i, color, LAYER_TONES.indexOf(char), null),
+    );
+  }
 
   /** Saia: fecha o vão entre as pernas, abre 1 px nas duas últimas linhas, barra escura. */
   function paintSkirt(slot: GarmentSlot) {

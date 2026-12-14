@@ -606,10 +606,21 @@ body,
   position: relative;
 }
 
-/* As 5 abas cabem numa linha no celular. */
+/* As 6 abas (e os 5 acessórios) cabem numa linha no celular de 360 px. */
+.avatar-tabs {
+  gap: 4px;
+}
+
 .avatar-tabs button {
   flex: 1 1 0;
   padding: 0 4px;
+  font-size: 14px;
+}
+
+@media (max-width: 380px) {
+  .avatar-tabs button {
+    font-size: 13px;
+  }
 }
 
 .avatar-canvas {
