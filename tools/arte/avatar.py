@@ -16,7 +16,8 @@ tronco, entre as pernas) é O, e o olho é E.
 
 O cabelo é uma camada por cima da cabeça (e, no cabelo comprido, outra atrás
 do corpo), presa no canto do desenho da cabeça. O chapéu é outra camada, presa
-no mesmo canto, por cima do cabelo, na cor de roupa escolhida.
+no mesmo canto, por cima do cabelo, na cor de roupa escolhida; os óculos e o
+brinco também. O colar e o relógio cobrem pontos marcados no corpo (C e W).
 
 Cada peça diz as regiões que cobre. A saia (`skirt`) também fecha o vão entre
 as pernas, abre 1 px de cada lado nas duas últimas linhas e tem a barra no tom
@@ -552,75 +553,6 @@ HAIR = {
     },
 }
 
-# Chapéus: uma camada por cima do cabelo, presa no mesmo canto dele. C tom
-# médio, c escuro, X claro (luz pela esquerda) e O contorno de dentro. Com
-# chapéu, o cabelo some acima da linha `hairFrom` da camada (o coque e o black
-# não furam o chapéu) e aparece dali para baixo, saindo por baixo da aba.
-HATS = {
-    'nenhum': {'name': 'Nenhum', 'hairFrom': 0, 'frente': '', 'costas': ''},
-    'bone': {
-        'name': 'Boné',
-        'hairFrom': 6,
-        'frente': hair("""
-.....CCCC......
-....XCCCCCc....
-...XCCCCCCCc...
-..XCCCCCCCCCc..
-..ccccccccCCCC.
-..........cccc.
-""", top=-2),
-        'costas': hair("""
-.....CCCC......
-....XCCCCCc....
-...XCCCCCCCc...
-..XCCCCCCCCCcc.
-..cccOOOccccc..
-""", top=-2),
-    },
-    'gorro': {
-        'name': 'Gorro',
-        'hairFrom': 7,
-        'frente': hair("""
-.....CCCCC.....
-....XCCCCCCc...
-...XCCCCCCCCc..
-..XCCCCCCCCCc..
-..XCCCCCCCCCc..
-..cCcCcCcCcCc..
-..cCcCcCcCcCc..
-""", top=-3),
-        'costas': hair("""
-.....CCCCC.....
-....XCCCCCCc...
-...XCCCCCCCCc..
-..XCCCCCCCCCc..
-..XCCCCCCCCCc..
-..cCcCcCcCcCc..
-..cCcCcCcCcCc..
-""", top=-3),
-    },
-    'chapeu': {
-        'name': 'Chapéu',
-        'hairFrom': 7,
-        'frente': hair("""
-.....CCCCC.....
-....XCCCCCc....
-....XCCCCCc....
-....ccccccc....
-.XCCCCCCCCCCCc.
-..ccccccccccc..
-""", top=-3),
-        'costas': hair("""
-.....CCCCC.....
-....XCCCCCc....
-....XCCCCCc....
-....ccccccc....
-.XCCCCCCCCCCCc.
-..ccccccccccc..
-""", top=-3),
-    },
-}
-
 # Roupas: o nome, a parte do corpo (camada) e as regiões que cobrem.
 GARMENTS = {
     'camiseta': {'name': 'Camiseta', 'slot': 'top', 'regions': 'TU'},
@@ -632,6 +564,98 @@ GARMENTS = {
     'tenis': {'name': 'Tênis', 'slot': 'shoes', 'regions': 'K'},
     'bota': {'name': 'Bota', 'slot': 'shoes', 'regions': 'SK'},
     'descalco': {'name': 'Descalço', 'slot': 'shoes', 'regions': ''},
+}
+
+# Acessórios em camada (chapéu, óculos e brinco): um desenho por vista, preso no
+# mesmo canto do cabelo e pintado por cima dele, na cor escolhida. C tom médio,
+# c escuro, X claro (luz pela esquerda) e O contorno de dentro (e a lente
+# escura). Com chapéu, o cabelo some acima da linha `hairFrom` da camada (o
+# coque e o black não furam o chapéu) e aparece dali para baixo, saindo por
+# baixo da aba. O colar e o relógio não têm camada: cobrem os pontos C e W do
+# corpo (ver `spots`).
+def layer(slot, name, frente, costas, **extra):
+    return {'name': name, 'slot': slot, 'regions': '', **extra,
+            'views': {'frente': frente, 'costas': costas}}
+
+
+ACCESSORIES = {
+    'sem-chapeu': {'name': 'Nenhum', 'slot': 'hat', 'regions': ''},
+    'bone': layer('hat', 'Boné', hair("""
+.....CCCC......
+....XCCCCCc....
+...XCCCCCCCc...
+..XCCCCCCCCCc..
+..ccccccccCCCC.
+..........cccc.
+""", top=-2), hair("""
+.....CCCC......
+....XCCCCCc....
+...XCCCCCCCc...
+..XCCCCCCCCCcc.
+..cccOOOccccc..
+""", top=-2), hairFrom=6),
+    'gorro': layer('hat', 'Gorro', hair("""
+.....CCCCC.....
+....XCCCCCCc...
+...XCCCCCCCCc..
+..XCCCCCCCCCc..
+..XCCCCCCCCCc..
+..cCcCcCcCcCc..
+..cCcCcCcCcCc..
+""", top=-3), hair("""
+.....CCCCC.....
+....XCCCCCCc...
+...XCCCCCCCCc..
+..XCCCCCCCCCc..
+..XCCCCCCCCCc..
+..cCcCcCcCcCc..
+..cCcCcCcCcCc..
+""", top=-3), hairFrom=7),
+    'chapeu': layer('hat', 'Chapéu', hair("""
+.....CCCCC.....
+....XCCCCCc....
+....XCCCCCc....
+....ccccccc....
+.XCCCCCCCCCCCc.
+..ccccccccccc..
+""", top=-3), hair("""
+.....CCCCC.....
+....XCCCCCc....
+....XCCCCCc....
+....ccccccc....
+.XCCCCCCCCCCCc.
+..ccccccccccc..
+""", top=-3), hairFrom=7),
+    'sem-oculos': {'name': 'Nenhum', 'slot': 'glasses', 'regions': ''},
+    'oculos': layer('glasses', 'Óculos', hair("""
+.....cC.CC.C...
+""", top=5), hair("""
+...........C...
+""", top=5)),
+    'oculos-escuros': layer('glasses', 'Escuros', hair("""
+.....cCOOCOO...
+""", top=5), hair("""
+...........C...
+""", top=5)),
+    'sem-brinco': {'name': 'Nenhum', 'slot': 'earrings', 'regions': ''},
+    'brinco': layer('earrings', 'Brinco', hair("""
+.....X.........
+""", top=7), hair("""
+..........X....
+""", top=7)),
+    'argola': layer('earrings', 'Argola', hair("""
+.....C.........
+....c.c........
+.....c.........
+""", top=7), hair("""
+..........C....
+.........c.c...
+..........c....
+""", top=7)),
+    'sem-colar': {'name': 'Nenhum', 'slot': 'necklace', 'regions': ''},
+    'colar': {'name': 'Colar', 'slot': 'necklace', 'regions': 'C'},
+    'sem-relogio': {'name': 'Nenhum', 'slot': 'watch', 'regions': ''},
+    'relogio': {'name': 'Relógio', 'slot': 'watch', 'regions': 'W'},
 }
 
 
@@ -691,7 +715,33 @@ def pose_rows(body, view, pose):
     rows += torso[:TORSO_H] + legs
     rows += ['.' * W] * (H - len(rows))
     assert len(rows) == H, (body, view, pose, len(rows))
-    return rows
+    return spots(rows, view)
+
+
+def spots(rows, view):
+    """Marca os pontos dos acessórios no corpo. W é o pulso do braço de perto
+    (o antebraço logo acima da mão de perto, a do H maiúsculo): o relógio vai
+    nele. C é o colar, no tronco logo abaixo do pescoço: de frente um V (as
+    pontas embaixo dos cantos do pescoço, o meio 1 px abaixo); de costas, uma
+    linha só. Sem o acessório, W é antebraço e C é tronco."""
+    rows = [list(r) for r in rows]
+    hy = next(y for y, r in enumerate(rows) if 'H' in r)
+    hx = [x for x, c in enumerate(rows[hy]) if c == 'H']
+    wrist = [x for x in range(min(hx) - 1, max(hx) + 2) if rows[hy - 1][x] in 'Aa']
+    assert wrist, rows
+    for x in wrist:
+        rows[hy - 1][x] = 'W' if rows[hy - 1][x] == 'A' else 'w'
+    ny = max(y for y, r in enumerate(rows) if 'N' in r)
+    nx = [x for x, c in enumerate(rows[ny]) if c in 'Nn']
+    n0, n1 = min(nx), max(nx)
+    if view == 'frente':
+        chain = [(ny + 1, n0), (ny + 1, n1)] + [(ny + 2, x) for x in range(n0 + 1, n1)]
+    else:
+        chain = [(ny + 1, x) for x in range(n0, n1 + 1)]
+    for y, x in chain:
+        assert rows[y][x] in 'Tt', (view, y, x)
+        rows[y][x] = 'C' if rows[y][x] == 'T' else 'c'
+    return [''.join(r) for r in rows]
 
 
 def data():
@@ -727,21 +777,20 @@ def data():
             }
             for style, art in HAIR.items()
         },
-        'hats': {
-            hid: {
-                'name': art['name'],
-                'hairFrom': art['hairFrom'],
-                'views': {view: grid(art[view]) if art[view] else [] for view in VIEWS},
-            }
-            for hid, art in HATS.items()
+        'garments': {
+            gid: {**g, 'views': {v: grid(t) for v, t in g['views'].items()}} if 'views' in g else g
+            for gid, g in {**GARMENTS, **ACCESSORIES}.items()
         },
-        'garments': GARMENTS,
         'ramps': RAMPS,
     }
 
 
-SLOTS = ('top', 'bottom', 'shoes')
+# Partes do visual, na ordem de pintar: a de depois ganha (a bota por cima da
+# calça; o chapéu é a última camada).
+SLOTS = ('top', 'bottom', 'shoes', 'necklace', 'watch', 'earrings', 'glasses', 'hat')
 SKIN_REGIONS = 'FNH'
+# Pontos dos acessórios no corpo: sem o acessório, são a região de baixo.
+SPOTS = {'W': 'A', 'C': 'T'}
 
 
 def compose(d, look, view, pose):
@@ -757,8 +806,9 @@ def compose(d, look, view, pose):
             if r not in SKIN_REGIONS:
                 cover[r] = slot
 
-    hat = d['hats'][look['hat']['id']]
-    hair_from = hat['hairFrom'] if hat['views'][view] else 0
+    worn = {slot: d['garments'][look[slot]['id']] for slot in SLOTS}
+    layers = [(slot, g['views'][view]) for slot, g in worn.items() if g.get('views', {}).get(view)]
+    hair_from = max([worn[slot].get('hairFrom', 0) for slot, _ in layers], default=0)
     ox, oy = p['head']['x'] + d['hairAt']['x'], p['head']['y'] + d['hairAt']['y']
 
     def hair(layer):
@@ -783,7 +833,7 @@ def compose(d, look, view, pose):
             if c in 'OE':
                 mat[y][x] = c
                 continue
-            slot = cover.get(c.upper())
+            slot = cover.get(c.upper()) or cover.get(SPOTS.get(c.upper()))
             mat[y][x] = ('roupa', look[slot]['color']) if slot else ('pele', look['skin'])
             tone[y][x] = 1 if c.isupper() else 2
             owner[y][x] = slot
@@ -816,13 +866,14 @@ def compose(d, look, view, pose):
             if owner[y][x] == 'top' and tone[y][x] == 1 and (x == 0 or owner[y][x - 1] != 'top'):
                 tone[y][x] = 0
     hair('front')
-    for y, row in enumerate(hat['views'][view]):
-        for x, c in enumerate(row):
-            X, Y = ox + x, oy + y
-            if c != '.' and 0 <= X < W and 0 <= Y < H:
-                mat[Y][X] = 'O' if c == 'O' else ('roupa', look['hat']['color'])
-                tone[Y][X] = 'XCc'.index(c) if c != 'O' else 1
-                owner[Y][X] = None
+    for slot, g in layers:
+        for y, row in enumerate(g):
+            for x, c in enumerate(row):
+                X, Y = ox + x, oy + y
+                if c != '.' and 0 <= X < W and 0 <= Y < H:
+                    mat[Y][X] = 'O' if c == 'O' else ('roupa', look[slot]['color'])
+                    tone[Y][X] = 'XCc'.index(c) if c != 'O' else 1
+                    owner[Y][X] = None
     out = [[None] * W for _ in range(H)]
     for y in range(H):
         for x in range(W):
@@ -840,24 +891,29 @@ def compose(d, look, view, pose):
     return out
 
 
-def look(body, skin, hair, hair_color, top, bottom, shoes, hat=('nenhum', 'vermelho')):
+def look(body, skin, hair, hair_color, top, bottom, shoes, **extras):
+    """Um visual; os acessórios (hat=('bone', 'azul'), ...) são opcionais."""
     worn = lambda t: {'id': t[0], 'color': t[1]}
+    none = {'hat': 'sem-chapeu', 'glasses': 'sem-oculos', 'earrings': 'sem-brinco',
+            'necklace': 'sem-colar', 'watch': 'sem-relogio'}
     return {'body': body, 'skin': skin, 'hair': hair, 'hairColor': hair_color,
-            'top': worn(top), 'bottom': worn(bottom), 'shoes': worn(shoes), 'hat': worn(hat)}
+            'top': worn(top), 'bottom': worn(bottom), 'shoes': worn(shoes),
+            **{slot: worn(extras.get(slot, (gid, 'amarelo'))) for slot, gid in none.items()}}
 
 
-# Visuais da prévia: todas as peças, cabelos e chapéus aparecem em algum.
+# Visuais da prévia: todas as peças, cabelos e acessórios aparecem em algum.
 LOOKS = [
     look('homem', 'tom3', 'curto', 'castanho', ('camiseta', 'azul'), ('calca', 'jeans'),
-         ('tenis', 'branco'), ('bone', 'vermelho')),
+         ('tenis', 'branco'), hat=('bone', 'vermelho'), watch=('relogio', 'preto')),
     look('mulher', 'tom4', 'longo', 'preto', ('regata', 'vermelho'), ('saia', 'preto'),
-         ('tenis', 'branco'), ('chapeu', 'bege')),
+         ('tenis', 'branco'), hat=('chapeu', 'bege'), earrings=('argola', 'amarelo'),
+         necklace=('colar', 'amarelo')),
     look('homem', 'tom5', 'black', 'preto', ('manga-longa', 'verde'), ('bermuda', 'bege'),
-         ('bota', 'marrom'), ('gorro', 'amarelo')),
+         ('bota', 'marrom'), hat=('gorro', 'amarelo'), glasses=('oculos-escuros', 'preto')),
     look('mulher', 'tom2', 'rabo', 'loiro', ('camiseta', 'rosa'), ('calca', 'branco'),
-         ('descalco', 'branco')),
+         ('descalco', 'branco'), glasses=('oculos', 'preto'), earrings=('brinco', 'amarelo')),
     look('homem', 'tom1', 'raspado', 'ruivo', ('regata', 'cinza'), ('bermuda', 'azul'),
-         ('tenis', 'preto')),
+         ('tenis', 'preto'), necklace=('colar', 'amarelo'), watch=('relogio', 'branco')),
     look('mulher', 'tom6', 'coque', 'grisalho', ('manga-longa', 'roxo'), ('saia', 'amarelo'),
          ('bota', 'preto')),
     look('mulher', 'tom3', 'black', 'rosa', ('camiseta', 'azul'), ('calca', 'azul'),

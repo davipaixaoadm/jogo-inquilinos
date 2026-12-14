@@ -67,7 +67,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Avatar em pixel art, no pixel dos móveis: homem e mulher, pele, cabelo e roupa básica, parado e andando nas 4 direções.
 - [x] Tela de visual (grátis): corpo, pele, cabelo, parte de cima, parte de baixo e pés, com mais cabelos, peças e cores.
 - [x] Chapéus: boné, gorro e chapéu de aba, em 12 cores, por cima do cabelo.
-- [ ] Acessórios (colar, relógio, brinco, óculos).
+- [x] Acessórios: óculos (e escuros), brinco (e argola), colar e relógio, em 12 cores, numa aba Acessórios junto com o chapéu.
 - [ ] Sentar na cadeira e no sofá; deitar na cama.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).

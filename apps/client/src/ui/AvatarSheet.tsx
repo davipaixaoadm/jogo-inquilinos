@@ -9,22 +9,31 @@ import {
   type Look,
   type Worn,
 } from '../avatar/compose';
-import { garmentsFor, idsOf, isBare, isHatless } from '../avatar/look';
+import { garmentsFor, idsOf, isBare } from '../avatar/look';
 import type { Facing } from '../avatar/motion';
 import { AvatarCanvas, type AvatarCrop } from './AvatarCanvas';
 import { Sheet } from './Sheet';
 
-type Tab = 'corpo' | 'cabelo' | 'chapeu' | GarmentSlot;
+type Tab = 'corpo' | 'cabelo' | 'top' | 'bottom' | 'shoes' | 'acessorios';
 const TABS: readonly { id: Tab; name: string }[] = [
   { id: 'corpo', name: 'Corpo' },
   { id: 'cabelo', name: 'Cabelo' },
-  { id: 'chapeu', name: 'Chapéu' },
   { id: 'top', name: 'Cima' },
   { id: 'bottom', name: 'Baixo' },
   { id: 'shoes', name: 'Pés' },
+  { id: 'acessorios', name: 'Acessórios' },
 ];
-/** O visual com a peça trocada numa parte do corpo (ou o chapéu). */
-const dressed = (look: Look, slot: GarmentSlot | 'hat', change: Partial<Worn>): Look => ({
+type Accessory = Exclude<GarmentSlot, 'top' | 'bottom' | 'shoes'>;
+/** Os acessórios, da cabeça para baixo (escolhidos dentro da aba Acessórios). */
+const ACCESSORIES: readonly { id: Accessory; name: string }[] = [
+  { id: 'hat', name: 'Chapéu' },
+  { id: 'glasses', name: 'Óculos' },
+  { id: 'earrings', name: 'Brinco' },
+  { id: 'necklace', name: 'Colar' },
+  { id: 'watch', name: 'Relógio' },
+];
+/** O visual com a peça trocada numa parte do corpo. */
+const dressed = (look: Look, slot: GarmentSlot, change: Partial<Worn>): Look => ({
   ...look,
   [slot]: { ...look[slot], ...change },
 });
@@ -40,15 +49,19 @@ const TURNS: readonly Facing[] = [
 const PREVIEW_SCALE = 4;
 const THUMB_SCALE = 3;
 /** Recorte das miniaturas: a parte do corpo da peça (linhas da arte). */
-const CROPS: Readonly<Record<'cabelo' | 'chapeu' | GarmentSlot, AvatarCrop>> = {
+const CROPS: Readonly<Record<'cabelo' | GarmentSlot, AvatarCrop>> = {
   cabelo: { top: 2, rows: 14 },
-  chapeu: { top: 2, rows: 14 },
   top: { top: 14, rows: 14 },
   bottom: { top: 20, rows: 14 },
   shoes: { top: 20, rows: 14 },
+  hat: { top: 2, rows: 14 },
+  glasses: { top: 4, rows: 14 },
+  earrings: { top: 4, rows: 14 },
+  necklace: { top: 8, rows: 14 },
+  watch: { top: 14, rows: 14 },
 };
 
-/** Tela de visual: corpo, pele, cabelo, chapéu e roupa do avatar. Grátis; muda na hora. */
+/** Tela de visual: corpo, pele, cabelo, roupa e acessórios do avatar. Grátis; muda na hora. */
 export function AvatarSheet({
   look,
   onChange,
@@ -59,6 +72,7 @@ export function AvatarSheet({
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<Tab>('corpo');
+  const [accessory, setAccessory] = useState<Accessory>('hat');
   const [turn, setTurn] = useState(0);
   const facing = TURNS[turn]!;
   const preview = useMemo(() => composeAvatar(look, facing.view, 'parado'), [look, facing.view]);
@@ -76,20 +90,7 @@ export function AvatarSheet({
         </button>
       </div>
 
-      <div className="chips avatar-tabs" role="tablist" aria-label="Parte do visual">
-        {TABS.map(({ id, name }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            aria-pressed={tab === id}
-            onClick={() => setTab(id)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
+      <TabRow label="Parte do visual" tabs={TABS} value={tab} onPick={setTab} />
 
       <div className="avatar-options">
         {tab === 'corpo' && (
@@ -140,53 +141,82 @@ export function AvatarSheet({
           </>
         )}
 
-        {tab === 'chapeu' && (
-          <>
-            <OptionGroup label="Modelo">
-              <Thumbs
-                ids={idsOf(AVATAR_ART.hats)}
-                value={look.hat.id}
-                name={(id) => AVATAR_ART.hats[id]!.name}
-                wear={(id) => dressed(look, 'hat', { id })}
-                crop={CROPS.chapeu}
-                onPick={(id) => onChange(dressed(look, 'hat', { id }))}
-              />
-            </OptionGroup>
-            {!isHatless(look.hat.id) && (
-              <Colors
-                label="Cor"
-                kind="roupa"
-                value={look.hat.color}
-                onPick={(color) => onChange(dressed(look, 'hat', { color }))}
-              />
-            )}
-          </>
+        {(tab === 'top' || tab === 'bottom' || tab === 'shoes') && (
+          <GarmentPicker look={look} slot={tab} onChange={onChange} />
         )}
 
-        {(tab === 'top' || tab === 'bottom' || tab === 'shoes') && (
+        {tab === 'acessorios' && (
           <>
-            <OptionGroup label="Modelo">
-              <Thumbs
-                ids={garmentsFor(tab)}
-                value={look[tab].id}
-                name={(id) => AVATAR_ART.garments[id]!.name}
-                wear={(id) => dressed(look, tab, { id })}
-                crop={CROPS[tab]}
-                onPick={(id) => onChange(dressed(look, tab, { id }))}
-              />
-            </OptionGroup>
-            {!isBare(look[tab].id) && (
-              <Colors
-                label="Cor"
-                kind="roupa"
-                value={look[tab].color}
-                onPick={(color) => onChange(dressed(look, tab, { color }))}
-              />
-            )}
+            <TabRow label="Acessório" tabs={ACCESSORIES} value={accessory} onPick={setAccessory} />
+            <GarmentPicker look={look} slot={accessory} onChange={onChange} />
           </>
         )}
       </div>
     </Sheet>
+  );
+}
+
+/** Uma fileira de abas (botões que ficam marcados). */
+function TabRow<T extends string>({
+  label,
+  tabs,
+  value,
+  onPick,
+}: {
+  label: string;
+  tabs: readonly { id: T; name: string }[];
+  value: T;
+  onPick: (id: T) => void;
+}) {
+  return (
+    <div className="chips avatar-tabs" role="tablist" aria-label={label}>
+      {tabs.map(({ id, name }) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={value === id}
+          aria-pressed={value === id}
+          onClick={() => onPick(id)}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** O modelo (com miniaturas) e a cor da peça de uma parte do visual. */
+function GarmentPicker({
+  look,
+  slot,
+  onChange,
+}: {
+  look: Look;
+  slot: GarmentSlot;
+  onChange: (look: Look) => void;
+}) {
+  return (
+    <>
+      <OptionGroup label="Modelo">
+        <Thumbs
+          ids={garmentsFor(slot)}
+          value={look[slot].id}
+          name={(id) => AVATAR_ART.garments[id]!.name}
+          wear={(id) => dressed(look, slot, { id })}
+          crop={CROPS[slot]}
+          onPick={(id) => onChange(dressed(look, slot, { id }))}
+        />
+      </OptionGroup>
+      {!isBare(look[slot].id) && (
+        <Colors
+          label="Cor"
+          kind="roupa"
+          value={look[slot].color}
+          onPick={(color) => onChange(dressed(look, slot, { color }))}
+        />
+      )}
+    </>
   );
 }
 
