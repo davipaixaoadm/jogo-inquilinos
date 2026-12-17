@@ -12,11 +12,9 @@ export type AvatarView = 'frente' | 'costas';
 export type AvatarPose = 'parado' | 'passo1' | 'meio1' | 'passo2' | 'meio2' | 'sentado';
 /**
  * Uma parte do avatar, com o contorno dela: sentado de costas, as canelas (e os
- * sapatos) vão antes do assento e o corpo, depois. Deitado, só a cabeça
- * (`cabeca`, do pescoço para cima), dormindo: de olhos fechados, sem chapéu e
- * sem óculos.
+ * sapatos) vão antes do assento e o corpo, depois.
  */
-export type AvatarPart = 'corpo' | 'canelas' | 'cabeca';
+export type AvatarPart = 'corpo' | 'canelas';
 /** Roupa (cima, baixo, pés) e acessórios. */
 export type GarmentSlot =
   'top' | 'bottom' | 'shoes' | 'necklace' | 'watch' | 'earrings' | 'glasses' | 'hat';
@@ -97,6 +95,17 @@ export interface Garment {
   bodies?: Record<AvatarBody, Record<AvatarView, string[]>>;
 }
 
+/**
+ * Deitado: a cabeça no travesseiro, de barriga para cima, um desenho por
+ * cabelo e vista (sem chapéu e sem óculos). F pele no tom médio, f no escuro, R
+ * cabelo no médio, r no escuro e E o olho fechado.
+ */
+interface LyingHeads {
+  /** O meio da cabeça nos desenhos: vai no ponto da cabeça da cama. */
+  center: Offset;
+  hair: Record<string, Record<AvatarView, string[]>>;
+}
+
 /** Uma cor em 3 tons: claro, médio e escuro. */
 export interface ColorRamp {
   name: string;
@@ -122,6 +131,7 @@ export interface AvatarData {
   garments: Record<string, Garment>;
   /** Cores por tipo, na ordem da tela de visual. */
   ramps: Record<ColorKind, Record<string, ColorRamp>>;
+  lying: LyingHeads;
 }
 
 export const BODIES: readonly AvatarBody[] = ['homem', 'mulher'];
@@ -155,8 +165,8 @@ const SPOTS: Readonly<Record<string, string>> = { W: 'A' };
 const LAYER_TONES = 'XCc';
 /** As letras das canelas e dos sapatos nos desenhos: a parte `canelas`. */
 const SHIN_LETTERS = 'sSkK';
-/** O que sai para dormir (a parte `cabeca`). */
-const ASLEEP_WITHOUT: readonly GarmentSlot[] = ['hat', 'glasses'];
+/** As letras da cabeça deitada. */
+const LYING_LETTERS = '.FfRrE';
 
 const files = import.meta.glob<unknown>('./avatar.json', { eager: true, import: 'default' });
 
@@ -166,7 +176,7 @@ export function readAvatarData(raw: unknown): AvatarData {
   if (data?.format !== 'inquilinos-avatar' || data.version !== 1) {
     throw new Error('Não é um arquivo de avatar deste jogo.');
   }
-  const { width, height, poses, hips, hair, garments, ramps } = data as AvatarData;
+  const { width, height, poses, hips, hair, garments, ramps, lying } = data as AvatarData;
   for (const view of VIEWS) {
     const point = hips?.[view];
     if (!point || !(point.y > 0 && point.y < height))
@@ -192,6 +202,16 @@ export function readAvatarData(raw: unknown): AvatarData {
   for (const [style, art] of Object.entries(hair ?? {})) {
     for (const view of VIEWS) {
       if (!art.views?.[view]) throw new Error(`Cabelo ${style} sem a vista ${view}.`);
+      const rows = lying?.hair?.[style]?.[view];
+      const size = rows?.[0]?.length ?? 0;
+      if (!rows || size === 0 || !(lying.center.y > 0 && lying.center.y < rows.length)) {
+        throw new Error(`Cabelo ${style} sem a cabeça deitada (${view}).`);
+      }
+      if (
+        rows.some((row) => row.length !== size || [...row].some((c) => !LYING_LETTERS.includes(c)))
+      ) {
+        throw new Error(`Cabeça deitada estragada: ${style}/${view}.`);
+      }
     }
   }
   for (const [id, garment] of Object.entries(garments ?? {})) {
@@ -269,10 +289,8 @@ function paintAvatar(
   const { width, height } = data;
   const art = data.poses[look.body][view][pose];
   const size = width * height;
-  const asleep = part === 'cabeca';
   /** A peça vestida na parte do visual, ou nenhuma. */
-  const garmentOf = (slot: GarmentSlot): Garment | undefined =>
-    asleep && ASLEEP_WITHOUT.includes(slot) ? undefined : data.garments[look[slot].id];
+  const garmentOf = (slot: GarmentSlot): Garment | undefined => data.garments[look[slot].id];
   /** Os tons de cada pixel (ou só o contorno, ou o olho), o tom e a peça que pintou. */
   const ramp: (readonly string[] | null)[] = new Array(size).fill(null);
   const tone = new Uint8Array(size).fill(1);
@@ -348,11 +366,7 @@ function paintAvatar(
       if (char === '.') continue;
       const i = y * width + x;
       if (char === 'O') paint(i, outline, 1, null);
-      else if (char === 'E' && asleep) {
-        // Olho fechado: um traço de 2 px no tom escuro da pele.
-        paint(i, skin, 2, null);
-        if (x > 0 && row[x - 1] !== 'O') paint(i - 1, skin, 2, null);
-      } else if (char === 'E') paint(i, eye, 1, null);
+      else if (char === 'E') paint(i, eye, 1, null);
       else {
         const region = char.toUpperCase();
         const slot = cover.get(region) ?? cover.get(SPOTS[region] ?? '') ?? null;
@@ -372,9 +386,7 @@ function paintAvatar(
   paintLayers(bodyLayers);
   paintHair('front');
   paintLayers(layers);
-  if (asleep) {
-    ramp.fill(null, neckRow(art) * width);
-  } else if (part) {
+  if (part) {
     for (let i = 0; i < size; i++) {
       const shin = SHIN_LETTERS.includes(art.rows[Math.floor(i / width)]![i % width]!);
       if (shin !== (part === 'canelas')) ramp[i] = null;
@@ -449,62 +461,35 @@ function outlined({ width, rows, rgb, inner }: Painted, line: readonly number[])
   return { width, rows, rgba };
 }
 
-/** A primeira linha do pescoço no desenho: a cabeça é o que fica acima dela. */
-function neckRow(art: PoseArt): number {
-  const row = art.rows.findIndex((r) => r.includes('n') || r.includes('N'));
-  if (row < 0) throw new Error('Desenho sem o pescoço.');
-  return row;
-}
-
 /** Ponto em px da imagem. */
 export type AvatarPoint = Offset;
 
 /**
- * A cabeça deitada no travesseiro, no mesmo ângulo do corpo na cama: a parte
- * `cabeca` do desenho de frente girada até o eixo dela (do queixo ao topo)
- * seguir a diagonal da cama na tela (2 px para o lado e 1 px para cima). De
- * frente, o topo da cabeça vai para cima e para a direita, onde fica a
- * cabeceira (63,4° no sentido horário); de costas, para baixo e para a
- * esquerda (o mesmo giro mais 180°). Gira sem o contorno de fora, pixel a
- * pixel (o mais perto), e o contorno vem depois, fechado. O `center` é o meio
- * da cabeça na imagem: vai no ponto da cabeça da cama.
+ * A cabeça deitada no travesseiro, de barriga para cima, olhando para o teto:
+ * o desenho do cabelo do visual (de frente ou de costas), na cor da pele e do
+ * cabelo, com o contorno em volta. O `center` é o meio da cabeça na imagem: vai
+ * no ponto da cabeça da cama.
  */
 export function composeLyingHead(
   look: Look,
   back: boolean,
   data: AvatarData = AVATAR_ART,
 ): { image: AvatarImage; center: AvatarPoint } {
-  const upright = paintAvatar(look, 'frente', 'parado', 'cabeca', data);
-  const art = data.poses[look.body].frente.parado;
-  // O meio da cabeça em pé: a cabeça tem 9 linhas a partir do canto dela.
-  const cx = upright.width / 2;
-  const cy = art.head.y + 4.5;
-  // Giro no sentido horário (y para baixo): o "para cima" vira (2, −1)/√5.
-  const sign = back ? -1 : 1;
-  const cos = sign / Math.sqrt(5);
-  const sin = (2 * sign) / Math.sqrt(5);
-  // Imagem quadrada em volta do meio, com folga para o contorno (a cabeça vai até o pescoço).
-  const reach = Math.ceil(
-    Math.hypot(Math.max(cx, upright.width - cx), Math.max(cy, neckRow(art) - cy)),
-  );
-  const side = 2 * reach + 3;
-  const mid = reach + 1.5;
-  const rgb: (readonly number[] | null)[] = new Array(side * side).fill(null);
-  const inner: boolean[] = new Array(side * side).fill(false);
-  for (let Y = 0; Y < side; Y++) {
-    for (let X = 0; X < side; X++) {
-      // O pixel de origem: o centro do pixel girado de volta.
-      const dx = X + 0.5 - mid;
-      const dy = Y + 0.5 - mid;
-      const x = Math.floor(cx + dx * cos + dy * sin);
-      const y = Math.floor(cy - dx * sin + dy * cos);
-      if (x < 0 || y < 0 || x >= upright.width || y >= upright.rows) continue;
-      rgb[Y * side + X] = upright.rgb[y * upright.width + x]!;
-      inner[Y * side + X] = upright.inner[y * upright.width + x]!;
-    }
-  }
-  const image = outlined({ width: side, rows: side, rgb, inner }, rgbOf(data.outline));
-  return cropped(image, { x: mid, y: mid });
+  const { center, hair } = data.lying;
+  const rows = (hair[look.hair] ?? Object.values(hair)[0]!)[back ? 'costas' : 'frente'];
+  const skin = tonesOf(data, 'pele', look.skin);
+  const hairColor = tonesOf(data, 'cabelo', look.hairColor);
+  const colors: Readonly<Record<string, string>> = {
+    F: skin[1]!,
+    f: skin[2]!,
+    R: hairColor[1]!,
+    r: hairColor[2]!,
+    E: data.eye,
+  };
+  const rgb = rows.flatMap((row) => [...row].map((c) => (c === '.' ? null : rgbOf(colors[c]!))));
+  const width = rows[0]!.length;
+  const painted = { width, rows: rows.length, rgb, inner: rgb.map(() => false) };
+  return cropped(outlined(painted, rgbOf(data.outline)), center);
 }
 
 /** Corta a imagem até o que está pintado, levando junto o ponto. */

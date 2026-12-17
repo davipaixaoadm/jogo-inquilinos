@@ -25,10 +25,15 @@ Cada peça diz as regiões que cobre. A saia (`skirt`) também fecha o vão entr
 as pernas, abre 1 px de cada lado nas duas últimas linhas e tem a barra no tom
 escuro.
 
+Deitado, o avatar é só a cabeça no travesseiro, de barriga para cima, olhando
+para o teto (`lying`): um desenho por cabelo e vista, feito por um modelo 3D
+simples da cabeça (ver `LYING`). O corpo fica na coberta da cama (camas.py).
+
 Gera apps/client/src/avatar/avatar.json. Prévia (precisa de Pillow):
 python3 tools/arte/avatar.py --previa saida.png
 """
 import json
+import math
 import os
 import sys
 
@@ -834,6 +839,181 @@ def garment(g):
     return g
 
 
+# Deitado (ver docs/ARQUITETURA.md, "Deitar"): a cabeça de barriga para cima no
+# travesseiro sai de um modelo 3D simples, desenhado pixel a pixel no
+# isométrico dos móveis. Modelo em px (17 px por tile em x e em y): x de lado, y
+# da cabeceira para os pés, h para cima, o meio da cabeça em (0, 0, 0). A cabeça
+# é um elipsoide (meia largura, meia altura do topo ao queixo e meia espessura
+# da nuca ao rosto), inclinado `tilt` graus com o queixo para o peito (o rosto
+# olha para cima e um pouco para os pés) e virado `turn` graus para o lado da
+# câmera, para os dois olhos caberem no rosto. O cabelo é outro volume em volta.
+LYING = {'ax': 3.9, 'ay': 4.5, 'ah': 3.6, 'tilt': 35, 'turn': 30}
+TILE_PX = 17
+# O desenho antes de cortar, com o meio da cabeça no ponto `LYING_AT`.
+LYING_SIZE = (30, 28)
+LYING_AT = (15, 15)
+
+
+def _lying_local(x, y, h):
+    """Do modelo para a cabeça: (de lado, para o queixo, para o rosto)."""
+    t, r = math.radians(LYING['tilt']), math.radians(LYING['turn'])
+    yl, hl = y * math.cos(t) - h * math.sin(t), y * math.sin(t) + h * math.cos(t)
+    return x * math.cos(r) - hl * math.sin(r), yl, x * math.sin(r) + hl * math.cos(r)
+
+
+def _lying_world(xl, yl, hl):
+    """Da cabeça para o modelo (o contrário de `_lying_local`)."""
+    t, r = math.radians(LYING['tilt']), math.radians(LYING['turn'])
+    x, hl = xl * math.cos(r) + hl * math.sin(r), -xl * math.sin(r) + hl * math.cos(r)
+    return x, yl * math.cos(t) + hl * math.sin(t), -yl * math.sin(t) + hl * math.cos(t)
+
+
+def _axes(scale=1.0):
+    return tuple(LYING[k] * scale for k in ('ax', 'ay', 'ah'))
+
+
+def _ellipsoid(p, center, axes):
+    """Menor que 1 dentro do elipsoide (nas coordenadas da cabeça)."""
+    return sum(((p[i] - center[i]) / axes[i]) ** 2 for i in range(3))
+
+
+def _support(d):
+    """Até onde a cabeça vai na direção d do modelo, a partir do meio."""
+    v = _lying_local(*d)
+    return math.sqrt(sum((a * c) ** 2 for a, c in zip(_axes(), v)))
+
+
+def lying_place():
+    """Onde vai o meio da cabeça deitada (`lie_head`, em arte.py): quantos tiles
+    antes do pescoço (o queixo entra 1 px na coberta) e quantos px acima do topo
+    do travesseiro (a nuca afunda 0,8 px nele)."""
+    return (_support((0, 1, 0)) - 1) / TILE_PX, _support((0, 0, -1)) - 0.8
+
+
+def _scalp(q):
+    """O cabelo cobre o topo da cabeça (para a cabeceira) e a nuca, não o rosto."""
+    _, yl, hl = q
+    u, w = yl / LYING['ay'], hl / LYING['ah']
+    return u < -0.32 + 0.6 * max(0.0, -w) or w < -0.5
+
+
+def _lying_hair(style):
+    """Os volumes do cabelo: cada um diz se o ponto (do modelo) é cabelo."""
+    ax, ay, ah = _axes()
+
+    def shell(scale, center=(0, -0.3, -0.2)):
+        return lambda p, q: _ellipsoid(q, center, _axes(scale)) <= 1 and _scalp(q)
+
+    def blob(center, axes):
+        return lambda p, q: _ellipsoid(q, center, axes) <= 1
+
+    def on_pillow(rx, ry, cy):
+        """O cabelo comprido espalhado no travesseiro, em volta da nuca."""
+        floor = -_support((0, 0, -1))
+        return lambda p, q: (floor - 0.2 <= p[2] <= floor + 1.4 and p[1] < 1.0
+                             and (p[0] / rx) ** 2 + ((p[1] - cy) / ry) ** 2 <= 1)
+
+    return {
+        'careca': [],
+        'raspado': [shell(1.07)],
+        'curto': [shell(1.2)],
+        'coque': [shell(1.18), blob((0, -ay - 1.0, -1.0), (2.1, 1.9, 1.9))],
+        'rabo': [shell(1.2), blob((0.9, -ay - 1.8, -ah + 0.6), (1.5, 2.8, 1.1))],
+        'longo': [shell(1.2), on_pillow(ax * 1.9, ay * 1.5, -2.2)],
+        'black': [lambda p, q: _ellipsoid(q, (0, -1.0, -0.6), (ax * 1.6, ay * 1.45, ah * 1.45)) <= 1
+                  and _scalp(q)],
+    }[style]
+
+
+def _gradient(f, p, e=0.05):
+    g = []
+    for i in range(3):
+        a, b = list(p), list(p)
+        a[i] += e
+        b[i] -= e
+        g.append(f(a) - f(b))
+    m = math.sqrt(sum(c * c for c in g)) or 1
+    return [c / m for c in g]
+
+
+def _lying_screen(p, back):
+    """Do modelo para o pixel do desenho (de costas, o modelo gira 180°)."""
+    x, y, h = p
+    if back:
+        x, y = -x, -y
+    return (x - y) * 16 / TILE_PX + LYING_AT[0], (x + y) * 8 / TILE_PX - h + LYING_AT[1]
+
+
+def _lying_draw(style, back):
+    """A cabeça deitada num desenho de `LYING_SIZE`, em letras: F/f pele (médio
+    e escuro), R/r cabelo, E o olho fechado (de frente)."""
+    hair = _lying_hair(style)
+    head = lambda p: _ellipsoid(_lying_local(*p), (0, 0, 0), _axes())
+    # A sombra do cabelo vem de uma casca lisa em volta da cabeça.
+    shell = lambda p: min(_ellipsoid(_lying_local(*p), (0, -0.3, -0.2), _axes(1.2)), 9)
+
+    def hit(sx, sy, h):
+        """O que o raio do pixel acha na altura h: cabelo, pele ou nada."""
+        a, b = sx * TILE_PX / 16, (sy + h) * TILE_PX / 8
+        x, y = (a + b) / 2, (b - a) / 2
+        p = (-x, -y, h) if back else (x, y, h)
+        q = _lying_local(*p)
+        if any(f(p, q) for f in hair):
+            return 'R', p
+        if _ellipsoid(q, (0, 0, 0), _axes()) <= 1:
+            return 'F', p
+        return None
+
+    w, hgt = LYING_SIZE
+    rows = [['.'] * w for _ in range(hgt)]
+    for py in range(hgt):
+        for px in range(w):
+            sx, sy = px + 0.5 - LYING_AT[0], py + 0.5 - LYING_AT[1]
+            # De cima para baixo, em passos largos; no primeiro acerto, volta em passos finos.
+            h = 12.0
+            while h > -12 and not hit(sx, sy, h):
+                h -= 0.2
+            if h <= -12:
+                continue
+            h += 0.2
+            while not hit(sx, sy, h):
+                h -= 0.02
+            kind, p = hit(sx, sy, h)
+            n = _gradient(head if kind == 'F' else shell, p)
+            if back:
+                n[0], n[1] = -n[0], -n[1]
+            # Luz pela esquerda e de cima: o lado direito e o de baixo ficam no tom escuro.
+            dark = (n[0] > 0.5 and n[0] > n[1]) or n[2] < -0.3
+            rows[py][px] = kind.lower() if dark else kind
+    if not back:
+        # Os olhos fechados: um traço de 2 px de cada lado, na superfície do rosto.
+        for side in (-1, 1):
+            xl, yl = side * 1.6, 0.3
+            hl = LYING['ah'] * math.sqrt(1 - (xl / LYING['ax']) ** 2 - (yl / LYING['ay']) ** 2)
+            sx, sy = _lying_screen(_lying_world(xl, yl, hl), back)
+            for x in (math.floor(sx), math.floor(sx) + 1):
+                if rows[math.floor(sy)][x] in 'Ff':
+                    rows[math.floor(sy)][x] = 'E'
+    return [''.join(r) for r in rows]
+
+
+def lying_heads():
+    """As cabeças deitadas de todos os cabelos, nas duas vistas, cortadas no
+    mesmo retângulo (com 1 px de folga para o contorno), e o meio da cabeça nele."""
+    art = {style: {view: _lying_draw(style, view == 'costas') for view in VIEWS} for style in HAIR}
+    drawn = [(x, y) for views in art.values() for rows in views.values()
+             for y, row in enumerate(rows) for x, c in enumerate(row) if c != '.']
+    x0 = min(x for x, _ in drawn) - 1
+    y0 = min(y for _, y in drawn) - 1
+    x1 = max(x for x, _ in drawn) + 2
+    y1 = max(y for _, y in drawn) + 2
+    return {
+        'center': {'x': LYING_AT[0] - x0, 'y': LYING_AT[1] - y0},
+        'hair': {style: {view: [row[x0:x1] for row in rows[y0:y1]] for view, rows in views.items()}
+                 for style, views in art.items()},
+    }
+
+
 def data():
     return {
         'format': 'inquilinos-avatar',
@@ -870,6 +1050,7 @@ def data():
         },
         'garments': {gid: garment(g) for gid, g in {**GARMENTS, **ACCESSORIES}.items()},
         'ramps': RAMPS,
+        'lying': lying_heads(),
     }
 
 
@@ -887,12 +1068,7 @@ SHINS = 'sSkK'
 
 def compose(d, look, view, pose, part=None):
     """O mesmo que o jogo faz (apps/client/src/avatar/compose.ts), para a prévia.
-    Com `part` ('corpo', 'canelas' ou 'cabeca'), só aquela parte, com o contorno dela.
-    A 'cabeca' é a de dormir: de olhos fechados, sem chapéu e sem óculos."""
-    asleep = part == 'cabeca'
-    if asleep:
-        look = dict(look, hat={'id': 'sem-chapeu', 'color': look['hat']['color']},
-                    glasses={'id': 'sem-oculos', 'color': look['glasses']['color']})
+    Com `part` ('corpo' ou 'canelas'), só aquela parte, com o contorno dela."""
     p = d['poses'][look['body']][view][pose]
     rows = p['rows']
     mat = [[None] * W for _ in range(H)]
@@ -932,10 +1108,6 @@ def compose(d, look, view, pose, part=None):
             if c == '.':
                 continue
             owner[y][x] = None
-            if c == 'E' and asleep:  # olho fechado: um traço de 2 px no tom escuro da pele
-                for X in (x - 1, x) if x > 0 and row[x - 1] != 'O' else (x,):
-                    mat[y][X], tone[y][X] = ('pele', look['skin']), 2
-                continue
             if c in 'OE':
                 mat[y][x] = c
                 continue
@@ -985,11 +1157,7 @@ def compose(d, look, view, pose, part=None):
     paint_layers(body_layers)
     hair('front')
     paint_layers(layers)
-    if part == 'cabeca':  # só a cabeça, do pescoço para cima (deitado)
-        neck = next(y for y, row in enumerate(rows) if 'n' in row or 'N' in row)
-        for y in range(neck, H):
-            mat[y] = [None] * W
-    elif part:
+    if part:
         for y in range(H):
             for x in range(W):
                 if (rows[y][x] in SHINS) != (part == 'canelas'):
