@@ -246,6 +246,26 @@ export function composeAvatar(
   part?: AvatarPart,
   data: AvatarData = AVATAR_ART,
 ): AvatarImage {
+  return outlined(paintAvatar(look, view, pose, part, data), rgbOf(data.outline));
+}
+
+/** O avatar pintado, ainda sem o contorno de fora: a cor de cada pixel (null: vazio). */
+interface Painted {
+  width: number;
+  rows: number;
+  rgb: (readonly number[] | null)[];
+  /** O pixel é contorno de dentro (O): não ganha contorno em volta. */
+  inner: boolean[];
+}
+
+/** Tudo de `composeAvatar` menos o contorno de fora. */
+function paintAvatar(
+  look: Look,
+  view: AvatarView,
+  pose: AvatarPose,
+  part: AvatarPart | undefined,
+  data: AvatarData,
+): Painted {
   const { width, height } = data;
   const art = data.poses[look.body][view][pose];
   const size = width * height;
@@ -395,27 +415,38 @@ export function composeAvatar(
     });
   }
 
-  const rgba = new Uint8ClampedArray(size * 4);
-  const line = rgbOf(data.outline);
-  // O contorno de dentro (O) não ganha contorno em volta.
-  const solid = (x: number, y: number) => {
-    if (x < 0 || y < 0 || x >= width || y >= height) return false;
-    const colors = ramp[y * width + x];
-    return colors !== null && colors !== outline;
+  return {
+    width,
+    rows: height,
+    rgb: ramp.map((colors, i) =>
+      colors ? rgbOf(colors.length === 1 ? colors[0]! : colors[tone[i]!]!) : null,
+    ),
+    inner: ramp.map((colors) => colors === outline),
   };
-  for (let y = 0; y < height; y++) {
+}
+
+/** A imagem com o contorno de fora: o vazio encostado (lado com lado) num pixel pintado. */
+function outlined({ width, rows, rgb, inner }: Painted, line: readonly number[]): AvatarImage {
+  const rgba = new Uint8ClampedArray(width * rows * 4);
+  // O contorno de dentro (O) não ganha contorno em volta.
+  const solid = (x: number, y: number) =>
+    x >= 0 &&
+    y >= 0 &&
+    x < width &&
+    y < rows &&
+    rgb[y * width + x] !== null &&
+    !inner[y * width + x];
+  for (let y = 0; y < rows; y++) {
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
-      const colors = ramp[i];
-      let rgb: number[] | null = null;
-      if (colors) rgb = rgbOf(colors.length === 1 ? colors[0]! : colors[tone[i]!]!);
-      else if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) {
-        rgb = line;
+      let color = rgb[i];
+      if (!color && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) {
+        color = line;
       }
-      if (rgb) rgba.set([rgb[0]!, rgb[1]!, rgb[2]!, 255], i * 4);
+      if (color) rgba.set([color[0]!, color[1]!, color[2]!, 255], i * 4);
     }
   }
-  return { width, rows: height, rgba };
+  return { width, rows, rgba };
 }
 
 /** A primeira linha do pescoço no desenho: a cabeça é o que fica acima dela. */
@@ -429,35 +460,79 @@ function neckRow(art: PoseArt): number {
 export type AvatarPoint = Offset;
 
 /**
- * A cabeça deitada no travesseiro: a parte `cabeca` do desenho de frente,
- * girada 90°, no sentido horário com a cama de frente (o topo da cabeça para a
- * direita, onde fica a cabeceira) e no anti-horário de costas. O `center` é o
- * meio da cabeça na imagem girada: vai no ponto da cabeça da cama.
+ * A cabeça deitada no travesseiro, no mesmo ângulo do corpo na cama: a parte
+ * `cabeca` do desenho de frente girada até o eixo dela (do queixo ao topo)
+ * seguir a diagonal da cama na tela (2 px para o lado e 1 px para cima). De
+ * frente, o topo da cabeça vai para cima e para a direita, onde fica a
+ * cabeceira (63,4° no sentido horário); de costas, para baixo e para a
+ * esquerda (o mesmo giro mais 180°). Gira sem o contorno de fora, pixel a
+ * pixel (o mais perto), e o contorno vem depois, fechado. O `center` é o meio
+ * da cabeça na imagem: vai no ponto da cabeça da cama.
  */
 export function composeLyingHead(
   look: Look,
   back: boolean,
   data: AvatarData = AVATAR_ART,
 ): { image: AvatarImage; center: AvatarPoint } {
-  const upright = composeAvatar(look, 'frente', 'parado', 'cabeca', data);
+  const upright = paintAvatar(look, 'frente', 'parado', 'cabeca', data);
   const art = data.poses[look.body].frente.parado;
-  // Até a linha do pescoço, onde fica o contorno do queixo.
-  const tall = neckRow(art) + 1;
-  const wide = upright.width;
-  // A imagem girada: `tall` colunas e `wide` linhas.
-  const rgba = new Uint8ClampedArray(tall * wide * 4);
-  for (let y = 0; y < tall; y++) {
-    for (let x = 0; x < wide; x++) {
-      const [X, Y] = back ? [y, wide - 1 - x] : [tall - 1 - y, x];
-      const from = (y * wide + x) * 4;
-      rgba.set(upright.rgba.subarray(from, from + 4), (Y * tall + X) * 4);
+  // O meio da cabeça em pé: a cabeça tem 9 linhas a partir do canto dela.
+  const cx = upright.width / 2;
+  const cy = art.head.y + 4.5;
+  // Giro no sentido horário (y para baixo): o "para cima" vira (2, −1)/√5.
+  const sign = back ? -1 : 1;
+  const cos = sign / Math.sqrt(5);
+  const sin = (2 * sign) / Math.sqrt(5);
+  // Imagem quadrada em volta do meio, com folga para o contorno (a cabeça vai até o pescoço).
+  const reach = Math.ceil(
+    Math.hypot(Math.max(cx, upright.width - cx), Math.max(cy, neckRow(art) - cy)),
+  );
+  const side = 2 * reach + 3;
+  const mid = reach + 1.5;
+  const rgb: (readonly number[] | null)[] = new Array(side * side).fill(null);
+  const inner: boolean[] = new Array(side * side).fill(false);
+  for (let Y = 0; Y < side; Y++) {
+    for (let X = 0; X < side; X++) {
+      // O pixel de origem: o centro do pixel girado de volta.
+      const dx = X + 0.5 - mid;
+      const dy = Y + 0.5 - mid;
+      const x = Math.floor(cx + dx * cos + dy * sin);
+      const y = Math.floor(cy - dx * sin + dy * cos);
+      if (x < 0 || y < 0 || x >= upright.width || y >= upright.rows) continue;
+      rgb[Y * side + X] = upright.rgb[y * upright.width + x]!;
+      inner[Y * side + X] = upright.inner[y * upright.width + x]!;
     }
   }
-  // O meio da cabeça em pé: a cabeça tem 9 linhas a partir do canto dela.
-  const cx = wide / 2;
-  const cy = art.head.y + 4.5;
+  const image = outlined({ width: side, rows: side, rgb, inner }, rgbOf(data.outline));
+  return cropped(image, { x: mid, y: mid });
+}
+
+/** Corta a imagem até o que está pintado, levando junto o ponto. */
+function cropped(
+  image: AvatarImage,
+  point: AvatarPoint,
+): { image: AvatarImage; center: AvatarPoint } {
+  const { width, rows, rgba } = image;
+  let [minX, minY, maxX, maxY] = [width, rows, -1, -1];
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < width; x++) {
+      if (rgba[(y * width + x) * 4 + 3] === 0) continue;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
+  }
+  if (maxX < 0) return { image, center: point };
+  const w = maxX - minX + 1;
+  const h = maxY - minY + 1;
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const from = ((minY + y) * width + minX) * 4;
+    out.set(rgba.subarray(from, from + w * 4), y * w * 4);
+  }
   return {
-    image: { width: tall, rows: wide, rgba },
-    center: back ? { x: cy, y: wide - cx } : { x: tall - cy, y: cx },
+    image: { width: w, rows: h, rgba: out },
+    center: { x: point.x - minX, y: point.y - minY },
   };
 }

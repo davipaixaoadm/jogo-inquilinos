@@ -367,22 +367,68 @@ describe('deitado', () => {
     );
   });
 
-  it('a cabeça deita girada: de frente no sentido horário, de costas no anti-horário', () => {
-    const upright = composeAvatar(DEFAULT_LOOK, 'frente', 'parado', 'cabeca');
+  it('a cabeça deita no ângulo da cama: o topo para a cabeceira, na diagonal de 2 por 1', () => {
+    const hair = tones('cabelo', DEFAULT_LOOK.hairColor);
+    const skin = tones('pele', DEFAULT_LOOK.skin);
+    /** Do meio do rosto (pele) ao meio do cabelo. */
+    const towardHair = (image: AvatarImage) => {
+      const middle = (colors: readonly string[]) => {
+        const at: [number, number][] = [];
+        for (let y = 0; y < image.rows; y++)
+          for (let x = 0; x < image.width; x++)
+            if (colors.includes(hex(image, x, y)!)) at.push([x, y]);
+        return at.reduce(([a, b], [x, y]) => [a + x / at.length, b + y / at.length], [0, 0]);
+      };
+      const [hx, hy] = middle(hair);
+      const [sx, sy] = middle(skin);
+      return [hx - sx, hy - sy] as const;
+    };
+    const [ux, uy] = towardHair(composeAvatar(DEFAULT_LOOK, 'frente', 'parado', 'cabeca'));
     for (const back of [false, true]) {
       const { image, center } = composeLyingHead(DEFAULT_LOOK, back);
-      expect([image.width, image.rows]).toEqual([neck + 1, upright.width]);
-      for (let y = 0; y <= neck; y++) {
-        for (let x = 0; x < upright.width; x++) {
-          const [X, Y] = back ? [y, upright.width - 1 - x] : [neck - y, x];
-          expect(hex(image, X, Y)).toBe(hex(upright, x, y));
+      // O meio da cabeça fica dentro da imagem.
+      expect(center.x).toBeGreaterThan(2);
+      expect(center.x).toBeLessThan(image.width - 2);
+      expect(center.y).toBeGreaterThan(2);
+      expect(center.y).toBeLessThan(image.rows - 2);
+      // Girada de modo que o "para cima" da cabeça em pé vira (2, −1) de
+      // frente e (−2, 1) de costas: o cabelo vai junto.
+      const sign = back ? -1 : 1;
+      const [cos, sin] = [sign / Math.sqrt(5), (2 * sign) / Math.sqrt(5)];
+      const expected = Math.atan2(ux * sin + uy * cos, ux * cos - uy * sin);
+      const [dx, dy] = towardHair(image);
+      const off = Math.abs(
+        Math.atan2(
+          Math.sin(Math.atan2(dy, dx) - expected),
+          Math.cos(Math.atan2(dy, dx) - expected),
+        ),
+      );
+      expect(off).toBeLessThan((12 * Math.PI) / 180);
+      expect(Math.sign(dx)).toBe(sign);
+    }
+  });
+
+  it('de costas é a mesma cabeça girada 180°, e o contorno fecha em volta', () => {
+    const front = composeLyingHead(DEFAULT_LOOK, false);
+    const back = composeLyingHead(DEFAULT_LOOK, true);
+    const { width, rows } = front.image;
+    expect([back.image.width, back.image.rows]).toEqual([width, rows]);
+    expect(back.center).toEqual({ x: width - front.center.x, y: rows - front.center.y });
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < width; x++) {
+        expect(hex(back.image, x, y)).toBe(hex(front.image, width - 1 - x, rows - 1 - y));
+        const color = hex(front.image, x, y);
+        if (color === null || color === AVATAR_ART.outline) continue;
+        for (const [X, Y] of [
+          [x + 1, y],
+          [x - 1, y],
+          [x, y + 1],
+          [x, y - 1],
+        ] as const) {
+          expect(X >= 0 && Y >= 0 && X < width && Y < rows, `${x},${y}`).toBe(true);
+          expect(hex(front.image, X, Y), `${x},${y}`).not.toBeNull();
         }
       }
-      // O meio da cabeça (9 linhas a partir do canto dela) fica dentro da imagem.
-      const middle = AVATAR_ART.poses.homem.frente.parado.head.y + 4.5;
-      expect(center).toEqual(
-        back ? { x: middle, y: upright.width / 2 } : { x: neck + 1 - middle, y: upright.width / 2 },
-      );
     }
   });
 });
