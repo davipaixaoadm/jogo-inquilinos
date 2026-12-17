@@ -62,8 +62,8 @@ import {
 import {
   AVATAR_ART,
   composeAvatar,
-  splitAvatarImage,
   type AvatarImage,
+  type AvatarPart,
   type Look,
 } from '../avatar/compose';
 import { sanitizeLook } from '../avatar/look';
@@ -1031,23 +1031,25 @@ export async function startGame(
     const shown = `${key}|${facing.mirrored}|${feet.y}`;
     if (!view || shown === shownAvatar) return;
     shownAvatar = shown;
-    let image = avatarImages.get(key);
-    if (!image) {
-      image = composeAvatar(look, facing.view, pose);
-      avatarImages.set(key, image);
-    }
-    // Sentado de costas, as canelas (embaixo do quadril) vão à parte, antes do assento.
-    let legs: AvatarImage | null = null;
-    if (sitting && facesAway(sitting.direction)) {
-      if (!avatarImages.has(`${key}|canelas`)) {
-        const [body, below] = splitAvatarImage(image, hips.y + 1);
-        avatarImages.set(`${key}|corpo`, body);
-        avatarImages.set(`${key}|canelas`, below);
+    const imageOf = (part?: AvatarPart) => {
+      const id = part ? `${key}|${part}` : key;
+      let image = avatarImages.get(id);
+      if (!image) {
+        image = composeAvatar(look, facing.view, pose, part);
+        avatarImages.set(id, image);
       }
-      image = avatarImages.get(`${key}|corpo`)!;
-      legs = avatarImages.get(`${key}|canelas`)!;
-    }
-    view.setAvatarArt({ image, mirrored: facing.mirrored, feet, shadow: !sitting, legs });
+      return image;
+    };
+    // Sentado de costas, as canelas vão à parte, antes do assento, e o corpo
+    // depois (cada parte com o contorno dela).
+    const split = sitting !== null && facesAway(sitting.direction);
+    view.setAvatarArt({
+      image: imageOf(split ? 'corpo' : undefined),
+      mirrored: facing.mirrored,
+      feet,
+      shadow: !sitting,
+      legs: split ? imageOf('canelas') : null,
+    });
   };
 
   const onFrame = (dtMs: number) => {
