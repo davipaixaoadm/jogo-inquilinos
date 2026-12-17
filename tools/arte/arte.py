@@ -23,11 +23,6 @@ FAR = float('-inf')
 TIE = 1e-6
 # Folga (em px de altura) para um detalhe contar como visível na superfície.
 SEEN = 1.0
-# Deitado: o meio da cabeça fica esta altura (px) acima do topo do travesseiro
-# (ela afunda um pouco nele) e esta distância (tiles) antes do pescoço, onde a
-# coberta começa: o queixo entra embaixo dela, colado nos ombros.
-HEAD_LIFT = 3
-HEAD_GAP = 0.16
 
 
 def inside(poly, px, py):
@@ -352,9 +347,12 @@ class Art:
 
     def lie_head(self):
         """Onde vai o meio da cabeça de quem deita (em px do desenho): no
-        travesseiro, colada no pescoço."""
+        travesseiro, com a nuca afundada nele e o queixo entrando na coberta,
+        colado no pescoço. A medida vem da cabeça deitada do avatar."""
+        from avatar import lying_place
+        gap, lift = lying_place()
         x0, _, top, neck, _ = self.lie
-        x, y = self.proj(*self.tr((x0, neck - HEAD_GAP, top + HEAD_LIFT)))
+        x, y = self.proj(*self.tr((x0, neck - gap, top + lift)))
         return {'x': round(x, 2), 'y': round(y, 2)}
 
     def rows(self):

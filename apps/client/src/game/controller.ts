@@ -1092,7 +1092,7 @@ export async function startGame(
   const updateAvatar = (dtMs: number) => {
     const heading = walker.heading;
     const sitting = seated();
-    // Deitado: só a cabeça, girada no travesseiro (o corpo está na coberta da cama).
+    // Deitado: só a cabeça, olhando para cima no travesseiro (o corpo está na coberta da cama).
     if (sitting?.bed) {
       const shown = `deitado|${sitting.direction}`;
       if (!view || shown === shownAvatar) return;
