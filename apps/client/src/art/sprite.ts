@@ -92,6 +92,20 @@ export interface SpriteFile {
    * um por ângulo depois do de `rows` (a porta fechada), do mesmo tamanho.
    */
   frames?: string[][];
+  /**
+   * Cama (opcional, gerada por código): o desenho com o corpo do avatar
+   * deitado marcado na coberta, de frente e de costas, do mesmo tamanho; a
+   * parte dele que vai por cima da cabeça (a coberta e o que fica na frente);
+   * e o centro da cabeça no travesseiro, em px da imagem.
+   */
+  lying?: {
+    head: { x: number; y: number };
+    backHead: { x: number; y: number };
+    rows: string[];
+    backRows: string[];
+    cover: string[];
+    backCover: string[];
+  };
 }
 
 const SYMBOLS = '0123456789abcdefghijklmnopqrstuvwxyz';
@@ -122,6 +136,40 @@ export function frameSpritesFromFile(data: unknown): Sprite[] {
   if (frames === undefined) return [];
   if (!Array.isArray(frames)) throw new Error('Os desenhos do movimento precisam ser uma lista.');
   return frames.map((rows, i) => readFile(data, rows, ` (movimento ${i + 1})`));
+}
+
+/** Um desenho da cama com o avatar deitado: a cama, o que tampa a cabeça e o centro da cabeça. */
+export interface LyingSprite {
+  art: Sprite;
+  cover: Sprite;
+  head: { x: number; y: number };
+}
+
+/** A cama com o avatar deitado, de frente e de costas, ou null se o arquivo não tiver. */
+export function lyingSpritesFromFile(
+  data: unknown,
+): { front: LyingSprite; back: LyingSprite } | null {
+  const lying = (data as Partial<SpriteFile> | null)?.lying;
+  if (lying === undefined) return null;
+  const read = (view: 'front' | 'back'): LyingSprite => {
+    const name = view === 'front' ? 'frente' : 'costas';
+    const art = readFile(
+      data,
+      view === 'front' ? lying.rows : lying.backRows,
+      ` (deitado, ${name})`,
+    );
+    const head = view === 'front' ? lying.head : lying.backHead;
+    if (!head || !(head.x >= 0 && head.x <= art.width) || !(head.y >= 0 && head.y <= art.rows)) {
+      throw new Error(`Cabeça fora do desenho (deitado, ${name}).`);
+    }
+    const cover = readFile(
+      data,
+      view === 'front' ? lying.cover : lying.backCover,
+      ` (coberta, ${name})`,
+    );
+    return { art, cover, head: { x: head.x, y: head.y } };
+  };
+  return { front: read('front'), back: read('back') };
 }
 
 function readFile(data: unknown, rows: unknown, where: string): Sprite {

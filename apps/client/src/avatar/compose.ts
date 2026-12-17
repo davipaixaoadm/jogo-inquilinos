@@ -12,9 +12,11 @@ export type AvatarView = 'frente' | 'costas';
 export type AvatarPose = 'parado' | 'passo1' | 'meio1' | 'passo2' | 'meio2' | 'sentado';
 /**
  * Uma parte do avatar, com o contorno dela: sentado de costas, as canelas (e os
- * sapatos) vão antes do assento e o corpo, depois.
+ * sapatos) vão antes do assento e o corpo, depois. Deitado, só a cabeça
+ * (`cabeca`, do pescoço para cima), dormindo: de olhos fechados, sem chapéu e
+ * sem óculos.
  */
-export type AvatarPart = 'corpo' | 'canelas';
+export type AvatarPart = 'corpo' | 'canelas' | 'cabeca';
 /** Roupa (cima, baixo, pés) e acessórios. */
 export type GarmentSlot =
   'top' | 'bottom' | 'shoes' | 'necklace' | 'watch' | 'earrings' | 'glasses' | 'hat';
@@ -153,6 +155,8 @@ const SPOTS: Readonly<Record<string, string>> = { W: 'A' };
 const LAYER_TONES = 'XCc';
 /** As letras das canelas e dos sapatos nos desenhos: a parte `canelas`. */
 const SHIN_LETTERS = 'sSkK';
+/** O que sai para dormir (a parte `cabeca`). */
+const ASLEEP_WITHOUT: readonly GarmentSlot[] = ['hat', 'glasses'];
 
 const files = import.meta.glob<unknown>('./avatar.json', { eager: true, import: 'default' });
 
@@ -245,6 +249,10 @@ export function composeAvatar(
   const { width, height } = data;
   const art = data.poses[look.body][view][pose];
   const size = width * height;
+  const asleep = part === 'cabeca';
+  /** A peça vestida na parte do visual, ou nenhuma. */
+  const garmentOf = (slot: GarmentSlot): Garment | undefined =>
+    asleep && ASLEEP_WITHOUT.includes(slot) ? undefined : data.garments[look[slot].id];
   /** Os tons de cada pixel (ou só o contorno, ou o olho), o tom e a peça que pintou. */
   const ramp: (readonly string[] | null)[] = new Array(size).fill(null);
   const tone = new Uint8Array(size).fill(1);
@@ -253,10 +261,9 @@ export function composeAvatar(
   const cover = new Map<string, GarmentSlot>();
   const colors = new Map<GarmentSlot, readonly string[]>();
   for (const slot of SLOTS) {
-    const worn = look[slot];
-    const garment = data.garments[worn.id];
+    const garment = garmentOf(slot);
     if (!garment) continue;
-    colors.set(slot, tonesOf(data, 'roupa', worn.color));
+    colors.set(slot, tonesOf(data, 'roupa', look[slot].color));
     for (const region of garment.regions)
       if (!SKIN_REGIONS.includes(region)) cover.set(region, slot);
   }
@@ -289,7 +296,7 @@ export function composeAvatar(
   /** As camadas dos acessórios vestidos, na ordem de pintar: as do corpo e as da cabeça. */
   const layersOf = (rowsOf: (garment: Garment) => string[] | undefined) =>
     SLOTS.flatMap((slot) => {
-      const garment = data.garments[look[slot].id];
+      const garment = garmentOf(slot);
       const rows = (garment && rowsOf(garment)) ?? [];
       return rows.length > 0 ? [{ garment: garment!, rows, color: colors.get(slot)! }] : [];
     });
@@ -321,7 +328,11 @@ export function composeAvatar(
       if (char === '.') continue;
       const i = y * width + x;
       if (char === 'O') paint(i, outline, 1, null);
-      else if (char === 'E') paint(i, eye, 1, null);
+      else if (char === 'E' && asleep) {
+        // Olho fechado: um traço de 2 px no tom escuro da pele.
+        paint(i, skin, 2, null);
+        if (x > 0 && row[x - 1] !== 'O') paint(i - 1, skin, 2, null);
+      } else if (char === 'E') paint(i, eye, 1, null);
       else {
         const region = char.toUpperCase();
         const slot = cover.get(region) ?? cover.get(SPOTS[region] ?? '') ?? null;
@@ -330,7 +341,7 @@ export function composeAvatar(
     }
   });
   for (const slot of SLOTS) {
-    if (data.garments[look[slot].id]?.skirt) paintSkirt(slot);
+    if (garmentOf(slot)?.skirt) paintSkirt(slot);
   }
   // Luz pela esquerda: o tom claro na beirada esquerda da parte de cima.
   for (let i = 0; i < size; i++) {
@@ -341,7 +352,9 @@ export function composeAvatar(
   paintLayers(bodyLayers);
   paintHair('front');
   paintLayers(layers);
-  if (part) {
+  if (asleep) {
+    ramp.fill(null, neckRow(art) * width);
+  } else if (part) {
     for (let i = 0; i < size; i++) {
       const shin = SHIN_LETTERS.includes(art.rows[Math.floor(i / width)]![i % width]!);
       if (shin !== (part === 'canelas')) ramp[i] = null;
@@ -403,4 +416,48 @@ export function composeAvatar(
     }
   }
   return { width, rows: height, rgba };
+}
+
+/** A primeira linha do pescoço no desenho: a cabeça é o que fica acima dela. */
+function neckRow(art: PoseArt): number {
+  const row = art.rows.findIndex((r) => r.includes('n') || r.includes('N'));
+  if (row < 0) throw new Error('Desenho sem o pescoço.');
+  return row;
+}
+
+/** Ponto em px da imagem. */
+export type AvatarPoint = Offset;
+
+/**
+ * A cabeça deitada no travesseiro: a parte `cabeca` do desenho de frente,
+ * girada 90°, no sentido horário com a cama de frente (o topo da cabeça para a
+ * direita, onde fica a cabeceira) e no anti-horário de costas. O `center` é o
+ * meio da cabeça na imagem girada: vai no ponto da cabeça da cama.
+ */
+export function composeLyingHead(
+  look: Look,
+  back: boolean,
+  data: AvatarData = AVATAR_ART,
+): { image: AvatarImage; center: AvatarPoint } {
+  const upright = composeAvatar(look, 'frente', 'parado', 'cabeca', data);
+  const art = data.poses[look.body].frente.parado;
+  // Até a linha do pescoço, onde fica o contorno do queixo.
+  const tall = neckRow(art) + 1;
+  const wide = upright.width;
+  // A imagem girada: `tall` colunas e `wide` linhas.
+  const rgba = new Uint8ClampedArray(tall * wide * 4);
+  for (let y = 0; y < tall; y++) {
+    for (let x = 0; x < wide; x++) {
+      const [X, Y] = back ? [y, wide - 1 - x] : [tall - 1 - y, x];
+      const from = (y * wide + x) * 4;
+      rgba.set(upright.rgba.subarray(from, from + 4), (Y * tall + X) * 4);
+    }
+  }
+  // O meio da cabeça em pé: a cabeça tem 9 linhas a partir do canto dela.
+  const cx = wide / 2;
+  const cy = art.head.y + 4.5;
+  return {
+    image: { width: tall, rows: wide, rgba },
+    center: back ? { x: cy, y: wide - cx } : { x: tall - cy, y: cx },
+  };
 }

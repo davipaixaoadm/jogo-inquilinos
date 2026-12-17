@@ -88,6 +88,11 @@ export interface FurnitureType {
    * a frente do móvel, num dos tiles dele.
    */
   seat: boolean;
+  /**
+   * É cama: tocar nela leva o avatar a deitar, com a cabeça no travesseiro
+   * (o tile da cabeceira) e o corpo embaixo da coberta.
+   */
+  bed: boolean;
 }
 
 /**
@@ -132,6 +137,7 @@ interface Kind {
   hasTop?: boolean;
   fitsOnTop?: boolean;
   seat?: boolean;
+  bed?: boolean;
 }
 
 const CAMA: Kind = {
@@ -140,6 +146,7 @@ const CAMA: Kind = {
   category: 'moveis',
   area: 'quarto',
   footprint: { width: 1, depth: 2 },
+  bed: true,
 };
 const GELADEIRA: Kind = {
   slug: 'geladeira',
@@ -422,6 +429,7 @@ function line(manufacturer: number, kind: Kind, levels: readonly Level[]): Furni
     hasTop = false,
     fitsOnTop = false,
     seat = false,
+    bed = false,
     ...common
   } = kind;
   return levels.map(([stars, price, description, options]) => ({
@@ -437,6 +445,7 @@ function line(manufacturer: number, kind: Kind, levels: readonly Level[]): Furni
     hasTop,
     fitsOnTop,
     seat,
+    bed,
     ...options,
   }));
 }

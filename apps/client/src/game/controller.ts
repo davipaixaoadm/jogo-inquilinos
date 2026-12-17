@@ -55,6 +55,7 @@ import {
   furnitureArt,
   furnitureFrame,
   furnitureFrameCount,
+  furnitureLying,
   furnitureSeat,
   furnitureSeatCover,
   furnitureSurface,
@@ -62,7 +63,9 @@ import {
 import {
   AVATAR_ART,
   composeAvatar,
+  composeLyingHead,
   type AvatarImage,
+  type AvatarPoint,
   type AvatarPart,
   type Look,
 } from '../avatar/compose';
@@ -120,6 +123,7 @@ import { loadPlan, savePlan } from './planStorage';
 import { edgeGuides, edgeNear } from './works';
 import { loadTestMoney, loadWallet, saveWallet, withTestMoney } from './walletStorage';
 import { Walker } from './walker';
+import { bedExit, bedTiles, isBed, pathFromBed, pathToBed } from './beds';
 import {
   facesAway,
   isSeat,
@@ -255,9 +259,13 @@ function nearestWalkable(room: Room, wanted: Tile, isWalkable: (tile: Tile) => b
   return best;
 }
 
-/** O assento do avatar (sentado ou indo sentar), com a altura dele em px da arte. */
+/**
+ * O assento do avatar (sentado ou indo sentar), com a altura dele em px da
+ * arte; ou a cama (deitado ou indo deitar), com o tile da cabeceira.
+ */
 interface Seat extends SeatSpot {
   height: number;
+  bed: boolean;
 }
 
 /** Móvel selecionado. `preview` é onde ele aparece agora (muda enquanto arrasta). */
@@ -346,11 +354,23 @@ export async function startGame(
     if (door) doorStates.set(door.id, { open: 1, held: true });
   }
   let marker: Tile | null = null;
-  /** Onde o avatar está sentado ou vai sentar (tocou numa cadeira ou num sofá). */
+  /** Onde o avatar está sentado ou vai sentar (tocou numa cadeira ou num sofá), ou deitar. */
   let seat: Seat | null = null;
-  /** Sentado agora: chegou no tile do assento e parou. */
+  /** Sentado (ou deitado) agora: chegou no tile do assento (ou da cabeceira) e parou. */
   const seated = (): Seat | null =>
     seat && !walker.isWalking && sameTile(walker.position, seat.tile) ? seat : null;
+  /** Deitado agora na cama. */
+  const lying = (): Seat | null => {
+    const sitting = seated();
+    return sitting?.bed ? sitting : null;
+  };
+  /** Caminho até o tile; deitado, sai da cama antes (pelo lado mais curto). */
+  const pathFromHere = (to: Tile) => {
+    const bed = lying();
+    return bed
+      ? pathFromBed(bed.tile, bed.direction, to, isWalkable, step)
+      : findPath(walker.pathStart, to, isWalkable, step);
+  };
   /** Caixa do avatar sentado na ordem de desenho (null de pé). */
   const sittingBox = () => {
     const sitting = seated();
@@ -550,15 +570,24 @@ export async function startGame(
   let coverDrawn = false;
   /** Sentado de costas: as canelas vão logo antes deste assento na ordem. */
   let legsBefore: string | null = null;
+  /** Deitado: a cabeça (e a coberta por cima dela) vão logo depois desta cama na ordem. */
+  let lyingIn: string | null = null;
   /** Reordena móveis, paredes de dentro, portas e avatar (só manda para o motor se mudar). */
   const updateDepth = (force = false) => {
+    // Deitado, o avatar não entra na ordem: vai junto com a cama, logo depois dela.
+    const inBed = lyingIn !== null && objectIds.includes(lyingIn) ? lyingIn : null;
     const boxes = [
       ...furnitureBoxes,
       ...shownWalls.map((w) => w.box),
       ...doorBoxes,
-      sittingBox() ?? avatarBox(walker.position),
+      ...(inBed ? [] : [sittingBox() ?? avatarBox(walker.position)]),
     ];
-    const ids = [...objectIds, ...shownWalls.map((w) => w.id), ...doorIds, AVATAR_ID];
+    const ids = [
+      ...objectIds,
+      ...shownWalls.map((w) => w.id),
+      ...doorIds,
+      ...(inBed ? [] : [AVATAR_ID]),
+    ];
     const base = depthOrder(boxes).map((i) => ids[i]!);
     const rank = new Map(base.map((id, i) => [id, i]));
     const after = new Map<string, string[]>();
@@ -572,9 +601,10 @@ export async function startGame(
       ...base.flatMap((id) => [
         ...(id === legsBefore ? [AVATAR_LEGS_ID] : []),
         id,
+        ...(id === inBed ? [AVATAR_ID] : []),
         ...(topIds.get(id) ?? []),
         ...(after.get(id) ?? []),
-        ...(id === AVATAR_ID && coverDrawn ? [SEAT_COVER_ID] : []),
+        ...((id === AVATAR_ID || id === inBed) && coverDrawn ? [SEAT_COVER_ID] : []),
       ]),
     ];
     if (!force && order.join(',') === lastOrder.join(',')) return;
@@ -607,18 +637,22 @@ export async function startGame(
     // A porta mostra o desenho de quanto ela está aberta (arrastada, fechada).
     const placedDoors = new Set(layout.placed.filter(isDoor).map((p) => p.id));
     for (const id of doorStates.keys()) if (!placedDoors.has(id)) doorStates.delete(id);
+    // Sentado ou deitado agora; deitado, a cama mostra o corpo marcado na coberta.
+    const sitting = seated();
     const artOf = (placed: PlacedFurniture) =>
-      isDoor(placed)
-        ? furnitureFrame(
-            placed.type,
-            dragged.has(placed.id)
-              ? 0
-              : doorFrame(
-                  doorStates.get(placed.id) ?? CLOSED_DOOR,
-                  furnitureFrameCount(placed.type),
-                ),
-          )
-        : furnitureArt(placed.type, placed.direction);
+      sitting?.bed && placed.id === sitting.id
+        ? furnitureLying(placed.type, placed.direction).art
+        : isDoor(placed)
+          ? furnitureFrame(
+              placed.type,
+              dragged.has(placed.id)
+                ? 0
+                : doorFrame(
+                    doorStates.get(placed.id) ?? CLOSED_DOOR,
+                    furnitureFrameCount(placed.type),
+                  ),
+            )
+          : furnitureArt(placed.type, placed.direction);
     const drawn = new Map(
       visible.map((placed) => {
         const art = artOf(placed);
@@ -692,15 +726,21 @@ export async function startGame(
     objectIds = objects.map((p) => p.id);
     // Sentado: o que fica na frente do avatar (o braço de perto; de costas, o
     // encosto) vai de novo, igual ao assento, por cima dele. De costas, as
-    // canelas ficam do outro lado do assento: vão antes dele.
-    const sitting = seated();
+    // canelas ficam do outro lado do assento: vão antes dele. Deitado, a
+    // coberta (e o que fica na frente da cabeça) vai por cima da cabeça.
     shownSeat = seatedKey();
     const seatItem = sitting && visible.find((p) => p.id === sitting.id);
     const under = seatItem && sprites.find((s) => s.id === seatItem.id);
-    const coverArt = seatItem && under && furnitureSeatCover(seatItem.type, seatItem.direction);
+    const coverArt =
+      seatItem &&
+      under &&
+      (sitting.bed
+        ? furnitureLying(seatItem.type, seatItem.direction).cover
+        : furnitureSeatCover(seatItem.type, seatItem.direction));
     const cover = under && coverArt ? { ...under, id: SEAT_COVER_ID, art: coverArt } : null;
     coverDrawn = cover !== null;
-    legsBefore = under && facesAway(sitting.direction) ? under.id : null;
+    legsBefore = under && !sitting.bed && facesAway(sitting.direction) ? under.id : null;
+    lyingIn = under && sitting.bed ? under.id : null;
     view?.setFurniture(cover ? [...sprites, cover] : sprites);
     updateDepth(true);
     if (!selection) {
@@ -847,7 +887,7 @@ export async function startGame(
   /** Atravessa o vão e para no tile do outro lado (`throughDoor`). */
   const walkThrough = (edge: Edge) => {
     const from = walker.pathStart;
-    const target = throughDoor(room, edge, from, (tile) => findPath(from, tile, isWalkable, step));
+    const target = throughDoor(room, edge, from, pathFromHere);
     if (!target) {
       showMessage('Tem móvel no caminho dessa porta.');
       return;
@@ -868,17 +908,42 @@ export async function startGame(
       showMessage('Não tem como chegar nesse lugar.');
       return;
     }
-    seat = { id: item.id, tile, direction: item.direction, height: furnitureSeat(item.type) };
+    seat = {
+      id: item.id,
+      tile,
+      direction: item.direction,
+      height: furnitureSeat(item.type),
+      bed: false,
+    };
     walker.follow(path);
     marker = tile;
   };
-  /** Sai do assento: sentado, dá um passo para fora (a frente primeiro); indo sentar, para. */
+  /** Vai deitar na cama `item`: anda até o lado dela e deita com a cabeça no travesseiro. */
+  const lieOn = (item: PlacedFurniture) => {
+    const { head } = bedTiles(item);
+    if (seat?.id === item.id && sameTile(walker.destination, head)) return;
+    const path = pathToBed(walker.pathStart, head, item.direction, isWalkable, step);
+    if (!path) {
+      showMessage('Não tem como chegar nessa cama.');
+      return;
+    }
+    seat = { id: item.id, tile: head, direction: item.direction, height: 0, bed: true };
+    walker.follow(path);
+    marker = head;
+  };
+  /**
+   * Sai do assento: sentado, dá um passo para fora (a frente primeiro);
+   * deitado, sai da cama pelo lado; indo sentar ou deitar, para.
+   */
   const standUp = () => {
     if (!seat) return;
-    const { tile, direction } = seat;
+    const { tile, direction, bed } = seat;
     const wasSeated = seated();
     seat = null;
-    if (wasSeated) {
+    if (wasSeated && bed) {
+      const exit = bedExit(tile, direction, isWalkable, step);
+      if (exit) walker.follow(exit);
+    } else if (wasSeated) {
       const exit = seatExit(tile, direction, isWalkable, step);
       if (exit) walker.follow([exit]);
     } else {
@@ -916,18 +981,23 @@ export async function startGame(
     layout = next;
     saveLayout(layout);
     updateBlocked();
-    // O assento saiu do lugar (guardado, girado, a obra passou): o avatar fica de pé.
+    // O assento (ou a cama) saiu do lugar (guardado, girado, a obra passou): o avatar fica de pé.
     if (seat) {
-      const { id, tile, direction } = seat;
+      const { id, tile, direction, bed } = seat;
       const item = layout.placed.find((p) => p.id === id);
       const still =
-        item?.direction === direction && occupiedTiles(item).some((t) => sameTile(t, tile));
+        item?.direction === direction &&
+        (bed
+          ? sameTile(bedTiles(item).head, tile)
+          : occupiedTiles(item).some((t) => sameTile(t, tile)));
       if (!still) seat = null;
     }
     if (walker.isWalking) {
-      const path = seat
-        ? pathToSeat(walker.pathStart, seat.tile, seat.direction, isWalkable, step)
-        : findPath(walker.pathStart, walker.destination, isWalkable, step);
+      const path = !seat
+        ? findPath(walker.pathStart, walker.destination, isWalkable, step)
+        : seat.bed
+          ? pathToBed(walker.pathStart, seat.tile, seat.direction, isWalkable, step)
+          : pathToSeat(walker.pathStart, seat.tile, seat.direction, isWalkable, step);
       walker.follow(path ?? []);
       if (!path) {
         marker = null;
@@ -1006,12 +1076,34 @@ export async function startGame(
 
   // Desenho do avatar: vira para onde anda e alterna os passos; parado, fica virado.
   const avatarImages = new Map<string, AvatarImage>();
+  /** A cabeça deitada, de frente e de costas. */
+  const lyingHeads = new Map<boolean, { image: AvatarImage; center: AvatarPoint }>();
   let facing: Facing = { view: 'frente', mirrored: false };
   let walkingMs = 0;
   let shownAvatar = '';
   const updateAvatar = (dtMs: number) => {
     const heading = walker.heading;
     const sitting = seated();
+    // Deitado: só a cabeça, girada no travesseiro (o corpo está na coberta da cama).
+    if (sitting?.bed) {
+      const shown = `deitado|${sitting.direction}`;
+      if (!view || shown === shownAvatar) return;
+      shownAvatar = shown;
+      const back = sitting.direction >= 2;
+      let head = lyingHeads.get(back);
+      if (!head) {
+        head = composeLyingHead(look, back);
+        lyingHeads.set(back, head);
+      }
+      view.setAvatarArt({
+        image: head.image,
+        mirrored: sitting.direction % 2 === 1,
+        feet: head.center,
+        shadow: false,
+        legs: null,
+      });
+      return;
+    }
     if (heading) {
       facing = facingFor(heading.x, heading.y, facing);
       walkingMs += dtMs;
@@ -1052,12 +1144,25 @@ export async function startGame(
     });
   };
 
+  /** Deitado: o ponto do mundo onde fica o meio da cabeça, no travesseiro da cama. */
+  const headOnPillow = (): Point | null => {
+    const bed = lying();
+    const item = bed && placedNow(bed.id);
+    if (!item) return null;
+    const { art, head } = furnitureLying(item.type, item.direction);
+    const rect = furnitureRect(item, art);
+    return {
+      x: rect.x + (rect.mirrored ? art.width - head.x : head.x) * ART_SCALE,
+      y: rect.y + head.y * ART_SCALE,
+    };
+  };
+
   const onFrame = (dtMs: number) => {
     walker.update(dtMs);
     updateAvatar(dtMs);
     if (!renovation) updateDoors(dtMs);
     if (!walker.isWalking) marker = null;
-    view?.setAvatar(tileToWorld(walker.position));
+    view?.setAvatar(headOnPillow() ?? tileToWorld(walker.position));
     view?.setMarker(renovation ? null : marker);
     // O avatar mudou de cômodo (as paredes que tampam o novo abaixam), ou
     // sentou ou levantou (o que tampa ele sentado entra ou sai).
@@ -1117,10 +1222,15 @@ export async function startGame(
         return;
       }
       const world = screenToWorld(camera, point);
-      // Tocar na cadeira ou no sofá (ou no piso dele) senta; no sofá, no lugar mais perto.
+      // Tocar na cadeira ou no sofá (ou no piso dele) senta; no sofá, no lugar mais
+      // perto. Tocar na cama deita.
       const item = id ? placedNow(id) : null;
       if (item && isSeat(item)) {
         sitOn(item, seatTileNear(item, world, furnitureSeat(item.type) * ART_SCALE));
+        return;
+      }
+      if (item && isBed(item)) {
+        lieOn(item);
         return;
       }
       if (id) {
@@ -1135,9 +1245,16 @@ export async function startGame(
         sitOn(seatHere, tile);
         return;
       }
+      const bedHere = layout.placed.find(
+        (p) => isBed(p) && occupiedTiles(p).some((t) => sameTile(t, tile)),
+      );
+      if (bedHere) {
+        lieOn(bedHere);
+        return;
+      }
       if (sameTile(tile, walker.destination)) return;
       // Tile bloqueado, fora da sala ou sem caminho: o avatar não sai do lugar.
-      const path = findPath(walker.pathStart, tile, isWalkable, step);
+      const path = pathFromHere(tile);
       if (!path) return;
       seat = null;
       walker.follow(path);
@@ -1450,6 +1567,7 @@ export async function startGame(
       look = sanitizeLook(next);
       saveLook(look);
       avatarImages.clear();
+      lyingHeads.clear();
       shownAvatar = '';
       updateAvatar(0);
       emit();

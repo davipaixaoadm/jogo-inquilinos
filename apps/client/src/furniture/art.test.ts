@@ -5,6 +5,7 @@ import {
   furnitureArtIds,
   furnitureFrame,
   furnitureFrameCount,
+  furnitureLying,
   furnitureSeat,
   furnitureSeatCover,
   furnitureSurface,
@@ -99,6 +100,34 @@ describe('arte dos móveis', () => {
       }
     }
     expect(furnitureFrameCount('cama-f1-1')).toBe(1);
+  });
+
+  it('a cama tem o desenho deitado: a cabeça no travesseiro e a coberta por cima', () => {
+    const beds = Object.values(FURNITURE_TYPES).filter((t) => t.bed);
+    expect(beds.map((t) => t.id)).toEqual([1, 2, 3, 4, 5].map((n) => `cama-f1-${n}`));
+    for (const { id } of beds) {
+      for (const direction of [0, 2] as Direction[]) {
+        const art = furnitureArt(id, direction);
+        const lying = furnitureLying(id, direction);
+        expect([lying.art.width, lying.art.rows]).toEqual([art.width, art.rows]);
+        expect([lying.cover.width, lying.cover.rows]).toEqual([art.width, art.rows]);
+        // A coberta é um pedaço do desenho deitado. De costas é só a cabeceira
+        // que passa da altura do travesseiro (nas camas simples, nada).
+        const painted = [...lying.cover.pixels.keys()].filter((i) => lying.cover.pixels[i]! > 0);
+        if (direction === 0) expect(painted.length).toBeGreaterThan(50);
+        for (const i of painted) expect(lying.cover.pixels[i]).toBe(lying.art.pixels[i]);
+        // A cabeça fica em cima da cama: o travesseiro está logo abaixo do centro dela.
+        const { x, y } = lying.head;
+        const below = [0, 1, 2, 3].map(
+          (dy) => lying.art.pixels[(Math.floor(y) + dy) * art.width + Math.floor(x)]!,
+        );
+        expect(Math.max(...below)).toBeGreaterThan(0);
+        // De frente a cabeça fica à direita (cabeceira atrás), de costas à esquerda.
+        if (direction === 0) expect(x).toBeGreaterThan(art.width / 2);
+        else expect(x).toBeLessThan(art.width / 2);
+      }
+    }
+    expect(() => furnitureLying('sofa-f1-1', 0)).toThrow();
   });
 
   it('toda arte é de um móvel do catálogo', () => {
