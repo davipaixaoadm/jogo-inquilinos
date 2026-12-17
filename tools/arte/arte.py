@@ -23,6 +23,9 @@ FAR = float('-inf')
 TIE = 1e-6
 # Folga (em px de altura) para um detalhe contar como visível na superfície.
 SEEN = 1.0
+# Deitado: o meio da cabeça fica esta altura (px) acima do topo do travesseiro
+# (ela afunda um pouco nele).
+HEAD_LIFT = 1.5
 
 
 def inside(poly, px, py):
@@ -60,6 +63,9 @@ class Art:
         # vai até w - x0 em x. O que fica fora disso e acima do assento, do lado
         # da câmera, tampa o avatar sentado (`cover_rows`).
         self.sitter = None
+        # Cama: (x, y, topo) do meio do travesseiro, o y do pescoço (onde a
+        # coberta começa) e o y onde o travesseiro começa (`lie_cover`, `lie_head`).
+        self.lie = None
         self.W = (w + d) * 16
         self.R = (w + d) * 8 + height
         self.color = [[0] * self.W for _ in range(self.R)]
@@ -288,6 +294,65 @@ class Art:
         while y <= y1 + 1e-9:
             self.line((x0, y, h), (x1, y, h), c, only)
             y += 0.02
+
+    def drape(self, idx, x0, x1, y0, y1, h0, bump, top, left, right):
+        """Relevo no topo da peça `idx` (a coberta por cima de quem está deitado):
+        no retângulo x0..x1, y0..y1 do modelo, a superfície sobe a h0 + bump(x, y).
+        É a mesma peça, sem contorno por dentro: só a inclinação muda o tom,
+        como nas faces da caixa (virada para +x, `right`; para +y, `left`)."""
+        lift = max(bump(x0 + (x1 - x0) * i / 20, y0 + (y1 - y0) * j / 40)
+                   for i in range(21) for j in range(41)) + 1
+        for py in range(self.R):
+            for px in range(self.W):
+                u = (px + 0.5 - self.d * 16) / 16  # x - y
+                v = (py + 0.5 - self.h) / 8  # x + y - h/8
+                hit = None
+                h = h0 + lift
+                while h >= h0 - 1e-9:  # de cima (mais perto da câmera) para baixo
+                    s = v + h / 8
+                    x, y, _ = self.tr(((u + s) / 2, (s - u) / 2, h))
+                    if x0 <= x <= x1 and y0 <= y <= y1 and h <= h0 + bump(x, y):
+                        hit = (x, y, h0 + bump(x, y))
+                        break
+                    h -= 0.05
+                if hit is None:
+                    continue
+                x, y, hh = hit
+                e = 0.02
+                # inclinação em px de altura por px de chão (1 tile ~ 17 px)
+                gx = (bump(x + e, y) - bump(x - e, y)) / (2 * e) / 17
+                gy = (bump(x, y + e) - bump(x, y - e)) / (2 * e) / 17
+                if self.back:  # de costas, +x e +y do modelo viram -x e -y
+                    gx, gy = -gx, -gy
+                nx, ny = -gx, -gy  # a normal (-gx, -gy, 1), sem a altura
+                c = top if max(nx, ny) < 0.5 else right if nx > ny else left
+                self.put(px, py, hh, c, idx)
+
+    def lie_cover(self):
+        """Cama com alguém deitado: o que fica na frente da cabeça (vai por cima
+        dela). De frente, a coberta, do pescoço para o pé; de costas, a
+        cabeceira (antes do travesseiro) acima do travesseiro."""
+        x0, y0, top, neck, pillow = self.lie
+        rows = []
+        for py in range(self.R):
+            row = []
+            for px in range(self.W):
+                c, h = self.color[py][px], self.depth[py][px]
+                keep = False
+                if c:
+                    u = (px + 0.5 - self.d * 16) / 16
+                    s = (py + 0.5 - self.h) / 8 + h / 8
+                    x, y, _ = self.tr(((u + s) / 2, (s - u) / 2, h))
+                    keep = y < pillow - TIE and h > top - 1 if self.back else y > neck + TIE
+                row.append(SYM[c - 1] if keep else '.')
+            rows.append(''.join(row))
+        return rows
+
+    def lie_head(self):
+        """Onde vai o meio da cabeça de quem deita (em px do desenho)."""
+        x0, y0, top, _, _ = self.lie
+        x, y = self.proj(*self.tr((x0, y0, top + HEAD_LIFT)))
+        return {'x': round(x, 2), 'y': round(y, 2)}
 
     def rows(self):
         return [''.join('.' if c == 0 else SYM[c - 1] for c in row) for row in self.color]

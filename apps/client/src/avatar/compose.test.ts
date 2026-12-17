@@ -3,6 +3,7 @@ import {
   AVATAR_ART,
   BODIES,
   composeAvatar,
+  composeLyingHead,
   POSES,
   readAvatarData,
   SLOTS,
@@ -327,6 +328,62 @@ describe('sentado de costas', () => {
       expect(Math.max(...xs)).toBeLessThanOrEqual(Math.max(...waist));
     }
     expect(solid(hip + 2)).toEqual([]);
+  });
+});
+
+describe('deitado', () => {
+  const dressed: Look = {
+    ...DEFAULT_LOOK,
+    hat: { id: 'bone', color: 'azul' },
+    glasses: { id: 'oculos-escuros', color: 'preto' },
+  };
+  const neck = AVATAR_ART.poses.homem.frente.parado.rows.findIndex((row) => /[nN]/.test(row));
+
+  it('a cabeça é só do pescoço para cima, de olhos fechados', () => {
+    const head = composeAvatar(DEFAULT_LOOK, 'frente', 'parado', 'cabeca');
+    const whole = composeAvatar(DEFAULT_LOOK, 'frente', 'parado');
+    const eye = find(DEFAULT_LOOK, 'E');
+    for (let y = 0; y < head.rows; y++) {
+      for (let x = 0; x < head.width; x++) {
+        // Abaixo do pescoço, nada; na linha dele, só o contorno do queixo.
+        if (y > neck) expect(hex(head, x, y), `${x},${y}`).toBeNull();
+        else if (y === neck) expect([null, AVATAR_ART.outline]).toContain(hex(head, x, y));
+        else if (y !== eye.y) expect(hex(head, x, y), `${x},${y}`).toBe(hex(whole, x, y));
+      }
+    }
+    // Os olhos viram um traço no tom escuro da pele.
+    const skin = tones('pele', DEFAULT_LOOK.skin);
+    expect(hex(head, eye.x, eye.y)).toBe(skin[2]);
+    expect(hex(head, eye.x - 1, eye.y)).toBe(skin[2]);
+    expect(hex(whole, eye.x, eye.y)).toBe(AVATAR_ART.eye);
+  });
+
+  it('dorme sem chapéu e sem óculos', () => {
+    const plain = composeAvatar(DEFAULT_LOOK, 'frente', 'parado', 'cabeca');
+    const head = composeAvatar(dressed, 'frente', 'parado', 'cabeca');
+    expect(head.rgba).toEqual(plain.rgba);
+    expect(composeAvatar(dressed, 'frente', 'parado').rgba).not.toEqual(
+      composeAvatar(DEFAULT_LOOK, 'frente', 'parado').rgba,
+    );
+  });
+
+  it('a cabeça deita girada: de frente no sentido horário, de costas no anti-horário', () => {
+    const upright = composeAvatar(DEFAULT_LOOK, 'frente', 'parado', 'cabeca');
+    for (const back of [false, true]) {
+      const { image, center } = composeLyingHead(DEFAULT_LOOK, back);
+      expect([image.width, image.rows]).toEqual([neck + 1, upright.width]);
+      for (let y = 0; y <= neck; y++) {
+        for (let x = 0; x < upright.width; x++) {
+          const [X, Y] = back ? [y, upright.width - 1 - x] : [neck - y, x];
+          expect(hex(image, X, Y)).toBe(hex(upright, x, y));
+        }
+      }
+      // O meio da cabeça (9 linhas a partir do canto dela) fica dentro da imagem.
+      const middle = AVATAR_ART.poses.homem.frente.parado.head.y + 4.5;
+      expect(center).toEqual(
+        back ? { x: middle, y: upright.width / 2 } : { x: neck + 1 - middle, y: upright.width / 2 },
+      );
+    }
   });
 });
 

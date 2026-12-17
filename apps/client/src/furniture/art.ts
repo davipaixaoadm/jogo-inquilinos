@@ -3,7 +3,9 @@ import {
   backSpriteFromFile,
   coverSpriteFromFile,
   frameSpritesFromFile,
+  lyingSpritesFromFile,
   spriteFromFile,
+  type LyingSprite,
   type Sprite,
 } from '../art/sprite';
 
@@ -13,8 +15,9 @@ import {
  * O arquivo tem o desenho de frente e, se o móvel gira nas 4 direções, o de
  * costas, o móvel com tampo diz a altura dele (`surface`), o assento também
  * (`seat`) e traz o que fica na frente do avatar sentado (`frontCover` e
- * `backCover`), e a porta traz os desenhos dela abrindo (`frames`). A arte é
- * gerada por código em `tools/arte`.
+ * `backCover`), a porta traz os desenhos dela abrindo (`frames`) e a cama, o
+ * desenho com o avatar deitado (`lying`). A arte é gerada por código em
+ * `tools/arte`.
  */
 const files = import.meta.glob<unknown>('./*.json', { eager: true, import: 'default' });
 
@@ -30,6 +33,8 @@ interface FurnitureArt {
   /** O que tampa o avatar sentado, em cada desenho (só no assento; de frente, só com braço). */
   frontCover: Sprite | null;
   backCover: Sprite | null;
+  /** A cama com o avatar deitado, de frente e de costas (só na cama). */
+  lying: { front: LyingSprite; back: LyingSprite } | null;
 }
 
 /** Altura (`surface` ou `seat`) do arquivo: um inteiro positivo, ou null. */
@@ -49,6 +54,7 @@ const ART = new Map<string, FurnitureArt>(
       seat: heightOf(data, 'seat'),
       frontCover: coverSpriteFromFile(data, 'front'),
       backCover: coverSpriteFromFile(data, 'back'),
+      lying: lyingSpritesFromFile(data),
     },
   ]),
 );
@@ -127,4 +133,16 @@ export function furnitureSeatCover(typeId: string, direction: Direction): Sprite
     throw new Error(`Assento sem encosto: ${typeId}`);
   }
   return direction >= 2 ? art.backCover : art.frontCover;
+}
+
+/**
+ * A cama com o avatar deitado no desenho da direção (frente nas 0 e 1, costas
+ * nas 2 e 3): a cama com o corpo marcado na coberta, a parte que vai por cima
+ * da cabeça e o centro da cabeça no travesseiro, em px da imagem sem espelhar.
+ * Lança erro se o móvel não é cama ou se falta o desenho na arte.
+ */
+export function furnitureLying(typeId: string, direction: Direction): LyingSprite {
+  const lying = ART.get(typeId)?.lying;
+  if (!furnitureType(typeId).bed || !lying) throw new Error(`Cama sem deitado: ${typeId}`);
+  return direction >= 2 ? lying.back : lying.front;
 }

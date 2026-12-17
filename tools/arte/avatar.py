@@ -887,7 +887,12 @@ SHINS = 'sSkK'
 
 def compose(d, look, view, pose, part=None):
     """O mesmo que o jogo faz (apps/client/src/avatar/compose.ts), para a prévia.
-    Com `part` ('corpo' ou 'canelas'), só aquela parte, com o contorno dela."""
+    Com `part` ('corpo', 'canelas' ou 'cabeca'), só aquela parte, com o contorno dela.
+    A 'cabeca' é a de dormir: de olhos fechados, sem chapéu e sem óculos."""
+    asleep = part == 'cabeca'
+    if asleep:
+        look = dict(look, hat={'id': 'sem-chapeu', 'color': look['hat']['color']},
+                    glasses={'id': 'sem-oculos', 'color': look['glasses']['color']})
     p = d['poses'][look['body']][view][pose]
     rows = p['rows']
     mat = [[None] * W for _ in range(H)]
@@ -927,6 +932,10 @@ def compose(d, look, view, pose, part=None):
             if c == '.':
                 continue
             owner[y][x] = None
+            if c == 'E' and asleep:  # olho fechado: um traço de 2 px no tom escuro da pele
+                for X in (x - 1, x) if x > 0 and row[x - 1] != 'O' else (x,):
+                    mat[y][X], tone[y][X] = ('pele', look['skin']), 2
+                continue
             if c in 'OE':
                 mat[y][x] = c
                 continue
@@ -976,7 +985,11 @@ def compose(d, look, view, pose, part=None):
     paint_layers(body_layers)
     hair('front')
     paint_layers(layers)
-    if part:
+    if part == 'cabeca':  # só a cabeça, do pescoço para cima (deitado)
+        neck = next(y for y, row in enumerate(rows) if 'n' in row or 'N' in row)
+        for y in range(neck, H):
+            mat[y] = [None] * W
+    elif part:
         for y in range(H):
             for x in range(W):
                 if (rows[y][x] in SHINS) != (part == 'canelas'):

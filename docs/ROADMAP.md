@@ -69,7 +69,7 @@ Princípio: cada fase termina com algo jogável no celular.
 - [x] Chapéus: boné, gorro e chapéu de aba, em 12 cores, por cima do cabelo.
 - [x] Acessórios: óculos (e escuros), brinco (e argola), colar e relógio, em 12 cores, numa aba Acessórios junto com o chapéu.
 - [x] Sentar na cadeira e no sofá: tocar no assento leva o avatar até ele, virado para a frente do móvel.
-- [ ] Deitar na cama.
+- [x] Deitar na cama: tocar na cama leva o avatar até ela, e ele deita coberto, com a cabeça no travesseiro e o corpo marcado na coberta.
 - [ ] Próximos móveis, um por vez, cada um em 5 níveis.
 - [ ] Arte e descrições dos outros fabricantes (regiões 2 em diante).
 
