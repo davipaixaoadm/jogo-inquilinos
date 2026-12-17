@@ -10,6 +10,11 @@ export type AvatarBody = 'homem' | 'mulher';
 export type AvatarView = 'frente' | 'costas';
 /** Parado, os 4 quadros do andar (contato e passagem) e sentado. */
 export type AvatarPose = 'parado' | 'passo1' | 'meio1' | 'passo2' | 'meio2' | 'sentado';
+/**
+ * Uma parte do avatar, com o contorno dela: sentado de costas, as canelas (e os
+ * sapatos) vão antes do assento e o corpo, depois.
+ */
+export type AvatarPart = 'corpo' | 'canelas';
 /** Roupa (cima, baixo, pés) e acessórios. */
 export type GarmentSlot =
   'top' | 'bottom' | 'shoes' | 'necklace' | 'watch' | 'earrings' | 'glasses' | 'hat';
@@ -146,6 +151,8 @@ const SKIN_REGIONS = 'FNH';
 const SPOTS: Readonly<Record<string, string>> = { W: 'A' };
 /** Os tons das camadas de acessório (claro, médio, escuro); O é o contorno. */
 const LAYER_TONES = 'XCc';
+/** As letras das canelas e dos sapatos nos desenhos: a parte `canelas`. */
+const SHIN_LETTERS = 'sSkK';
 
 const files = import.meta.glob<unknown>('./avatar.json', { eager: true, import: 'default' });
 
@@ -225,12 +232,14 @@ const tonesOf = (data: AvatarData, kind: ColorKind, id: string): readonly string
  * espelha). Na ordem: o cabelo de trás, o corpo (cada região na cor da peça
  * que cobre ela, ou da pele), a saia, o tom claro na beirada esquerda da parte
  * de cima, o colar, o cabelo da frente, as camadas da cabeça (o chapéu por
- * último) e, por fim, o contorno em volta.
+ * último) e, por fim, o contorno em volta. Com `part`, só aquela parte (pela
+ * letra do desenho em cada pixel), com o contorno dela.
  */
 export function composeAvatar(
   look: Look,
   view: AvatarView,
   pose: AvatarPose,
+  part?: AvatarPart,
   data: AvatarData = AVATAR_ART,
 ): AvatarImage {
   const { width, height } = data;
@@ -332,6 +341,12 @@ export function composeAvatar(
   paintLayers(bodyLayers);
   paintHair('front');
   paintLayers(layers);
+  if (part) {
+    for (let i = 0; i < size; i++) {
+      const shin = SHIN_LETTERS.includes(art.rows[Math.floor(i / width)]![i % width]!);
+      if (shin !== (part === 'canelas')) ramp[i] = null;
+    }
+  }
 
   /** Saia: fecha o vão entre as pernas, abre 1 px nas duas últimas linhas, barra escura. */
   function paintSkirt(slot: GarmentSlot) {
@@ -388,21 +403,4 @@ export function composeAvatar(
     }
   }
   return { width, rows: height, rgba };
-}
-
-/**
- * A imagem cortada na linha `row`: em cima (as linhas antes dela) e embaixo
- * (dela para baixo), as duas do tamanho da imagem e transparentes no resto.
- * Sentado de costas, as canelas (embaixo do quadril) vão antes do assento.
- */
-export function splitAvatarImage(image: AvatarImage, row: number): [AvatarImage, AvatarImage] {
-  const cut = Math.max(0, Math.min(image.rows, row)) * image.width * 4;
-  const top = new Uint8ClampedArray(image.rgba.length);
-  const bottom = new Uint8ClampedArray(image.rgba.length);
-  top.set(image.rgba.subarray(0, cut));
-  bottom.set(image.rgba.subarray(cut), cut);
-  return [
-    { ...image, rgba: top },
-    { ...image, rgba: bottom },
-  ];
 }

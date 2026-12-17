@@ -6,7 +6,6 @@ import {
   POSES,
   readAvatarData,
   SLOTS,
-  splitAvatarImage,
   VIEWS,
   type AvatarImage,
   type AvatarView,
@@ -260,23 +259,65 @@ describe('visual do avatar', () => {
 });
 
 describe('sentado de costas', () => {
-  it('corta embaixo do quadril: em cima o corpo, embaixo as canelas', () => {
-    const image = composeAvatar(DEFAULT_LOOK, 'costas', 'sentado');
-    const cut = AVATAR_ART.hips.costas.y + 1;
-    const [body, legs] = splitAvatarImage(image, cut);
-    const painted = (img: AvatarImage, from: number, to: number) => {
-      let n = 0;
-      for (let y = from; y < to; y++)
-        for (let x = 0; x < img.width; x++) n += hex(img, x, y) ? 1 : 0;
-      return n;
-    };
-    expect(painted(body, cut, image.rows)).toBe(0);
-    expect(painted(legs, 0, cut)).toBe(0);
-    expect(painted(legs, cut, image.rows)).toBeGreaterThan(10);
-    for (let y = 0; y < image.rows; y++) {
-      for (let x = 0; x < image.width; x++) {
-        expect(hex(y < cut ? body : legs, x, y)).toBe(hex(image, x, y));
+  const saia: Look = { ...DEFAULT_LOOK, body: 'mulher', bottom: { id: 'saia', color: 'preto' } };
+
+  it('separa corpo e canelas pela letra do desenho', () => {
+    for (const look of [DEFAULT_LOOK, saia]) {
+      const rows = AVATAR_ART.poses[look.body].costas.sentado.rows;
+      const image = composeAvatar(look, 'costas', 'sentado');
+      const body = composeAvatar(look, 'costas', 'sentado', 'corpo');
+      const legs = composeAvatar(look, 'costas', 'sentado', 'canelas');
+      for (let y = 0; y < image.rows; y++) {
+        for (let x = 0; x < image.width; x++) {
+          const char = rows[y]![x]!;
+          if (char === '.') continue;
+          const shin = 'sSkK'.includes(char);
+          expect(hex(shin ? legs : body, x, y)).toBe(hex(image, x, y));
+          // A outra parte tem, no máximo, o contorno ali.
+          expect([null, AVATAR_ART.outline]).toContain(hex(shin ? body : legs, x, y));
+        }
       }
+    }
+  });
+
+  it('cada parte fecha com o contorno dela', () => {
+    for (const look of [DEFAULT_LOOK, saia]) {
+      for (const part of ['corpo', 'canelas'] as const) {
+        const image = composeAvatar(look, 'costas', 'sentado', part);
+        let solid = 0;
+        for (let y = 0; y < image.rows; y++) {
+          for (let x = 0; x < image.width; x++) {
+            const color = hex(image, x, y);
+            if (color === null || color === AVATAR_ART.outline) continue;
+            solid++;
+            for (const [dx, dy] of [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ] as const) {
+              const X = x + dx;
+              const Y = y + dy;
+              if (X >= 0 && Y >= 0 && X < image.width && Y < image.rows)
+                expect(hex(image, X, Y), `${part} ${x},${y}`).not.toBeNull();
+            }
+          }
+        }
+        expect(solid).toBeGreaterThan(10);
+      }
+    }
+  });
+
+  it('o quadril desce 3 linhas e tampa o assento', () => {
+    const body = composeAvatar(DEFAULT_LOOK, 'costas', 'sentado', 'corpo');
+    const { y: hip } = AVATAR_ART.hips.costas;
+    for (let y = hip; y < hip + 3; y++) {
+      let solid = 0;
+      for (let x = 0; x < body.width; x++) {
+        const color = hex(body, x, y);
+        if (color !== null && color !== AVATAR_ART.outline) solid++;
+      }
+      expect(solid, `linha ${y}`).toBeGreaterThanOrEqual(4);
     }
   });
 });

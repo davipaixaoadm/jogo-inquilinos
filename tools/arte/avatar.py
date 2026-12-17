@@ -354,9 +354,10 @@ LEGS = {
 # joelho. De frente, as coxas vêm para a frente (para baixo e para a direita, a
 # de longe acima e à direita) e as canelas descem retas até o pé, que fica mais
 # baixo que o tile (está à frente dele). De costas, as coxas vão para longe,
-# escondidas atrás do quadril, e as canelas descem do outro lado do assento,
-# mais altas (mais longe). O jogo desenha as canelas antes do assento (só a
-# parte de baixo aparece, embaixo dele), o resto depois, e o encosto por cima.
+# escondidas atrás do quadril, que fica largo em cima do assento, e as canelas
+# descem do outro lado dele, mais altas (mais longe). O jogo desenha as canelas
+# (s, S, k, K) à parte, antes do assento (só a ponta aparece, embaixo dele), o
+# resto depois, cada parte com o contorno dela, e o encosto por cima.
 LEGS[('frente', 'sentado')] = """
 .....LLLLOlll..
 .....LLLLLLOl..
@@ -369,12 +370,12 @@ LEGS[('frente', 'sentado')] = """
 ..........KKK..
 """
 LEGS[('costas', 'sentado')] = """
-.....llOLLLLL..
+....lllOLLL....
+....lllOLLL.SS.
+.....llOLL..SS.
 .........ss.SS.
 .........ss.SS.
-.........ss.SS.
-.........kk.SS.
-............KK.
+.........kk.KK.
 ............KK.
 """
 
@@ -880,8 +881,13 @@ SKIN_REGIONS = 'FNH'
 SPOTS = {'W': 'A'}
 
 
-def compose(d, look, view, pose):
-    """O mesmo que o jogo faz (apps/client/src/avatar/compose.ts), para a prévia."""
+# Canelas e sapatos: sentado de costas, o jogo desenha esta parte à parte.
+SHINS = 'sSkK'
+
+
+def compose(d, look, view, pose, part=None):
+    """O mesmo que o jogo faz (apps/client/src/avatar/compose.ts), para a prévia.
+    Com `part` ('corpo' ou 'canelas'), só aquela parte, com o contorno dela."""
     p = d['poses'][look['body']][view][pose]
     rows = p['rows']
     mat = [[None] * W for _ in range(H)]
@@ -970,6 +976,11 @@ def compose(d, look, view, pose):
     paint_layers(body_layers)
     hair('front')
     paint_layers(layers)
+    if part:
+        for y in range(H):
+            for x in range(W):
+                if (rows[y][x] in SHINS) != (part == 'canelas'):
+                    mat[y][x] = None
     out = [[None] * W for _ in range(H)]
     for y in range(H):
         for x in range(W):
