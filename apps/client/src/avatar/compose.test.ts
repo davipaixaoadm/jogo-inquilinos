@@ -6,6 +6,7 @@ import {
   POSES,
   readAvatarData,
   SLOTS,
+  splitAvatarImage,
   VIEWS,
   type AvatarImage,
   type AvatarView,
@@ -255,6 +256,28 @@ describe('visual do avatar', () => {
     expect(tones('pele', look.skin)).toContain(
       hex(composeAvatar(look, 'frente', 'parado'), stud.x, stud.y),
     );
+  });
+});
+
+describe('sentado de costas', () => {
+  it('corta embaixo do quadril: em cima o corpo, embaixo as canelas', () => {
+    const image = composeAvatar(DEFAULT_LOOK, 'costas', 'sentado');
+    const cut = AVATAR_ART.hips.costas.y + 1;
+    const [body, legs] = splitAvatarImage(image, cut);
+    const painted = (img: AvatarImage, from: number, to: number) => {
+      let n = 0;
+      for (let y = from; y < to; y++)
+        for (let x = 0; x < img.width; x++) n += hex(img, x, y) ? 1 : 0;
+      return n;
+    };
+    expect(painted(body, cut, image.rows)).toBe(0);
+    expect(painted(legs, 0, cut)).toBe(0);
+    expect(painted(legs, cut, image.rows)).toBeGreaterThan(10);
+    for (let y = 0; y < image.rows; y++) {
+      for (let x = 0; x < image.width; x++) {
+        expect(hex(y < cut ? body : legs, x, y)).toBe(hex(image, x, y));
+      }
+    }
   });
 });
 

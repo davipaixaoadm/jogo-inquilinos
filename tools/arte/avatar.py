@@ -355,8 +355,8 @@ LEGS = {
 # de longe acima e à direita) e as canelas descem retas até o pé, que fica mais
 # baixo que o tile (está à frente dele). De costas, as coxas vão para longe,
 # escondidas atrás do quadril, e as canelas descem do outro lado do assento,
-# escondidas por ele: só fica o quadril, em cima do assento. O encosto, na
-# frente, tampa as costas (o jogo desenha ele por cima do avatar).
+# mais altas (mais longe). O jogo desenha as canelas antes do assento (só a
+# parte de baixo aparece, embaixo dele), o resto depois, e o encosto por cima.
 LEGS[('frente', 'sentado')] = """
 .....LLLLOlll..
 .....LLLLLLOl..
@@ -370,6 +370,12 @@ LEGS[('frente', 'sentado')] = """
 """
 LEGS[('costas', 'sentado')] = """
 .....llOLLLLL..
+.........ss.SS.
+.........ss.SS.
+.........ss.SS.
+.........kk.SS.
+............KK.
+............KK.
 """
 
 VIEWS = ('frente', 'costas')

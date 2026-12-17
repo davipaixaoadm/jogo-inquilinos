@@ -8,6 +8,8 @@ import type { Point } from '../iso';
 
 /** Id do avatar na ordem de desenho. */
 export const AVATAR_ID = 'avatar';
+/** Id das canelas do avatar sentado de costas na ordem de desenho (logo antes do assento). */
+export const AVATAR_LEGS_ID = 'avatar-canelas';
 
 /** Móvel para desenhar: a arte e onde ela cai no mundo. */
 export interface FurnitureSprite {
@@ -38,6 +40,13 @@ export interface AvatarArt {
   feet: Point;
   /** A sombra no chão (some sentado: o assento está embaixo). */
   shadow: boolean;
+  /**
+   * Sentado de costas: as canelas, que ficam do outro lado do assento. Vão à
+   * parte, antes dele na ordem (`AVATAR_LEGS_ID`), e só a ponta aparece embaixo
+   * dele. Do tamanho de `image` (que fica sem elas), no mesmo ponto. Null: o
+   * avatar inteiro está em `image`.
+   */
+  legs: AvatarImage | null;
 }
 
 /** Trecho de parede de dentro para desenhar. */

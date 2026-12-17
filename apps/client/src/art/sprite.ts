@@ -81,9 +81,11 @@ export interface SpriteFile {
   /** Desenho de costas (opcional), do mesmo tamanho: o móvel girado 180°. */
   backRows?: string[];
   /**
-   * Assento (opcional): a parte do desenho de costas que fica na frente do
-   * avatar sentado (o encosto), do mesmo tamanho. Vai por cima do avatar.
+   * Assento (opcionais): a parte de cada desenho que fica na frente do avatar
+   * sentado, do mesmo tamanho. Vai por cima do avatar. De frente, o braço de
+   * perto (o assento sem braço não tem); de costas, o encosto e o braço de perto.
    */
+  frontCover?: string[];
   backCover?: string[];
   /**
    * Desenhos do movimento (opcional, gerados por código): a porta abrindo,
@@ -105,10 +107,13 @@ export function backSpriteFromFile(data: unknown): Sprite | null {
   return rows === undefined ? null : readFile(data, rows, ' (costas)');
 }
 
-/** A parte do desenho de costas que tampa o avatar sentado, ou null se o arquivo não tiver. */
-export function coverSpriteFromFile(data: unknown): Sprite | null {
-  const rows = (data as Partial<SpriteFile> | null)?.backCover;
-  return rows === undefined ? null : readFile(data, rows, ' (encosto)');
+/** A parte do desenho de frente ou de costas que tampa o avatar sentado, ou null se não tiver. */
+export function coverSpriteFromFile(data: unknown, view: 'front' | 'back'): Sprite | null {
+  const file = data as Partial<SpriteFile> | null;
+  const rows = view === 'front' ? file?.frontCover : file?.backCover;
+  return rows === undefined
+    ? null
+    : readFile(data, rows, ` (assento, ${view === 'front' ? 'frente' : 'costas'})`);
 }
 
 /** Os desenhos do movimento (a porta abrindo), ou nenhum. */

@@ -16,7 +16,7 @@ import {
   WALL_HEIGHT,
   WALL_LINE,
 } from '../shapes';
-import { AVATAR_ID, type CreateView, type SceneView } from './types';
+import { AVATAR_ID, AVATAR_LEGS_ID, type CreateView, type SceneView } from './types';
 
 const flatten = (points: Point[]) => points.flatMap((p) => [p.x, p.y]);
 
@@ -94,11 +94,27 @@ export const createPixiView: CreateView = async (options) => {
     .ellipse(0, 0, AVATAR_SHADOW.radiusX, AVATAR_SHADOW.radiusY)
     .fill({ color: AVATAR_SHADOW.color, alpha: AVATAR_SHADOW.alpha });
   avatar.addChild(avatarShadow, avatarSprite);
+  // Canelas do avatar sentado de costas: à parte, na ordem antes do assento.
+  const legs = new Container();
+  const legsSprite = new Sprite();
+  legs.addChild(legsSprite);
+  let hasLegs = false;
   const avatarTextures = new Map<AvatarImage, Texture>();
+  /** Põe a imagem do avatar no sprite, com a origem nos pés. */
+  const showAvatarImage = (sprite: Sprite, image: AvatarImage, feet: Point, mirrored: boolean) => {
+    let texture = avatarTextures.get(image);
+    if (!texture) {
+      texture = rgbaTexture(image.rgba, image.width, image.rows);
+      avatarTextures.set(image, texture);
+    }
+    sprite.texture = texture;
+    sprite.anchor.set(feet.x / image.width, feet.y / image.rows);
+    sprite.scale.set(mirrored ? -ART_SCALE : ART_SCALE, ART_SCALE);
+  };
 
   // Móveis e avatar na mesma camada, na ordem que o jogo mandar (zIndex).
   const objects = new Container({ sortableChildren: true });
-  objects.addChild(avatar);
+  objects.addChild(avatar, legs);
   // Quadros: logo acima das paredes, atrás de tudo o que está na sala.
   const wallItems = new Container({ sortableChildren: true });
   // Tapetes: em cima do piso e embaixo do destaque, do marcador e dos objetos.
@@ -120,7 +136,10 @@ export const createPixiView: CreateView = async (options) => {
     }
     return texture;
   };
-  const byId = new Map<string, Container>([[AVATAR_ID, avatar]]);
+  const byId = new Map<string, Container>([
+    [AVATAR_ID, avatar],
+    [AVATAR_LEGS_ID, legs],
+  ]);
   const furnitureIds = new Set<string>();
   // Trechos de parede de dentro: na camada dos objetos, na ordem com eles.
   const pieceIds = new Set<string>();
@@ -135,20 +154,20 @@ export const createPixiView: CreateView = async (options) => {
       root.position.set(camera.x, camera.y);
       root.scale.set(camera.zoom);
     },
-    setAvatar: (world) => avatar.position.set(world.x, world.y),
-    setAvatarArt: ({ image, mirrored, feet, shadow }) => {
+    setAvatar: (world) => {
+      avatar.position.set(world.x, world.y);
+      legs.position.set(world.x, world.y);
+    },
+    setAvatarArt: ({ image, mirrored, feet, shadow, legs: legsImage }) => {
       avatarShadow.visible = shadow;
-      let texture = avatarTextures.get(image);
-      if (!texture) {
-        texture = rgbaTexture(image.rgba, image.width, image.rows);
-        avatarTextures.set(image, texture);
-      }
-      avatarSprite.texture = texture;
-      avatarSprite.anchor.set(feet.x / image.width, feet.y / image.rows);
-      avatarSprite.scale.set(mirrored ? -ART_SCALE : ART_SCALE, ART_SCALE);
+      showAvatarImage(avatarSprite, image, feet, mirrored);
+      hasLegs = legsImage !== null;
+      if (legsImage) showAvatarImage(legsSprite, legsImage, feet, mirrored);
+      legs.visible = avatar.visible && hasLegs;
     },
     setAvatarVisible: (visible) => {
       avatar.visible = visible;
+      legs.visible = visible && hasLegs;
     },
     setMarker: (tile) => {
       if (tile?.x === markerTile?.x && tile?.y === markerTile?.y) return;

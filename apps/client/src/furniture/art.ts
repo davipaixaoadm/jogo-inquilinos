@@ -12,8 +12,8 @@ import {
  * mesmo id (`cama-f1-3.json` é a arte de `cama-f1-3`). Entra no build do jogo.
  * O arquivo tem o desenho de frente e, se o móvel gira nas 4 direções, o de
  * costas, o móvel com tampo diz a altura dele (`surface`), o assento também
- * (`seat`) e traz o encosto, que tampa o avatar sentado de costas
- * (`backCover`), e a porta traz os desenhos dela abrindo (`frames`). A arte é
+ * (`seat`) e traz o que fica na frente do avatar sentado (`frontCover` e
+ * `backCover`), e a porta traz os desenhos dela abrindo (`frames`). A arte é
  * gerada por código em `tools/arte`.
  */
 const files = import.meta.glob<unknown>('./*.json', { eager: true, import: 'default' });
@@ -27,8 +27,9 @@ interface FurnitureArt {
   surface: number | null;
   /** Altura do assento em px da arte (só na cadeira e no sofá). */
   seat: number | null;
-  /** O que tampa o avatar sentado de costas, no desenho de costas (só no assento). */
-  cover: Sprite | null;
+  /** O que tampa o avatar sentado, em cada desenho (só no assento; de frente, só com braço). */
+  frontCover: Sprite | null;
+  backCover: Sprite | null;
 }
 
 /** Altura (`surface` ou `seat`) do arquivo: um inteiro positivo, ou null. */
@@ -46,7 +47,8 @@ const ART = new Map<string, FurnitureArt>(
       frames: frameSpritesFromFile(data),
       surface: heightOf(data, 'surface'),
       seat: heightOf(data, 'seat'),
-      cover: coverSpriteFromFile(data),
+      frontCover: coverSpriteFromFile(data, 'front'),
+      backCover: coverSpriteFromFile(data, 'back'),
     },
   ]),
 );
@@ -114,12 +116,15 @@ export function furnitureSeat(typeId: string): number {
 }
 
 /**
- * O encosto do assento: a parte do desenho de costas que fica na frente do
- * avatar sentado de costas para a câmera (direções 2 e 3), desenhada por cima
- * dele. Lança erro se o móvel é assento no catálogo e não tem o encosto na arte.
+ * O que fica na frente do avatar sentado, no desenho da direção, desenhado por
+ * cima dele: de frente (0 e 1), o braço de perto, ou null se o assento não tem
+ * braço; de costas (2 e 3), o encosto e o braço de perto. Lança erro se o
+ * móvel não é assento ou se falta o encosto na arte.
  */
-export function furnitureSeatCover(typeId: string): Sprite {
-  const cover = ART.get(typeId)?.cover;
-  if (!furnitureType(typeId).seat || !cover) throw new Error(`Assento sem encosto: ${typeId}`);
-  return cover;
+export function furnitureSeatCover(typeId: string, direction: Direction): Sprite | null {
+  const art = ART.get(typeId);
+  if (!furnitureType(typeId).seat || !art?.backCover) {
+    throw new Error(`Assento sem encosto: ${typeId}`);
+  }
+  return direction >= 2 ? art.backCover : art.frontCover;
 }

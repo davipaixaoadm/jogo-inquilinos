@@ -56,9 +56,9 @@ class Art:
         self.surface = None
         # Altura do assento em px inteiros, se o avatar senta nele (vai no JSON).
         self.seat = None
-        # Assento: onde começa o lugar do avatar sentado no modelo, (x0, y0). O
-        # que fica antes disso (o encosto, em y, e o braço de perto, em x) e
-        # acima do assento tampa o avatar sentado de costas (`cover_rows`).
+        # Assento: onde começa o lugar do avatar sentado no modelo, (x0, y0); ele
+        # vai até w - x0 em x. O que fica fora disso e acima do assento, do lado
+        # da câmera, tampa o avatar sentado (`cover_rows`).
         self.sitter = None
         self.W = (w + d) * 16
         self.R = (w + d) * 8 + height
@@ -293,11 +293,19 @@ class Art:
         return [''.join('.' if c == 0 else SYM[c - 1] for c in row) for row in self.color]
 
     def cover_rows(self):
-        """Vista de costas do assento: só o que fica na frente do avatar sentado
-        (o encosto e o braço de perto, acima do assento). O jogo desenha o
-        móvel, o avatar e isto por cima dele. Cada pixel volta ao ponto 3D da
-        superfície que aparece nele (a altura é `depth`) e daí ao modelo."""
+        """Assento: só o que fica na frente do avatar sentado, acima do assento.
+        De frente, o braço de perto (x depois do lugar dele); de costas, o
+        encosto (y antes do lugar dele) e o braço de perto (x antes). O jogo
+        desenha o móvel, o avatar e isto por cima dele. Cada pixel volta ao
+        ponto 3D da superfície que aparece nele (a altura é `depth`) e daí ao
+        modelo. None se não sobra nada (a cadeira sem braço, de frente)."""
         x0, y0 = self.sitter
+
+        def in_front(x, y):
+            if self.back:
+                return x < x0 - TIE or y < y0 - TIE
+            return x > self.w - x0 + TIE
+
         rows = []
         for py in range(self.R):
             row = []
@@ -308,10 +316,10 @@ class Art:
                     u = (px + 0.5 - self.d * 16) / 16  # x - y
                     s = (py + 0.5 - self.h) / 8 + h / 8  # x + y
                     x, y, _ = self.tr(((u + s) / 2, (s - u) / 2, h))
-                    keep = x < x0 or y < y0
+                    keep = in_front(x, y)
                 row.append(SYM[c - 1] if keep else '.')
             rows.append(''.join(row))
-        return rows
+        return rows if any(c != '.' for row in rows for c in row) else None
 
     def file(self, back=None):
         """JSON do editor; `back` é a vista de costas do mesmo modelo (opcional)."""
@@ -322,10 +330,14 @@ class Art:
             data['surface'] = int(round(self.surface))
         if self.seat is not None:
             data['seat'] = int(self.seat)
+        cover = self.sitter is not None and self.cover_rows()
+        if cover:
+            data['frontCover'] = cover
         if back is not None:
             data['backRows'] = back.rows()
-            if back.sitter is not None:
-                data['backCover'] = back.cover_rows()
+            cover = back.sitter is not None and back.cover_rows()
+            if cover:
+                data['backCover'] = cover
         return data
 
     def save(self, path, back=None):

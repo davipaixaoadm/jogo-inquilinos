@@ -59,7 +59,13 @@ import {
   furnitureSeatCover,
   furnitureSurface,
 } from '../furniture/art';
-import { AVATAR_ART, composeAvatar, type AvatarImage, type Look } from '../avatar/compose';
+import {
+  AVATAR_ART,
+  composeAvatar,
+  splitAvatarImage,
+  type AvatarImage,
+  type Look,
+} from '../avatar/compose';
 import { sanitizeLook } from '../avatar/look';
 import { loadLook, saveLook } from '../avatar/lookStorage';
 import { facingFor, walkPose, type Facing } from '../avatar/motion';
@@ -127,6 +133,7 @@ import {
 } from './seats';
 import {
   AVATAR_ID,
+  AVATAR_LEGS_ID,
   type CreateView,
   type FurnitureSprite,
   type SceneView,
@@ -349,10 +356,10 @@ export async function startGame(
     const sitting = seated();
     return sitting && seatedBox(sitting.tile, sitting.direction);
   };
-  /** Sentado de costas para a câmera: o encosto desse assento vai por cima do avatar. */
-  const seatedAway = () => {
+  /** O assento em que está sentado agora, para saber quando desenhar a sala de novo. */
+  const seatedKey = () => {
     const sitting = seated();
-    return sitting && facesAway(sitting.direction) ? sitting : null;
+    return sitting && `${sitting.id}|${sitting.direction}`;
   };
   let view: SceneView | null = null;
   let selection: Selection | null = null;
@@ -537,10 +544,12 @@ export async function startGame(
   /** Portas: na ordem com os objetos, como o trecho de parede delas (depois dele). */
   let doorIds: string[] = [];
   let doorBoxes: DepthBox[] = [];
-  /** Assento de quem está sentado de costas quando a sala foi desenhada (null: ninguém). */
-  let shownAway: string | null = null;
-  /** O encosto está desenhado: vai logo depois do avatar na ordem. */
+  /** Assento de quem estava sentado quando a sala foi desenhada (null: ninguém). */
+  let shownSeat: string | null = null;
+  /** O que tampa o avatar sentado está desenhado: vai logo depois dele na ordem. */
   let coverDrawn = false;
+  /** Sentado de costas: as canelas vão logo antes deste assento na ordem. */
+  let legsBefore: string | null = null;
   /** Reordena móveis, paredes de dentro, portas e avatar (só manda para o motor se mudar). */
   const updateDepth = (force = false) => {
     const boxes = [
@@ -561,6 +570,7 @@ export async function startGame(
       ...wallIds,
       ...floorIds,
       ...base.flatMap((id) => [
+        ...(id === legsBefore ? [AVATAR_LEGS_ID] : []),
         id,
         ...(topIds.get(id) ?? []),
         ...(after.get(id) ?? []),
@@ -680,16 +690,17 @@ export async function startGame(
     );
     furnitureBoxes = objects.map(furnitureBox);
     objectIds = objects.map((p) => p.id);
-    // Sentado de costas: o encosto do assento de novo, igual a ele, por cima do avatar.
-    const away = seatedAway();
-    shownAway = away?.id ?? null;
-    const seatItem = away && visible.find((p) => p.id === away.id);
+    // Sentado: o que fica na frente do avatar (o braço de perto; de costas, o
+    // encosto) vai de novo, igual ao assento, por cima dele. De costas, as
+    // canelas ficam do outro lado do assento: vão antes dele.
+    const sitting = seated();
+    shownSeat = seatedKey();
+    const seatItem = sitting && visible.find((p) => p.id === sitting.id);
     const under = seatItem && sprites.find((s) => s.id === seatItem.id);
-    const cover =
-      seatItem && under
-        ? { ...under, id: SEAT_COVER_ID, art: furnitureSeatCover(seatItem.type) }
-        : null;
+    const coverArt = seatItem && under && furnitureSeatCover(seatItem.type, seatItem.direction);
+    const cover = under && coverArt ? { ...under, id: SEAT_COVER_ID, art: coverArt } : null;
     coverDrawn = cover !== null;
+    legsBefore = under && facesAway(sitting.direction) ? under.id : null;
     view?.setFurniture(cover ? [...sprites, cover] : sprites);
     updateDepth(true);
     if (!selection) {
@@ -1025,7 +1036,18 @@ export async function startGame(
       image = composeAvatar(look, facing.view, pose);
       avatarImages.set(key, image);
     }
-    view.setAvatarArt({ image, mirrored: facing.mirrored, feet, shadow: !sitting });
+    // Sentado de costas, as canelas (embaixo do quadril) vão à parte, antes do assento.
+    let legs: AvatarImage | null = null;
+    if (sitting && facesAway(sitting.direction)) {
+      if (!avatarImages.has(`${key}|canelas`)) {
+        const [body, below] = splitAvatarImage(image, hips.y + 1);
+        avatarImages.set(`${key}|corpo`, body);
+        avatarImages.set(`${key}|canelas`, below);
+      }
+      image = avatarImages.get(`${key}|corpo`)!;
+      legs = avatarImages.get(`${key}|canelas`)!;
+    }
+    view.setAvatarArt({ image, mirrored: facing.mirrored, feet, shadow: !sitting, legs });
   };
 
   const onFrame = (dtMs: number) => {
@@ -1036,8 +1058,8 @@ export async function startGame(
     view?.setAvatar(tileToWorld(walker.position));
     view?.setMarker(renovation ? null : marker);
     // O avatar mudou de cômodo (as paredes que tampam o novo abaixam), ou
-    // sentou de costas ou levantou (o encosto entra ou sai por cima dele).
-    if (focusArea() !== shownFocus || (seatedAway()?.id ?? null) !== shownAway) render();
+    // sentou ou levantou (o que tampa ele sentado entra ou sai).
+    if (focusArea() !== shownFocus || seatedKey() !== shownSeat) render();
     else updateDepth();
 
     frames++;

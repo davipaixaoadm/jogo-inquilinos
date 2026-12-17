@@ -104,11 +104,10 @@ export function seatTileNear(item: PlacedFurniture, world: Point, lift: number):
 /**
  * Caixa do avatar sentado, para a ordem de desenho: a borda do tile do
  * assento que fica do lado da câmera, no eixo para onde ele olha. Assim ele
- * fica sempre na frente do móvel em que senta: virado para a câmera, o
- * encosto fica atrás dele; de costas, o corpo fica por cima do assento e o
- * jogo desenha o encosto de novo por cima do avatar (`SEAT_COVER_ID`). O que
- * está na frente do assento (a mesa) continua na frente do avatar, e o que
- * está do outro lado, atrás.
+ * fica sempre na frente do móvel em que senta, e o jogo desenha de novo por
+ * cima dele o que fica na frente (`SEAT_COVER_ID`: o braço de perto; de
+ * costas, o encosto). O que está na frente do assento (a mesa) continua na
+ * frente do avatar, e o que está do outro lado, atrás.
  */
 export function seatedBox(tile: Tile, direction: Direction): DepthBox {
   const side = seatFacing(direction).x !== 0;
@@ -120,13 +119,16 @@ export function seatedBox(tile: Tile, direction: Direction): DepthBox {
   };
 }
 
-/** De costas para a câmera (direções 2 e 3): o encosto vai por cima do avatar. */
+/**
+ * De costas para a câmera (direções 2 e 3): o encosto tampa as costas, e as
+ * canelas ficam do outro lado do assento (desenhadas antes dele).
+ */
 export function facesAway(direction: Direction): boolean {
   return direction >= 2;
 }
 
 /**
- * Id do encosto na ordem de desenho: o pedaço do assento que fica na frente
- * do avatar sentado de costas, desenhado logo depois dele.
+ * Id, na ordem de desenho, do pedaço do assento que fica na frente do avatar
+ * sentado (o braço de perto; de costas, o encosto), desenhado logo depois dele.
  */
 export const SEAT_COVER_ID = 'avatar-encosto';
