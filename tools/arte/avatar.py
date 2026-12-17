@@ -354,7 +354,7 @@ LEGS = {
 # joelho. De frente, as coxas vêm para a frente (para baixo e para a direita, a
 # de longe acima e à direita) e as canelas descem retas até o pé, que fica mais
 # baixo que o tile (está à frente dele). De costas, as coxas vão para longe,
-# escondidas atrás do quadril, que fica largo em cima do assento, e as canelas
+# escondidas atrás do quadril, que fica em cima do assento, e as canelas
 # descem do outro lado dele, mais altas (mais longe). O jogo desenha as canelas
 # (s, S, k, K) à parte, antes do assento (só a ponta aparece, embaixo dele), o
 # resto depois, cada parte com o contorno dela, e o encosto por cima.
@@ -370,9 +370,9 @@ LEGS[('frente', 'sentado')] = """
 ..........KKK..
 """
 LEGS[('costas', 'sentado')] = """
-....lllOLLL....
-....lllOLLL.SS.
+....lllOLL.....
 .....llOLL..SS.
+.........ss.SS.
 .........ss.SS.
 .........ss.SS.
 .........kk.KK.
