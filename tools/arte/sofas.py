@@ -6,8 +6,9 @@ Sofá de 2 lugares: 2 tiles de largura (x) e 1 de fundo (y). O encosto fica
 atrás (y baixo) e o assento virado para a frente (face +y); de costas, o
 encosto fica virado para a câmera. O avatar senta em cada um dos 2 lugares:
 `a.seat` é a altura do assento em px (o topo da almofada, arredondado para cima)
-e `a.sitter` é onde começa o lugar dele (x0, y0): o que fica antes (o encosto e
-o braço de perto) sai também em `backCover`, que tampa o avatar sentado de costas.
+e `a.sitter` é onde começa o lugar dele (x0, y0): o que fica fora dele, do lado
+da câmera, tampa o avatar sentado (`frontCover`: o braço de perto; `backCover`:
+o encosto e o braço de perto).
 """
 import os
 import sys

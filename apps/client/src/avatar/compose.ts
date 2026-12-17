@@ -389,3 +389,20 @@ export function composeAvatar(
   }
   return { width, rows: height, rgba };
 }
+
+/**
+ * A imagem cortada na linha `row`: em cima (as linhas antes dela) e embaixo
+ * (dela para baixo), as duas do tamanho da imagem e transparentes no resto.
+ * Sentado de costas, as canelas (embaixo do quadril) vão antes do assento.
+ */
+export function splitAvatarImage(image: AvatarImage, row: number): [AvatarImage, AvatarImage] {
+  const cut = Math.max(0, Math.min(image.rows, row)) * image.width * 4;
+  const top = new Uint8ClampedArray(image.rgba.length);
+  const bottom = new Uint8ClampedArray(image.rgba.length);
+  top.set(image.rgba.subarray(0, cut));
+  bottom.set(image.rgba.subarray(cut), cut);
+  return [
+    { ...image, rgba: top },
+    { ...image, rgba: bottom },
+  ];
+}

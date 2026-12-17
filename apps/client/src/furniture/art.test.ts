@@ -48,21 +48,38 @@ describe('arte dos móveis', () => {
     expect(() => furnitureSeat('mesa-f1-1')).toThrow();
   });
 
-  it('o encosto do assento é um pedaço do desenho de costas, acima do assento', () => {
+  it('o que tampa o avatar sentado é um pedaço do desenho, acima do assento', () => {
     const seats = Object.values(FURNITURE_TYPES).filter((t) => t.seat);
+    const withArms: string[] = [];
     for (const { id } of seats) {
-      const back = furnitureArt(id, 2);
-      const cover = furnitureSeatCover(id);
-      expect([cover.width, cover.rows]).toEqual([back.width, back.rows]);
-      // Cada pixel do encosto é o mesmo do desenho de costas.
-      const painted = [...cover.pixels.keys()].filter((i) => cover.pixels[i]! > 0);
-      expect(painted.length).toBeGreaterThan(20);
-      for (const i of painted) expect(cover.pixels[i]).toBe(back.pixels[i]);
-      // Só o que fica acima do assento: nada desce até a altura dele na ponta da frente.
-      const lowest = Math.max(...painted.map((i) => Math.floor(i / cover.width)));
-      expect(lowest).toBeLessThan(back.rows - furnitureSeat(id));
+      for (const direction of [0, 2] as Direction[]) {
+        const art = furnitureArt(id, direction);
+        const cover = furnitureSeatCover(id, direction);
+        // De costas sempre tem (o encosto); de frente, só o assento com braço.
+        if (!cover) {
+          expect(direction).toBe(0);
+          continue;
+        }
+        if (direction === 0) withArms.push(id);
+        expect([cover.width, cover.rows]).toEqual([art.width, art.rows]);
+        // Cada pixel é o mesmo do desenho.
+        const painted = [...cover.pixels.keys()].filter((i) => cover.pixels[i]! > 0);
+        expect(painted.length).toBeGreaterThan(10);
+        for (const i of painted) expect(cover.pixels[i]).toBe(art.pixels[i]);
+        // Só o que fica acima do assento: nada desce até a altura dele na ponta da frente.
+        const lowest = Math.max(...painted.map((i) => Math.floor(i / cover.width)));
+        expect(lowest).toBeLessThan(art.rows - furnitureSeat(id));
+      }
     }
-    expect(() => furnitureSeatCover('mesa-f1-1')).toThrow();
+    expect(withArms).toEqual([
+      'cadeira-f1-1',
+      'sofa-f1-1',
+      'sofa-f1-2',
+      'sofa-f1-3',
+      'sofa-f1-4',
+      'sofa-f1-5',
+    ]);
+    expect(() => furnitureSeatCover('mesa-f1-1', 0)).toThrow();
   });
 
   it('a porta tem os desenhos dela abrindo, do mesmo tamanho; o resto, um só', () => {
