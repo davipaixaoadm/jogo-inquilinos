@@ -141,8 +141,10 @@ def cadeira3(back=False):
         a.box(x, x + 0.08, 0.66, 0.74, 0, 6.5, 10, 9, 8)  # pés da frente
         a.box(x, x + 0.08, 0.26, 0.34, 0, 15.5, 10, 9, 8)  # pés de trás, até o encosto
     a.box(0.25, 0.75, 0.30, 0.76, 6.5, 7.5, 11, 10, 9)
-    for h0 in (9, 11.5, 14):  # ripas
-        a.box(0.27, 0.73, 0.27, 0.32, h0, h0 + 1.2, 11, 10, 9)
+    # Ripas: o topo no tom escuro, o dos pés (no claro, de costas, parece o
+    # assento aparecendo nas costas de quem senta).
+    for h0 in (9, 11.5, 14):
+        a.box(0.27, 0.73, 0.27, 0.32, h0, h0 + 1.2, 9, 10, 9)
     return a
 
 

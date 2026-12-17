@@ -308,17 +308,25 @@ describe('sentado de costas', () => {
     }
   });
 
-  it('o quadril desce 3 linhas e tampa o assento', () => {
+  it('o quadril tampa o assento em 2 linhas, da largura da cintura', () => {
     const body = composeAvatar(DEFAULT_LOOK, 'costas', 'sentado', 'corpo');
     const { y: hip } = AVATAR_ART.hips.costas;
-    for (let y = hip; y < hip + 3; y++) {
-      let solid = 0;
+    const solid = (y: number) => {
+      const xs: number[] = [];
       for (let x = 0; x < body.width; x++) {
         const color = hex(body, x, y);
-        if (color !== null && color !== AVATAR_ART.outline) solid++;
+        if (color !== null && color !== AVATAR_ART.outline) xs.push(x);
       }
-      expect(solid, `linha ${y}`).toBeGreaterThanOrEqual(4);
+      return xs;
+    };
+    const waist = solid(hip - 1);
+    for (const y of [hip, hip + 1]) {
+      const xs = solid(y);
+      expect(xs.length, `linha ${y}`).toBeGreaterThanOrEqual(4);
+      expect(Math.min(...xs)).toBeGreaterThanOrEqual(Math.min(...waist));
+      expect(Math.max(...xs)).toBeLessThanOrEqual(Math.max(...waist));
     }
+    expect(solid(hip + 2)).toEqual([]);
   });
 });
 
