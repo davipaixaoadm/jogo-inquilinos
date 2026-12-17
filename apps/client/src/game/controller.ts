@@ -1078,6 +1078,14 @@ export async function startGame(
   const avatarImages = new Map<string, AvatarImage>();
   /** A cabeça deitada, de frente e de costas. */
   const lyingHeads = new Map<boolean, { image: AvatarImage; center: AvatarPoint }>();
+  const lyingHead = (back: boolean) => {
+    let head = lyingHeads.get(back);
+    if (!head) {
+      head = composeLyingHead(look, back);
+      lyingHeads.set(back, head);
+    }
+    return head;
+  };
   let facing: Facing = { view: 'frente', mirrored: false };
   let walkingMs = 0;
   let shownAvatar = '';
@@ -1090,11 +1098,7 @@ export async function startGame(
       if (!view || shown === shownAvatar) return;
       shownAvatar = shown;
       const back = sitting.direction >= 2;
-      let head = lyingHeads.get(back);
-      if (!head) {
-        head = composeLyingHead(look, back);
-        lyingHeads.set(back, head);
-      }
+      const head = lyingHead(back);
       view.setAvatarArt({
         image: head.image,
         mirrored: sitting.direction % 2 === 1,
@@ -1151,9 +1155,16 @@ export async function startGame(
     if (!item) return null;
     const { art, head } = furnitureLying(item.type, item.direction);
     const rect = furnitureRect(item, art);
+    const { image, center } = lyingHead(item.direction >= 2);
+    // Espelhada, a imagem fica do outro lado do meio dela.
+    const cx = rect.mirrored ? image.width - center.x : center.x;
+    const x = rect.mirrored ? art.width - head.x : head.x;
+    // O canto da imagem cai num pixel da cama: a cabeça fica no mesmo grid dela.
+    const left = Math.round(x - cx);
+    const top = Math.round(head.y - center.y);
     return {
-      x: rect.x + (rect.mirrored ? art.width - head.x : head.x) * ART_SCALE,
-      y: rect.y + head.y * ART_SCALE,
+      x: rect.x + (left + cx) * ART_SCALE,
+      y: rect.y + (top + center.y) * ART_SCALE,
     };
   };
 
